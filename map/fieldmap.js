@@ -547,7 +547,7 @@ function openPlant(p){const card=$("#card");const rows=[...p.sp.entries()].sort(
   else{// likely plants for this habitat in the nearest area
     const pc={oak:"W",rip:"R",css:"S",chap:"S",grassN:"O",grassA:"O",wet:"R",water:"R",sand:"O",park:"O",golf:"O",farm:"O",garden:"O",nursery:"O",cemetery:"O",rock:"S"}[p.hab]||"O";const a=areaW(p.la,p.lo)[0][0];
     const L=Object.entries(F.rec[a.k]).filter(([id,r])=>sK(+id)==="p"&&SP[id]&&SP[id][5]===pc&&(!S.f.native||!isIntro(+id))).map(([id,r])=>[id,r,r[0]*(INDK[id]===p.hab?4:INDK[id]?.4:1)]).sort((x,y)=>y[2]-x[2]).slice(0,8);
-    html+=`<p class="tip">Nobody has logged plants on this exact patch yet. Common ${esc((F.cats.p||{})[pc]||"")} plants in ${esc(a.name)}:</p><ul class="plist">${L.map(([id,r])=>`<li><span class="th" style="${thumbCss(+id)}"></span><b>${esc(sN(+id))}</b><small>${r[0]} records</small></li>`).join("")}</ul>`}
+    html+=`<p class="tip">Nobody has logged plants on this exact patch yet. Common ${esc((F.cats.p||{})[pc]||"")} plants in ${esc(a.name)}:</p><ul class="plist">${L.map(([id,r])=>`<li data-id="${id}"><span class="th" style="${thumbCss(+id)}"></span><b>${esc(sN(+id))}</b><small>${r[0]} records</small></li>`).join("")}</ul>`}
   // bugs that use these plants
   if(S.lastCalc&&rows.length){const ids=new Set(rows.map(r=>r[0]));const bugs=S.lastCalc.res.filter(r=>sK(r.id)!=="p"&&(SP[r.id][9]||[]).some(h=>ids.has(h[0]))).slice(0,6);
     if(bugs.length)html+=`<h4 style="margin:12px 0 4px">Look on these for</h4><ul class="plist">${bugs.map(r=>`<li data-id="${r.id}"><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b><small>${oddsTxt(r.p)}</small></li>`).join("")}</ul>`}
