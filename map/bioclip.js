@@ -35,9 +35,14 @@ async function setup(onP){const ort=await loadOrt();const c=await caches.open(CA
   onP&&onP("Saving the camera model for offline use",1);await c.put(new Request(IMG),new Response(ib));
   onP&&onP("Loading the camera model (1-3 min, keep the screen on)",1);imgS=await ort.InferenceSession.create(ib,SO);
   try{localStorage.setItem("fm_cam_ready",VER)}catch(e){}onP&&onP("Ready",1);return true}
-async function ensure(){if(imgS&&emb)return;const ort=await loadOrt();const c=await caches.open(CACHE);
-  if(!emb){const r=await c.match(new Request(new URL(EMB,location.href).href)),q=await c.match(new Request(new URL(IDS,location.href).href));if(!r||!q)throw new Error("not set up");emb=new Float32Array(await r.arrayBuffer());ids=await q.json()}
-  if(!imgS){const r=await c.match(new Request(IMG));if(!r)throw new Error("not set up");imgS=await ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()),SO)}}
+/* one load at a time: two callers loading the ~170 MB model together used to double the memory and crash phones */
+let ensP=null;
+async function loadIds(){if(emb&&ids)return;const c=await caches.open(CACHE);
+  const r=await c.match(new Request(new URL(EMB,location.href).href)),q=await c.match(new Request(new URL(IDS,location.href).href));if(!r||!q)throw new Error("not set up");emb=new Float32Array(await r.arrayBuffer());ids=await q.json()}
+function ensure(){if(imgS&&emb)return Promise.resolve();if(ensP)return ensP;
+  ensP=(async()=>{const ort=await loadOrt();await loadIds();
+    if(!imgS){const c=await caches.open(CACHE);const r=await c.match(new Request(IMG));if(!r)throw new Error("not set up");let b=new Uint8Array(await r.arrayBuffer());imgS=await ort.InferenceSession.create(b,SO);b=null}})();
+  ensP.finally(()=>{ensP=null}).catch(()=>{});return ensP}
 function pixels(src){const S=224;const w=src.width,h=src.height,sc=S/Math.min(w,h);const rw=Math.round(w*sc),rh=Math.round(h*sc);
   const c=document.createElement("canvas");c.width=S;c.height=S;const g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(src,(S-rw)/2,(S-rh)/2,rw,rh);
   const d=g.getImageData(0,0,S,S).data;const f=new Float32Array(3*S*S);for(let i=0;i<S*S;i++)for(let ch=0;ch<3;ch++)f[ch*S*S+i]=(d[i*4+ch]/255-MEAN[ch])/STD[ch];return f}
@@ -49,8 +54,8 @@ async function identify(canvas){await ensure();const ort=window.ort;const x=pixe
   const res=[];for(let i=0;i<N;i++)res.push({id:ids[i],score:lg[i]/z});res.sort((a,b)=>b.score-a.score);return res}
 /* later species-list updates: embed only the labels this phone doesn't have yet (one text-model download, ~128 MB) */
 let missP=null;
-async function missing(){if(!ready())return [];if(missP)return missP;missP=(async()=>{try{await ensure();const T=await (await fetch("cam/label_tokens.json",{cache:"no-cache"})).json();const have=new Set(ids);const out=[];T.ids.forEach((id,i)=>{if(!have.has(id))out.push([id,T.tok[i]])});return out}catch(e){return []}})();return missP}
-async function update(onP){const miss=await missing();if(!miss.length)return 0;const ort=await loadOrt();const c=await caches.open(CACHE);
+async function missing(){if(!ready())return [];if(missP)return missP;missP=(async()=>{try{await loadIds();const T=await (await fetch("cam/label_tokens.json",{cache:"no-cache"})).json();const have=new Set(ids);const out=[];T.ids.forEach((id,i)=>{if(!have.has(id))out.push([id,T.tok[i]])});return out}catch(e){return []}})();return missP}
+async function update(onP){const miss=await missing();if(!miss.length)return 0;const ort=await loadOrt();if(ensP)try{await ensP}catch(e){}if(imgS){try{await imgS.release()}catch(e){}imgS=null}const c=await caches.open(CACHE);
   let tb=await fetchBytes(TXT,onP,"Downloading the label model");onP&&onP("Loading the label model (1-3 min, keep the screen on)",1);
   let ts=await ort.InferenceSession.create(tb,SO);tb=null;const D=512,N=miss.length,E2=new Float32Array(N*D);const B=8;
   for(let i=0;i<N;i+=B){const n=Math.min(B,N-i);const a=new BigInt64Array(n*77);for(let j=0;j<n;j++){const t=miss[i+j][1];for(let k=0;k<77;k++)a[j*77+k]=BigInt(k<t.length?t[k]:0)}
@@ -61,6 +66,6 @@ async function update(onP){const miss=await missing();if(!miss.length)return 0;c
   const all=new Float32Array(emb.length+E2.length);all.set(emb,0);all.set(E2,emb.length);const nids=ids.concat(miss.map(m=>m[0]));
   await c.put(new Request(new URL(EMB,location.href).href),new Response(all.buffer));await c.put(new Request(new URL(IDS,location.href).href),new Response(JSON.stringify(nids)));
   emb=all;ids=nids;missP=null;onP&&onP("Ready",1);return N}
-window.FM_CAM={get ready(){return ready()},setup,missing,update,async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
+window.FM_CAM={get ready(){return ready()},get loaded(){return !!(imgS&&emb)},warm:()=>ensure(),setup,missing,update,async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
 window.FM_ID=async function(canvas){if(!ready())return null;return identify(canvas)};
 })();
