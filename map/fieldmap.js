@@ -605,7 +605,11 @@ function nextAlert(){const a=alertQ.shift();const el=$("#alertBar");if(!a){alert
   const sub=b.live?`Seen ${ago(b.o.t)}, ${Math.round(b.d)} m away`:`${b.r?Math.round(b.r.p*100)+"% likely":"Likely"} here now, ${Math.round(b.d)} m away`;
   el.classList.toggle("hunt",!!a.live);el.innerHTML=`<span class="ath" style="${thumb}"></span><div class="atx"><small>${a.live?"🔵 Just seen nearby":(a.n<=8?"Rare":"Uncommon")+" nearby · new for you"}</small><b>${esc(nm)}</b><i>${esc(sub)}</i></div><button class="ax" aria-label="Dismiss">✕</button><div class="atime"></div>`;
   el.classList.add("show");const tm=el.querySelector(".atime");tm.style.transition="none";tm.style.transform="scaleX(1)";requestAnimationFrame(()=>requestAnimationFrame(()=>{tm.style.transition="transform 10s linear";tm.style.transform="scaleX(0)"}));
-  el.onclick=e=>{if(e.target.closest(".ax")){clearTimeout(alertT);el.classList.remove("show");setTimeout(nextAlert,400);return}clearTimeout(alertT);el.classList.remove("show");S.follow=false;map.easeTo({center:[b.dlo!=null?b.dlo:b.lo,b.dla!=null?b.dla:b.la],zoom:Math.max(map.getZoom(),16.5)});setTimeout(()=>{alertOn=null;alertQ=[]},300)};
+  const dismiss=()=>{clearTimeout(alertT);el.classList.remove("show");setTimeout(nextAlert,400)};
+  const go=()=>{clearTimeout(alertT);el.classList.remove("show");S.follow=false;map.resize();map.easeTo({center:[b.dlo!=null?b.dlo:b.lo,b.dla!=null?b.dla:b.la],zoom:Math.max(map.getZoom(),16.5)});setTimeout(()=>{alertOn=null;alertQ=[]},300)};
+  el.onclick=e=>{if(e.target.closest(".ax"))dismiss();else go()};
+  // map running in the background of the journal: show the same alert on whatever screen is open
+  try{const P=window.parent;if(P!==window&&P.fjMapHidden&&P.fjMapHidden())P.fjAlert(el.innerHTML,!!a.live,go,dismiss)}catch(e){}
   clearTimeout(alertT);alertT=setTimeout(()=>{el.classList.remove("show");setTimeout(nextAlert,500)},10000)}
 function arrowOff(id){if(ARROW.delete(id)){LS.set("fm_arrow",[...ARROW]);const m=[...MK.entries()].find(([k])=>k.startsWith("S"+id+"|"));if(m)m[1].getElement().classList.remove("alerted")}}
 /* ---------- weekly recap ---------- */
@@ -788,9 +792,9 @@ function refreshData(force){if(S.la==null)return;const t=tnow();
   if(force||t-S.liveAt>180e3)fetchLive().then(()=>recalc(true));
   if(force||!S.nearAt||t-S.nearT>600e3||dist(S.la,S.lo,S.nearAt[0],S.nearAt[1])>800)fetchNear().then(()=>recalc(true));
   if(force||!S.wx||t-(S.wx.t||0)>900e3)fetchWx().then(()=>recalc(true))}
-function startGps(){if(!navigator.geolocation){toast("No GPS here, so starting in explore mode");return startDemo()}
-  let got=false;navigator.geolocation.watchPosition(p=>{got=true;$("#start").classList.add("hidden");setPos(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed)},
-    e=>{if(!got){toast("Location is off, so starting in explore mode. Tap the map to move.");startDemo()}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+function startGps(auto){if(!navigator.geolocation){if(auto===true)return;toast("No GPS here, so starting in explore mode");return startDemo()}
+  let got=false;navigator.geolocation.watchPosition(p=>{if(!got)try{localStorage.setItem("fm_gps","1")}catch(e){}got=true;$("#start").classList.add("hidden");setPos(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed)},
+    e=>{if(!got){if(auto===true){try{localStorage.removeItem("fm_gps")}catch(e){}return}toast("Location is off, so starting in explore mode. Tap the map to move.");startDemo()}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
 function startDemo(){S.demo=true;$("#start").classList.add("hidden");const s=F.areas[0].spots[1]||F.areas[0].spots[0];setPos(s[2],s[3],10,0);toast("Explore mode: tap the map to move your dot")}
 /* ---------- wiring ---------- */
 /* if the page reloaded while the live camera was open, the phone ran out of memory: switch the camera button to photo mode */
@@ -798,7 +802,7 @@ function startDemo(){S.demo=true;$("#start").classList.add("hidden");const s=F.a
 window.addEventListener("pagehide",()=>{try{localStorage.removeItem("fm_live_open")}catch(e){}});
 /* v20 fixed the double model load behind the live-camera crashes: give live view another chance once */
 try{if(localStorage.getItem("fm_live_fix")!=="2"){localStorage.setItem("fm_live_fix","2");LS.set("fm_live_off",0)}}catch(e){}
-function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const cp=t.closest(".camph");if(cp&&cp.id!=="mPh"){const m=/url\(["']?(.*?)["']?\)/.exec(cp.style.backgroundImage||"");if(m)viewPhoto(m[1],"Your photo");return}if(t.closest("button,a,input,label"))return;const ch=t.closest(".ch[data-id] .ph,.ch[data-id] h3,.ch[data-id] i,li[data-id]");if(!ch)return;const el=ch.closest("[data-id]");if(el&&+el.dataset.id)openInfo(+el.dataset.id)});$("#goGps").onclick=startGps;$("#goDemo").onclick=startDemo;
+function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const cp=t.closest(".camph");if(cp&&cp.id!=="mPh"){const m=/url\(["']?(.*?)["']?\)/.exec(cp.style.backgroundImage||"");if(m)viewPhoto(m[1],"Your photo");return}if(t.closest("button,a,input,label"))return;const ch=t.closest(".ch[data-id] .ph,.ch[data-id] h3,.ch[data-id] i,li[data-id]");if(!ch)return;const el=ch.closest("[data-id]");if(el&&+el.dataset.id)openInfo(+el.dataset.id)});$("#goGps").onclick=()=>startGps();try{if(localStorage.getItem("fm_gps")==="1")setTimeout(()=>{if(S.la==null&&!S.demo)startGps(true)},300)}catch(e){}$("#goDemo").onclick=startDemo;
   $("#btnPanel").onclick=openPanel;$("#panelX").onclick=closePanel;$("#scrim").onclick=closePanel;
   $("#btnCam").onclick=openLive;$("#btnMe").onclick=()=>{if(S.scout){S.scout=null;recalc(true);scoutBtn()}S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
   $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);map.easeTo({pitch:S.pitch?50:0});$("#btn3d").textContent=S.pitch?"3D":"2D"};$("#btn3d").textContent=S.pitch?"3D":"2D";
@@ -928,5 +932,5 @@ async function openLive(){
   tick()}
 
 wire();
-window.__FMT={S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();

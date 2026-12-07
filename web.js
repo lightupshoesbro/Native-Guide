@@ -106,10 +106,33 @@ window.fjSugg=function(id){const s=D.sp[id];if(!s)return [];
   if(s.k==="p")return ["What bugs use it?","When does it bloom here?","Where does it grow here?","Look-alikes in the app?","Is it native?","Is it toxic?","How rare is it here?"];
   return ["What does it grow on?","Which bugs use it?","When does it come up here?","Where should I look?","Look-alikes in the app?","Is it safe to touch or eat?"]};
 /* ---------- Field Map as its own screen ---------- */
-function mapScreen(){let ov=document.getElementById("mapOv");if(!ov){ov=document.createElement("div");ov.id="mapOv";
+function mapScreen(bg){let ov=document.getElementById("mapOv");if(!ov){ov=document.createElement("div");ov.id="mapOv";
     ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation; camera; web-share"></iframe>`;
-    document.body.appendChild(ov);document.getElementById("mapBack").onclick=()=>{fjDrainMap();ov.classList.remove("on");document.body.classList.remove("mapon");try{history.replaceState(null,"",location.pathname)}catch(e){}}}
-  ov.classList.add("on");document.body.classList.add("mapon")}
+    document.body.appendChild(ov);document.getElementById("mapBack").onclick=mapClose}
+  if(bg===true)return;ov.classList.add("on");document.body.classList.add("mapon");fjAlertHide();chipUpd()}
+function mapClose(){const ov=document.getElementById("mapOv");if(!ov)return;fjDrainMap();ov.classList.remove("on");document.body.classList.remove("mapon");try{history.replaceState(null,"",location.pathname)}catch(e){}chipUpd()}
+/* the map keeps running in the background once it has had a GPS fix, so its alerts can show on any screen */
+setTimeout(()=>{try{if(localStorage.getItem("fm_gps")==="1"&&!document.getElementById("mapOv"))mapScreen(true)}catch(e){}},4000);
+/* ---------- walk step chip on the map screen ---------- */
+let chipRw=null,chipRwT=0;
+function chipEl(){let c=document.getElementById("walkChip");if(!c){c=document.createElement("button");c.id="walkChip";c.className="walkchip";c.setAttribute("aria-label","Back to your walk");
+    c.onclick=()=>{mapClose();try{window.__FJ.openWalk()}catch(e){}};document.body.appendChild(c)}return c}
+function chipUpd(){let w=null;try{w=window.__FJ&&window.__FJ.walkNow()}catch(e){}const on=!!w&&document.body.classList.contains("mapon");const c=document.getElementById("walkChip");
+  if(!on){if(c)c.classList.remove("show");return}const el=chipEl();el.classList.add("show");el.classList.toggle("paused",!!w.paused);
+  if(chipRw&&Date.now()<chipRwT){el.classList.add("rw");el.innerHTML=`<span class="wci">${chipRw.ic}</span><small>${chipRw.t}</small>`}
+  else{chipRw=null;el.classList.remove("rw");const n=w.n;el.innerHTML=`<span class="wcn">${n>=10000?(n/1000).toFixed(1)+"k":n.toLocaleString()}</span><small>${w.paused?"paused":"steps"}</small>`}}
+window.addEventListener("fjwalk",e=>{chipRw=e.detail;chipRwT=Date.now()+15000;chipUpd()});
+setInterval(chipUpd,1000);
+/* ---------- map alerts on every other screen ---------- */
+let faT=null,faGo=null,faX=null;
+window.fjMapHidden=()=>!document.body.classList.contains("mapon");
+window.fjAlert=function(html,hunt,go,dismiss){let el=document.getElementById("fjAlert");if(!el){el=document.createElement("div");el.id="fjAlert";el.className="fjalert";document.body.appendChild(el);
+    el.onclick=e=>{if(e.target.closest(".ax")){fjAlertHide();if(faX)faX();return}fjAlertHide();mapScreen();if(faGo)setTimeout(faGo,350)}}
+  faGo=go;faX=dismiss;el.classList.toggle("hunt",!!hunt);el.innerHTML=html;el.classList.add("show");
+  const tm=el.querySelector(".atime");if(tm){tm.style.transition="none";tm.style.transform="scaleX(1)";requestAnimationFrame(()=>requestAnimationFrame(()=>{tm.style.transition="transform 10s linear";tm.style.transform="scaleX(0)"}))}
+  clearTimeout(faT);faT=setTimeout(fjAlertHide,10000)};
+function fjAlertHide(){clearTimeout(faT);const el=document.getElementById("fjAlert");if(el)el.classList.remove("show")}
+window.fjAlertHide=fjAlertHide;
 window.fjMap=mapScreen;
 /* ---------- backup ---------- */
 async function exportAll(){const data={app:"field-journal",v:1,at:new Date().toISOString(),ls:{},photos:{}};
