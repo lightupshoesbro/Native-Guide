@@ -185,16 +185,17 @@ let pinM=null;
 function confirmLog(id,la,lo,near){const card=$("#card");const r=near&&near.by.get(id);const ak=areaFor(la,lo);const inJ=(()=>{try{const P=window.parent&&window.parent.__FJ;return !!(P&&P.D&&P.D.sp[id])}catch(e){return false}})()||!(SP[id][7]&16);
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div>${r?`<span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span>`:""}</div></div></div>
    <label class="trow"><input type="checkbox" id="lgJ" ${inJ?"checked":"disabled"}> Also check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:" (as found, outside your areas)"}</label>
+   ${sK(id)==="p"||sK(id)==="f"?`<label class="trow"><input type="checkbox" id="lgPatch"> A patch of them here (adds a 3D ${sK(id)==="f"?"fungus":"plant"} marker)</label>`:""}
    <label class="rrow" style="margin:6px 0">Note <input id="lgN" type="text" maxlength="140" placeholder="optional: doorway web, under a log..."></label>
    <div class="cact"><button class="btn" id="lgSave">📌 Save find</button><button class="btn ghost" id="lgBack">Back</button></div>`;
   $("#cX").onclick=()=>{closeCard();if(pinM){pinM.remove();pinM=null}};$("#lgBack").onclick=()=>openLogSheet(la,lo);
-  $("#lgSave").onclick=()=>{const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1};const n=$("#lgN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG);
+  $("#lgSave").onclick=()=>{const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1};if($("#lgPatch")&&$("#lgPatch").checked)e.patch=1;const n=$("#lgN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG);
     if($("#lgJ").checked)queueJ({id,area:ak||"all",t:e.t});
     if(pinM){pinM.remove();pinM=null}closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
 function openMine(b){const e=b.mine;const card=$("#card");const id=b.id;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div><span class="pill blue">📌 Your find · ${new Date(e.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span></div></div></div>
    ${e.ph?`<div class="camph sm" id="mPh"></div>`:""}${e.note?`<p>${esc(e.note)}</p>`:""}<p class="fine">${esc((HAB[habAt(e.la,e.lo)]||HAB.res)[0])}${e.p!=null?` · the map gave it ${Math.round(e.p*100)}% here`:""}</p>
-   <div class="cact"><button class="btn ghost" id="mDel">Delete pin</button></div>`;
+   <div class="cact">${sK(id)==="p"||sK(id)==="f"?`<button class="btn ghost" id="mPatch">${e.patch?"Just one, no marker":"A patch: add marker"}</button>`:""}<button class="btn ghost" id="mDel">Delete pin</button></div>`;if($("#mPatch"))$("#mPatch").onclick=()=>{if(e.patch)delete e.patch;else e.patch=1;LS.set("fm_log",LOG);closeCard();toast(e.patch?"Marked as a patch":"Marker removed");recalc(true)};
   card.classList.remove("hidden");if(e.ph)photoURL(new URL(e.ph,location.href).href).then(u=>{const el=$("#mPh");if(u&&el)el.style.backgroundImage=`url('${u}')`;else if(el)el.remove()});$("#cX").onclick=closeCard;$("#mDel").onclick=()=>{const i=LOG.indexOf(e);if(i>=0)LOG.splice(i,1);LS.set("fm_log",LOG);closeCard();toast("Pin deleted");recalc(true);renderAcc()}}
 /* open the Field Journal's species card on top of the map (the map runs inside the journal) */
 function hasInfo(){try{return !!(window.parent&&window.parent!==window&&window.parent.fjCard)}catch(e){return false}}
@@ -251,7 +252,7 @@ function fixAt(la,lo){let best=null,bd=40;for(const f of HFIX){const d=dist(la,l
 function habAt(la,lo){const fx=fixAt(la,lo);if(fx)return fx.k;const b=baseAt(la,lo);return ECO.refine(b,la,lo,waterDist(la,lo),drainDist(la,lo)).k}
 function habAtX(la,lo){const b=baseAt(la,lo);const wd=waterDist(la,lo);const fx=fixAt(la,lo);if(fx)return {k:fx.k,inferred:false,fixed:true,s:ECO.ind(la,lo,90),base:b,wd};return Object.assign(ECO.refine(b,la,lo,wd,drainDist(la,lo)),{base:b,wd})}
 /* your own finds: map Found it taps plus species-list check-offs that saved a GPS fix (Field Journal web edition) */
-function myFinds(){const out=[];for(const e of LOG)if(!e.miss)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"map"});
+function myFinds(){const out=[];for(const e of LOG)if(!e.miss)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"map",patch:e.patch});
   try{const g=JSON.parse(localStorage.getItem("fj-geo-finds")||"[]");for(const e of g)if(SP[e.id]&&e.la)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"list"})}catch(e){}return out}
 function learnMine(){const done=HL.mine||(HL.mine={});let n=0;for(const e of myFinds()){const k=e.id+"@"+e.la.toFixed(4)+","+e.lo.toFixed(4);if(done[k])continue;if(!HABX.length)break;done[k]=1;hlAdd(e.id,habAt(e.la,e.lo),3);n++}if(n)LS.set("fm_hl",HL)}
 function drainDist(la,lo){let m=1e9;const k=mlng(la);for(const q of DRAINL){const x=(q[0]-lo)*k,y=(q[1]-la)*MLAT;const d=x*x+y*y;if(d<m)m=d}return Math.sqrt(m)}
@@ -492,7 +493,7 @@ function plantMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=S.drive?.0012:.0
   for(const [id,arr] of C.byS){const k=sK(id);if(k!=="p"&&k!=="f")continue;if(!trackOK(id))continue;if(S.f.native&&isIntro(id))continue;if(!S.f.kind[k])continue;
     for(const [i,d] of arr){if(d>R)continue;addP(id,k,OLA[i],OLO[i],OYM[i])}}
   // your own plant and fungus finds (pins, camera, Found it) become markers too
-  for(const [id,arr] of C.mine){const k=sK(id);if(k!=="p"&&k!=="f")continue;if(!trackOK(id)||!S.f.kind[k])continue;for(const e of arr){if(e.d>R)continue;const d0=new Date(e.t);addP(id,k,e.la,e.lo,(d0.getFullYear()-2000)*100+d0.getMonth()+1,1)}}
+  for(const [id,arr] of C.mine){const k=sK(id);if(k!=="p"&&k!=="f")continue;if(!trackOK(id)||!S.f.kind[k])continue;for(const e of arr){if(e.d>R||!e.patch)continue;const d0=new Date(e.t);addP(id,k,e.la,e.lo,(d0.getFullYear()-2000)*100+d0.getMonth()+1,1)}}
   const out=[];for(const [key,c] of cl){c.la/=c.n;c.lo/=c.n;const tw={};for(const [id,e] of c.sp){const t=ptype(id);tw[t]=(tw[t]||0)+e.n*(t==="tree"?2:t==="shrub"?1.4:1)}
     const type=Object.entries(tw).sort((a,b)=>b[1]-a[1])[0][0];out.push({key:"P"+key,la:c.la,lo:c.lo,type,sp:c.sp,n:c.n,f:c.f,mine:c.mine,d:dist(la,lo,c.la,c.lo)})}
   // habitat patches without records
@@ -699,6 +700,7 @@ function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&
    <p class="fine">${LADDER(id).map(x=>esc(x[1])).join(" › ")}</p>${hasInfo()&&inJ(id)?`<button class="btn ghost" style="width:100%;margin:4px 0" id="cmInfo">📖 Compare with the info card</button>`:""}
    <dl class="obs"><dt>When</dt><dd>${new Date(t).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</dd><dt>Where</dt><dd>${la!=null?`${la.toFixed(5)}, ${lo.toFixed(5)}${S.acc?` (±${Math.round(S.acc)} m)`:""}<br>${esc(hab)}`:"No GPS fix: the pin can't be placed"}</dd><dt>ID by</dt><dd>${engine?"Camera model, confirmed by you":"You"}</dd></dl>
    <label class="rrow" style="margin:6px 0">Note <input id="cmN" type="text" maxlength="200" placeholder="behavior, host plant, how many..."></label>
+   ${sK(id)==="p"||sK(id)==="f"?`<label class="trow"><input type="checkbox" id="cmPatch"> A patch of them here (adds a 3D ${sK(id)==="f"?"fungus":"plant"} marker)</label>`:""}
    <label class="trow"><input type="checkbox" id="cmPin" ${la!=null?"checked":"disabled"}> Pin it on the map (My finds)</label>
    <label class="trow"><input type="checkbox" id="cmJ" ${inJ(id)?"checked":"disabled"}> Check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:inJ(id)?" (as found)":" (not in your list)"}</label>
    ${canRoll()?`<label class="trow"><input type="checkbox" id="cmRoll" ${LS.get("fm_roll",1)?"checked":""}> Save the photo to my camera roll</label>`:""}
@@ -706,7 +708,7 @@ function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&
   $("#cX").onclick=closeCard;if($("#cmInfo"))$("#cmInfo").onclick=()=>openInfo(id);
   $("#cmNat").onclick=()=>{const txt=sS(id);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied “"+txt+"”. Paste it as the species in iNaturalist")).catch(()=>toast(txt));window.open("https://www.inaturalist.org/observations/upload","_blank","noopener")};
   $("#cmSave").onclick=async()=>{if($("#cmRoll")){LS.set("fm_roll",$("#cmRoll").checked?1:0);if($("#cmRoll").checked)toRoll(P.blob,id,t)}const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
-    if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
+    if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};if($("#cmPatch")&&$("#cmPatch").checked)e.patch=1;const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
     if($("#cmJ").checked)queueJ({id,area:ak||"all",t});closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
 
 /* ---------- live camera: Seek-style ladder that climbs while the camera is open ---------- */
