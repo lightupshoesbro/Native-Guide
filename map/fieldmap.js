@@ -352,11 +352,11 @@ async function getJSON(u){if(S.offline)throw new Error("offline");const r=await 
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 async function fetchLive(){const d1=ymd(tnow()-36*3600e3);
   try{const j=await getJSON(`https://api.inaturalist.org/v1/observations?swlat=${HB[0]}&swlng=${HB[1]}&nelat=${HB[2]}&nelng=${HB[3]}&d1=${d1}&per_page=200&order_by=created_at&order=desc&verifiable=true&iconic_taxa=${ICON}`);
-    S.live=(j.results||[]).map(parseObs).filter(o=>o&&inRegion(o.la,o.lo));S.liveAt=tnow();CACHE.live={t:S.liveAt,d:S.live};saveCache();setStatus()}
+    S.live=(j.results||[]).map(parseObs).filter(o=>o&&inRegion(o.la,o.lo));S.liveAt=tnow();wkNote("live",S.live);CACHE.live={t:S.liveAt,d:S.live};saveCache();setStatus()}
   catch(e){if(CACHE.live){S.live=CACHE.live.d;S.liveAt=CACHE.live.t}setStatus(true)}}
 async function fetchNear(){const la=S.la,lo=S.lo;const d1=ymd(tnow()-30*864e5);const rk=Math.max(2,Math.min(4,S.f.rad/1000*1.5));
   try{let all=[];for(let p=1;p<=2;p++){const j=await getJSON(`https://api.inaturalist.org/v1/observations?lat=${la.toFixed(4)}&lng=${lo.toFixed(4)}&radius=${rk}&d1=${d1}&per_page=200&page=${p}&order_by=observed_on&order=desc&verifiable=true&iconic_taxa=${ICON}`);all=all.concat(j.results||[]);if((j.results||[]).length<200)break}
-    S.near=all.map(parseObs).filter(Boolean);S.nearAt=[la,lo,rk];S.nearT=tnow();CACHE.near={t:S.nearT,at:S.nearAt,d:S.near};saveCache();setStatus()}
+    S.near=all.map(parseObs).filter(Boolean);S.nearAt=[la,lo,rk];wkNote("near",S.near);S.nearT=tnow();CACHE.near={t:S.nearT,at:S.nearAt,d:S.near};saveCache();setStatus()}
   catch(e){if(CACHE.near){S.near=CACHE.near.d;S.nearAt=CACHE.near.at;S.nearT=CACHE.near.t}setStatus(true)}}
 async function fetchWx(){const la=S.la,lo=S.lo;
   try{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&current=temperature_2m,precipitation,cloud_cover,wind_speed_10m,is_day,weather_code,relative_humidity_2m&daily=precipitation_sum,sunrise,sunset&past_days=7&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles&timeformat=unixtime`);
@@ -606,6 +606,10 @@ function nextAlert(){const a=alertQ.shift();const el=$("#alertBar");if(!a){alert
   clearTimeout(alertT);alertT=setTimeout(()=>{el.classList.remove("show");setTimeout(nextAlert,500)},10000)}
 function arrowOff(id){if(ARROW.delete(id)){LS.set("fm_arrow",[...ARROW]);const m=[...MK.entries()].find(([k])=>k.startsWith("S"+id+"|"));if(m)m[1].getElement().classList.remove("alerted")}}
 /* ---------- weekly recap ---------- */
+// per-week record of what fed the map from outside (fresh sightings, 30-day records) and how much habitat learning it had at the start
+function wkSrc(w0){const A=LS.get("fm_wksrc",{});const k=String(w0||weekStart(tnow()));if(!A[k]){A[k]={live:[],near:[],hl0:hlCount(),pulls:0};const ks=Object.keys(A).sort();while(ks.length>6)delete A[ks.shift()];LS.set("fm_wksrc",A)}return [A,k]}
+function hlCount(){let n=0;for(const v of Object.values(HL.sp))if(Object.values(v).reduce((a,b)=>a+b,0)>=5)n++;return n}
+function wkNote(kind,list){try{const [A,k]=wkSrc();const W=A[k];const set=new Set(W[kind]);for(const o of list)if(o&&o.oid)set.add(o.oid);W[kind]=[...set].slice(-3000);W.pulls++;LS.set("fm_wksrc",A)}catch(e){}}
 function weekStats(t0,t1){const L=LOG.filter(e=>e.t>=t0&&e.t<t1);const found=L.filter(e=>!e.miss);const pred=L.filter(e=>!e.custom);const ok=pred.filter(e=>!e.miss).length;
   const before=new Set(LOG.filter(e=>e.t<t0&&!e.miss).map(e=>e.id));const newS=[...new Set(found.map(e=>e.id))].filter(id=>!before.has(id));
   const byA={};for(const e of found){const a=areaFor(e.la,e.lo);const k=a?(F.areas.find(x=>x.k===a)||{}).name:"Between your areas";byA[k]=(byA[k]||0)+1}
@@ -621,8 +625,25 @@ function openWeek(prev){const card=$("#card");const w0=weekStart(tnow())-(prev?7
    <div class="accg"><div><b>${W.kinds.a}</b><span>bugs</span></div><div><b>${W.kinds.p}</b><span>plants</span></div><div><b>${W.kinds.f}</b><span>fungi</span></div></div>
    <ul class="why">${W.top?`<li><span>📍</span><span>Best spot: ${esc(W.top[0])} (${W.top[1]} finds)</span></li>`:""}${W.day?`<li><span>🗓️</span><span>Best day: ${esc(W.day[0])} (${W.day[1]})</span></li>`:""}${W.photos?`<li><span>📷</span><span>${W.photos} camera ID${W.photos>1?"s":""} saved</span></li>`:""}${!W.found.length?`<li><span>🌱</span><span>No map finds yet${prev?" that week":" this week"}. Tap Found it on a bubble or log a pin to start.</span></li>`:""}</ul>
    ${W.newS.length?`<h4 style="margin:10px 0 4px">New for you</h4><ul class="plist">${W.newS.slice(0,12).map(id=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(sS(id))}</small></li>`).join("")}</ul>`:""}
+   ${learnHTML(w0,W,P)}
    <div class="cact"><button class="btn ghost" id="wkSw">${prev?"This week":"Last week"}</button></div>`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard;$("#wkSw").onclick=()=>openWeek(!prev)}
+function learnHTML(w0,W,P){const t1=w0+7*864e5;const inW=e=>e.t>=w0&&e.t<t1;const rows=[];
+  // accuracy trend
+  const allPred=LOG.filter(e=>!e.custom&&e.t<t1);const allAcc=allPred.length?Math.round(allPred.filter(e=>!e.miss).length/allPred.length*100):null;
+  if(W.acc!=null){const d=P.acc!=null?W.acc-P.acc:null;rows.push(["🎯",`Bubble accuracy: ${W.acc}% of the bubbles you checked were there${d==null?"":d===0?", same as last week":`, ${d>0?"up":"down"} ${Math.abs(d)} points from ${P.acc}% last week`}${allAcc!=null?`. All-time: ${allAcc}% over ${allPred.length} checks`:""}`])}
+  const pins=LOG.filter(e=>e.custom&&e.p!=null&&inW(e));if(pins.length)rows.push(["📌",`The map already expected ${Math.round(pins.filter(e=>e.p>=.28).length/pins.length*100)}% of your own finds this week (${pins.length} pin${pins.length>1?"s":""})`]);
+  // your input
+  const fb=LOG.filter(e=>!e.custom&&inW(e));const sp=new Set(fb.map(e=>e.id));if(fb.length)rows.push(["✅",`${fb.filter(e=>!e.miss).length} Found it and ${fb.filter(e=>e.miss).length} Not here taps re-weighted the odds for ${sp.size} species at those spots`]);
+  const pf=LOG.filter(e=>!e.miss&&inW(e)&&(sK(e.id)==="p"||sK(e.id)==="f"));if(pf.length){const ids=new Set(pf.map(e=>e.id));let n=0;for(const [id,s] of Object.entries(SP))if(sK(+id)==="a"&&(s[9]||[]).some(h=>ids.has(h[0])))n++;rows.push(["🌱",`${pf.length} plant or fungus find${pf.length>1?"s":""} now boost ${n} bugs that feed on, visit or live with them nearby`])}
+  const hf=HFIX.filter(inW);if(hf.length)rows.push(["🗺️",`${hf.length} habitat check${hf.length>1?"s":""} (${hf.filter(e=>e.ok).length} confirmed, ${hf.filter(e=>!e.ok).length} corrected) fixed the ground under those spots`]);
+  const pl=PLOG.filter(inW);if(pl.length)rows.push(["🌿",`${pl.length} plant patch${pl.length>1?"es":""} confirmed or removed`]);
+  const iv=LS.get("fm_invmine",[]).filter(inW);if(iv.length)rows.push(["⚠️",`${iv.length} invasive patch${iv.length>1?"es":""} you marked`]);
+  let gj=0;try{gj=JSON.parse(localStorage.getItem("fj-geo-finds")||"[]").filter(g=>g.t>=w0&&g.t<t1).length}catch(e){}if(gj)rows.push(["📓",`${gj} species-list check-off${gj>1?"s":""} with GPS taught the map where those species live`]);
+  // other sources
+  const A=LS.get("fm_wksrc",{})[String(w0)];if(A){if(A.live.length)rows.push(["🔵",`${A.live.length} fresh iNaturalist sightings (last 12 h) pulled in this week`]);if(A.near.length)rows.push(["📈",`${A.near.length} recent records near you fed the 30-day trend boost`]);
+    const hl=hlCount();if(hl>A.hl0)rows.push(["🧠",`Habitat learning now covers ${hl} species (up ${hl-A.hl0} this week), from your finds and the records in view`])}
+  if(!rows.length)return "";return `<h4 style="margin:12px 0 4px">🧠 How the map improved</h4><ul class="why">${rows.map(r=>`<li><span>${r[0]}</span><span>${esc(r[1])}</span></li>`).join("")}</ul>`}
 function weekNudge(){const w0=weekStart(tnow());if(LS.get("fm_wk",0)>=w0)return;LS.set("fm_wk",w0);const W=weekStats(w0-7*864e5,w0);if(!W.found.length)return;
   const el=$("#alertBar");if(alertOn)return;el.innerHTML=`<span class="ath wk">📅</span><div class="atx"><small>Last week on the map</small><b>${W.found.length} finds, ${W.newS.length} new for you</b><i>Tap to see your recap</i></div><button class="ax" aria-label="Dismiss">✕</button><div class="atime"></div>`;
   el.classList.add("show");const tm=el.querySelector(".atime");requestAnimationFrame(()=>requestAnimationFrame(()=>{tm.style.transition="transform 10s linear";tm.style.transform="scaleX(0)"}));
