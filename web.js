@@ -108,7 +108,7 @@ window.fjSugg=function(id){const s=D.sp[id];if(!s)return [];
 /* ---------- Field Map as its own screen ---------- */
 function mapScreen(){let ov=document.getElementById("mapOv");if(!ov){ov=document.createElement("div");ov.id="mapOv";
     ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation"></iframe>`;
-    document.body.appendChild(ov);document.getElementById("mapBack").onclick=()=>{ov.classList.remove("on");document.body.classList.remove("mapon");try{history.replaceState(null,"",location.pathname)}catch(e){}}}
+    document.body.appendChild(ov);document.getElementById("mapBack").onclick=()=>{fjDrainMap();ov.classList.remove("on");document.body.classList.remove("mapon");try{history.replaceState(null,"",location.pathname)}catch(e){}}}
   ov.classList.add("on");document.body.classList.add("mapon")}
 window.fjMap=mapScreen;
 /* ---------- backup ---------- */
@@ -247,3 +247,10 @@ window.fjGeoFind=function(id){if(!navigator.geolocation||id==null)return;
   const save=p=>{try{const k="fj-geo-finds";let a=[];try{a=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}
     a.push({id:String(id),la:+p.coords.latitude.toFixed(6),lo:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy||0),t:Date.now()});if(a.length>3000)a=a.slice(-3000);localStorage.setItem(k,JSON.stringify(a))}catch(e){}};
   try{navigator.geolocation.getCurrentPosition(p=>{if((p.coords.accuracy||0)<=150)save(p)},()=>{},{enableHighAccuracy:true,maximumAge:60000,timeout:15000})}catch(e){}};
+
+/* finds logged on the Field Map: check them off here so they count for XP, badges, goals and challenges */
+window.fjDrainMap=function(){const F=window.__FJ;if(!F||!F.mapFind)return;let q=[];try{q=JSON.parse(localStorage.getItem("fj-map-queue")||"[]")}catch(e){}if(!q.length)return;
+  try{localStorage.setItem("fj-map-queue","[]")}catch(e){}let n=0;for(const x of q){try{n+=F.mapFind(x.id,x.area)||0}catch(e){}}
+  if(n){try{F.renderAll()}catch(e){}}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>window.fjDrainMap(),300)});
+setTimeout(()=>window.fjDrainMap(),1500);

@@ -136,8 +136,65 @@ function tapHab(e){const fs=map.queryRenderedFeatures(e.point);let k=null;
   for(const f of fs){const id=f.layer.id;if(id==="refined"&&f.properties.k){k=f.properties.k;break}if(LHAB[id]){k=LHAB[id];if(id==="lc-scrub"||id==="lc-wood"||id==="lc-grass"){const la=e.lngLat.lat,lo=e.lngLat.lng;k=ECO.refine(id==="lc-scrub"?"scrub":id==="lc-wood"?"wood":"grass",la,lo,waterDist(la,lo),drainDist(la,lo)).k}break}}
   if(!k){const h=habAt(e.lngLat.lat,e.lngLat.lng);k=h||"res"}
   const N=ECO.nc(e.lngLat.lat,e.lngLat.lng);const b=ECO.burnAt(e.lngLat.lat,e.lngLat.lng,tnow());
-  const html=`<div class="hpop"><b><span class="d" style="background:${HAB[k][1]}"></span>${esc(HAB[k][0])}</b><p>${esc(HDESC[k]||"")}</p>${N.cat!=="unknown"?`<p class="fine">Plants logged here: ${esc(ECO.NCL[N.cat])}</p>`:""}${b?`<p class="fine">🔥 ${esc(ECO.burnTxt(b))}</p>`:""}</div>`;
-  if(habPop)habPop.remove();habPop=new maplibregl.Popup({closeButton:false,maxWidth:"240px",offset:6}).setLngLat(e.lngLat).setHTML(html).addTo(map)}
+  const html=`<div class="hpop"><b><span class="d" style="background:${HAB[k][1]}"></span>${esc(HAB[k][0])}</b><p>${esc(HDESC[k]||"")}</p>${N.cat!=="unknown"?`<p class="fine">Plants logged here: ${esc(ECO.NCL[N.cat])}</p>`:""}${b?`<p class="fine">🔥 ${esc(ECO.burnTxt(b))}</p>`:""}<button class="ft" id="popLog" style="margin-top:6px">📌 Log a find here</button></div>`;
+  if(habPop)habPop.remove();habPop=new maplibregl.Popup({closeButton:false,maxWidth:"240px",offset:6}).setLngLat(e.lngLat).setHTML(html).addTo(map);const pb=document.getElementById("popLog");if(pb)pb.onclick=()=>{habPop.remove();openLogSheet(e.lngLat.lat,e.lngLat.lng)}}
+/* ---------- taxonomy helpers: order names come from the Field Journal when the map runs inside it */
+const ORD=(()=>{try{const P=window.parent&&window.parent.__FJ;if(P&&P.D&&P.D.sp){const o={};for(const [id,v] of Object.entries(P.D.sp))if(v.o)o[id]=v.o;return o}}catch(e){}return {}})();
+const sGen=id=>(sS(id)||"").split(" ")[0],sFam=id=>SP[id]?SP[id][4]||"":"",sOrd=id=>ORD[id]||"";
+/* ---------- track filter: only show chosen species, genera, families, orders or groups */
+const trackOn=()=>(S.f.track||[]).length>0;
+function trackOK(id){const T=S.f.track||[];if(!T.length)return true;for(const t of T){if(t.t==="sp"&&+t.v===+id)return true;if(t.t==="genus"&&sGen(id)===t.v)return true;if(t.t==="family"&&sFam(id)===t.v)return true;if(t.t==="order"&&sOrd(id)===t.v)return true;if(t.t==="group"&&sG(id)===t.v)return true}return false}
+const TLAB={sp:"Species",genus:"Genus",family:"Family",order:"Order",group:"Group"};
+function taxSearch(q,kinds,max){q=(q||"").trim().toLowerCase();const out=[];if(!q)return out;const seen=new Set();const add=(t,v,label,n,thumb)=>{const k=t+":"+v;if(seen.has(k))return;seen.add(k);out.push({t,v,label,n,thumb})};
+  const cnt={genus:{},family:{},order:{}};const ok=id=>!kinds||kinds[sK(id)==="a"?"a":sK(id)];
+  for(const id of Object.keys(SP)){if(!ok(id))continue;const g=sGen(id),f=sFam(id),o=sOrd(id);if(g)cnt.genus[g]=(cnt.genus[g]||0)+1;if(f)cnt.family[f]=(cnt.family[f]||0)+1;if(o)cnt.order[o]=(cnt.order[o]||0)+1}
+  for(const [k,v] of Object.entries(GROUPS))if(v[0].toLowerCase().includes(q))add("group",k,v[1]+" "+v[0],0);
+  for(const t of ["order","family","genus"])for(const [v,n] of Object.entries(cnt[t]))if(v.toLowerCase().startsWith(q))add(t,v,v,n);
+  const sp=[];for(const id of Object.keys(SP)){if(!ok(id))continue;const a=(SP[id][0]||"").toLowerCase(),b=(SP[id][1]||"").toLowerCase();const i=Math.min(...[a.indexOf(q),b.indexOf(q)].map(x=>x<0?99:x));if(i<99)sp.push([id,i,(a.split(" ").some(w=>w.startsWith(q))||b.startsWith(q))?0:1])}
+  sp.sort((x,y)=>x[2]-y[2]||x[1]-y[1]||sN(x[0]).localeCompare(sN(y[0])));for(const [id] of sp.slice(0,max||30))add("sp",id,sN(id),0,id);return out.slice(0,(max||30)+8)}
+function renderTrack(){const el=$("#fTrack");if(!el)return;const T=S.f.track||[];
+  el.innerHTML=`<div class="trkh">Track species or groups</div><div class="trkin"><input id="trkQ" type="search" placeholder="Name, genus, family or order" autocomplete="off"></div><div id="trkRes" class="trkres"></div>
+   <div class="ftabs wrap">${T.map((t,i)=>`<button class="ft on" data-i="${i}">${esc(TLAB[t.t])}: ${esc(t.label)} ✕</button>`).join("")}${T.length>1?`<button class="ft" id="trkClr">Clear all</button>`:""}</div>`;
+  const q=$("#trkQ"),res=$("#trkRes");q.oninput=()=>{const r=taxSearch(q.value,null,14);res.innerHTML=r.map((x,i)=>`<button class="trow2" data-i="${i}">${x.thumb?`<span class="th" style="${thumbCss(x.thumb)}"></span>`:`<span class="tt">${esc(TLAB[x.t])}</span>`}<b>${esc(x.label)}</b><small>${x.t==="sp"?esc(sS(x.v)):x.n?x.n+" species":""}</small></button>`).join("");
+    res.querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const x=r[+b.dataset.i];S.f.track=(S.f.track||[]).concat([{t:x.t,v:x.v,label:x.label}]);saveF();renderTrack();recalc(true);trackBar()})};
+  el.querySelectorAll(".ft[data-i]").forEach(b=>b.onclick=()=>{S.f.track.splice(+b.dataset.i,1);saveF();renderTrack();recalc(true);trackBar()});const c=$("#trkClr");if(c)c.onclick=()=>{S.f.track=[];saveF();renderTrack();recalc(true);trackBar()};trackBar()}
+function trackBar(){const el=$("#trackBar");if(!el)return;const T=S.f.track||[];if(!T.length||S.custom){el.classList.add("hidden");return}
+  el.innerHTML=`🎯 Tracking ${esc(T.length===1?T[0].label:T.length+" picks")} <button id="trkX">✕</button>`;el.classList.remove("hidden");$("#trkX").onclick=e=>{e.stopPropagation();S.f.track=[];saveF();renderTrack();recalc(true)};el.onclick=()=>openPanel()}
+/* ---------- My finds: your own pins */
+const AREAK=(F.areas||[]).map(a=>[a.k,a.spots.map(s=>[s[2],s[3]])]);
+function areaFor(la,lo){let best=null,bd=2600;for(const [k,pts] of AREAK)for(const [a,b] of pts){const d=dist(la,lo,a,b);if(d<bd){bd=d;best=k}}return best}
+function placeMine(){const out=[];const taken=[];for(const e of LOG){if(!e.custom||e.miss||!SP[e.id])continue;const p=freeSpot(taken,e.la,e.lo,h32(e.id+""+e.t));out.push({key:"M"+e.id+"_"+e.t,id:e.id,r:null,la:p[0],lo:p[1],col:"blue",mine:e,pin:1,d:S.la!=null?dist(S.la,S.lo,e.la,e.lo):0})}
+  S.bub=out;S.plants=[];drawMarkers();renderList()}
+let LSK={a:1,p:1,f:1};
+function openLogSheet(la,lo){const card=$("#card");const near=S.lastCalc&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.2?S.lastCalc:null;
+  if(pinM)pinM.remove();const pe=document.createElement("div");pe.className="newpin";pinM=new maplibregl.Marker({element:pe,anchor:"bottom"}).setLngLat([lo,la]).addTo(map);
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">Log a find here</h3><p class="fine">${esc((HAB[habAt(la,lo)]||HAB.res)[0])} · ${la.toFixed(5)}, ${lo.toFixed(5)}</p>
+   <div class="trkin"><input id="lgQ" type="search" placeholder="Search your species list" autocomplete="off"></div><div class="ftabs" id="lgK"></div>
+   <div id="lgRes" class="lgres"></div>`;
+  card.classList.remove("hidden");$("#cX").onclick=()=>{closeCard();if(pinM){pinM.remove();pinM=null}};
+  const kch=()=>{$("#lgK").innerHTML=[["a","Bugs"],["p","Plants"],["f","Fungi"]].map(([k,l])=>`<button class="ft${LSK[k]?" on":""}" data-k="${k}">${l}</button>`).join("");$("#lgK").querySelectorAll(".ft").forEach(b=>b.onclick=()=>{LSK[b.dataset.k]=LSK[b.dataset.k]?0:1;kch();run()})};
+  const run=()=>{const q=$("#lgQ").value;let ids;if(q.trim())ids=taxSearch(q,LSK,40).filter(x=>x.t==="sp").map(x=>+x.v);
+      else ids=near?near.res.filter(r=>LSK[sK(r.id)==="a"?"a":sK(r.id)]).slice(0,25).map(r=>r.id):[];
+    $("#lgRes").innerHTML=(q.trim()?"":near?`<p class="fine" style="margin:6px 0">Most likely right here, or search above:</p>`:`<p class="fine">Type a name to search your species list.</p>`)+ids.map(id=>{const r=near&&near.by.get(id);return `<button class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(sS(id))}${r?" · "+Math.round(r.p*100)+"%":""}</small></button>`}).join("");
+    $("#lgRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>confirmLog(+b.dataset.id,la,lo,near))};
+  $("#lgQ").oninput=run;kch();run();setTimeout(()=>{try{$("#lgQ").focus()}catch(e){}},50)}
+let pinM=null;
+function confirmLog(id,la,lo,near){const card=$("#card");const r=near&&near.by.get(id);const ak=areaFor(la,lo);const inJ=(()=>{try{const P=window.parent&&window.parent.__FJ;return !!(P&&P.D&&P.D.sp[id])}catch(e){return false}})()||!(SP[id][7]&16);
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div>${r?`<span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span>`:""}</div></div></div>
+   <label class="trow"><input type="checkbox" id="lgJ" ${inJ&&ak?"checked":""} ${inJ&&ak?"":"disabled"}> Also check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:" (outside your areas)"}</label>
+   <label class="rrow" style="margin:6px 0">Note <input id="lgN" type="text" maxlength="140" placeholder="optional: doorway web, under a log..."></label>
+   <div class="cact"><button class="btn" id="lgSave">📌 Save find</button><button class="btn ghost" id="lgBack">Back</button></div>`;
+  $("#cX").onclick=()=>{closeCard();if(pinM){pinM.remove();pinM=null}};$("#lgBack").onclick=()=>openLogSheet(la,lo);
+  $("#lgSave").onclick=()=>{const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1};const n=$("#lgN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG);
+    if($("#lgJ").checked&&ak)queueJ({id,area:ak,t:e.t});
+    if(pinM){pinM.remove();pinM=null}closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
+function openMine(b){const e=b.mine;const card=$("#card");const id=b.id;
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div><span class="pill blue">📌 Your find · ${new Date(e.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span></div></div></div>
+   ${e.note?`<p>${esc(e.note)}</p>`:""}<p class="fine">${esc((HAB[habAt(e.la,e.lo)]||HAB.res)[0])}${e.p!=null?` · the map gave it ${Math.round(e.p*100)}% here`:""}</p>
+   <div class="cact"><button class="btn ghost" id="mDel">Delete pin</button></div>`;
+  card.classList.remove("hidden");$("#cX").onclick=closeCard;$("#mDel").onclick=()=>{const i=LOG.indexOf(e);if(i>=0)LOG.splice(i,1);LS.set("fm_log",LOG);closeCard();toast("Pin deleted");recalc(true);renderAcc()}}
+/* finds go to the Field Journal (check-offs, XP, goals and challenges); queued so they also work when the map is opened on its own */
+function queueJ(x){try{const q=JSON.parse(localStorage.getItem("fj-map-queue")||"[]");q.push(x);localStorage.setItem("fj-map-queue",JSON.stringify(q.slice(-500)))}catch(e){}try{const P=window.parent;if(P&&P!==window&&P.fjDrainMap)P.fjDrainMap()}catch(e){}}
 let map=null,mapReady=false;
 function initMap(la,lo){
   map=new maplibregl.Map({container:"map",style:style(),center:[lo,la],zoom:16,pitch:S.pitch?50:0,bearing:0,maxPitch:65,attributionControl:false,
@@ -149,7 +206,7 @@ function initMap(la,lo){
     loadEcoLayers();mapReady=true;habDirty=true;recalc(true)});
   map.on("sourcedata",e=>{if(e.sourceId==="ofm"&&e.isSourceLoaded){habDirty=true;clearTimeout(habT);habT=setTimeout(()=>{if(S.la!=null)recalc()},700)}});
   map.on("styleimagemissing",e=>{const id=e.id||"";if(id.startsWith("pat-")&&!map.hasImage(id)){try{map.addImage(id,makePat(id.slice(4)),{pixelRatio:2})}catch(x){}}});
-  map.on("click",e=>{const oe=e.originalEvent;if(oe&&oe.target&&oe.target.closest&&oe.target.closest(".bub,.plant,.maplibregl-marker"))return;setTimeout(()=>{if(oe.__fm)return;if(S.demo){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}tapHab(e)},0)});
+  map.on("click",e=>{const oe=e.originalEvent;if(oe&&oe.target&&oe.target.closest&&oe.target.closest(".bub,.plant,.maplibregl-marker"))return;setTimeout(()=>{if(oe.__fm)return;if(S.custom){openLogSheet(e.lngLat.lat,e.lngLat.lng);return}if(S.demo){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}tapHab(e)},0)});
   map.on("zoomend",()=>{if(S.bub.length)drawMarkers()});map.on("pitchend",()=>{if(S.bub.length)drawMarkers()});
   map.on("dragstart",()=>{S.follow=false;$("#btnMe").classList.remove("on")});
 }
@@ -330,10 +387,12 @@ function recalc(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S.
   learnMine();if(HABX.length)learnFromView();
   const C={R,mon:d.getMonth(),yy:d.getFullYear()-2000,sig:S.drive?300:Math.max(120,R*.35),W:areaW(la,lo),H:habMix(la,lo,R),byS:new Map(),plantNear:new Map(),hostAt:new Map(),trend:new Map(),trK:S.nearAt?S.nearAt[2]:2,mine:new Map()};
   for(const e of myFinds()){const dd=dist(la,lo,e.la,e.lo);if(dd>Math.max(R*1.6,500))continue;let a=C.mine.get(e.id);if(!a)C.mine.set(e.id,a=[]);a.push(Object.assign({d:dd},e))}
+  const plantMine=[];for(const [id,a] of C.mine)if(sK(id)==="p"||sK(id)==="f")for(const e of a)if(e.d<=R*1.2)plantMine.push([id,e]);
   const near=obsNear(la,lo,Math.max(R*1.6,500));for(const [i,dd] of near){const id=OID[i];let a=C.byS.get(id);if(!a)C.byS.set(id,a=[]);a.push([i,dd]);
     if(dd<=R*1.2&&(sK(id)==="p"||sK(id)==="f")){const h=C.plantNear.get(id);if(!h||dd<h.d)C.plantNear.set(id,{d:dd,la:OLA[i],lo:OLO[i]})}}
   for(const o of S.near){if(!o.fid)continue;if(S.nearAt&&dist(o.la,o.lo,S.nearAt[0],S.nearAt[1])>C.trK*1000)continue;C.trend.set(o.fid,(C.trend.get(o.fid)||0)+1);
     if((sK(o.fid)==="p"||sK(o.fid)==="f")){const dd=dist(la,lo,o.la,o.lo);if(dd<=R*1.2){const h=C.plantNear.get(o.fid);if(!h||dd<h.d)C.plantNear.set(o.fid,{d:dd,la:o.la,lo:o.lo})}}}
+  for(const [id,e] of plantMine){const h=C.plantNear.get(id);if(!h||e.d<h.d)C.plantNear.set(id,{d:e.d,la:e.la,lo:e.lo})}
   // candidates: species with records nearby or in the weighted areas
   const cand=new Set(C.byS.keys());for(const [a,w] of C.W)if(w>.05)for(const id of Object.keys(F.rec[a.k]))cand.add(+id);for(const id of C.mine.keys())cand.add(id);
   if(C.H.burn&&C.H.burn.ageMo<84)for(const id of Object.keys(ECO.FG))cand.add(+id);
@@ -369,10 +428,11 @@ function blockCap(arr,cap){const rank=b=>(b.live?3:0)+(b.blue?1.5:0)+(b.col==="b
   const blk=new Map();for(const b of arr.slice().sort((x,y)=>rank(y)-rank(x))){const k=Math.floor(b.la/.0014)+"_"+Math.floor(b.lo/.0017);const L=blk.get(k)||[];if(L.length<cap){b.small=L.length>=8;L.push(b);blk.set(k,L)}}
   const keep=new Set();for(const L of blk.values())for(const b of L)keep.add(b);return arr.filter(b=>keep.has(b))}
 function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];const f=S.f;const drive=S.drive;
-  const okF=id=>{const k=sK(id);if(!f.kind[k==="a"?"a":k])return false;if(f.native&&isIntro(id))return false;const g=sG(id);if(f.grp[g]===0)return false;return true};
+  if(S.custom){placeMine();return}
+  const okF=id=>{const k=sK(id);if(!f.kind[k==="a"?"a":k])return false;if(f.native&&isIntro(id))return false;const g=sG(id);if(f.grp[g]===0)return false;if(!trackOK(id))return false;return true};
   // live (last 12 h): blue anywhere in the region
   const cut=tnow()-12*3600e3;const liveIds=new Map();
-  for(const o of S.live){if(o.t<cut&&!(o.c>=cut&&ymd(o.t)===ymd(tnow())))continue;const id=o.fid;if(id&&!okF(id))continue;if(!id&&!f.kind[o.ic==="Plantae"?"p":o.ic==="Fungi"?"f":"a"])continue;
+  for(const o of S.live){if(o.t<cut&&!(o.c>=cut&&ymd(o.t)===ymd(tnow())))continue;const id=o.fid;if(id&&!okF(id))continue;if(!id&&trackOn())continue;if(!id&&!f.kind[o.ic==="Plantae"?"p":o.ic==="Fungi"?"f":"a"])continue;
     const red=id&&isIntro(id)&&sK(id)==="a";if(red?!f.col.red:!f.col.blue)continue;const p=freeSpot(taken,o.la,o.lo,o.oid);out.push({key:"L"+o.oid,id,o,la:p[0],lo:p[1],col:red?"red":"blue",live:1,d:dist(la,lo,o.la,o.lo)});if(id)liveIds.set(id,o)}
   const greens=[],greys=[];const nG=drive?14:160,nGrey=drive?0:90;
   for(const r of res){const id=r.id;if(sK(id)==="p")continue;if(!okF(id))continue;if(liveIds.has(id))continue;
@@ -387,26 +447,26 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
       else if(hb&&hb.d<=R){pos=offset(hb.la,hb.lo,8+h32(id)%10,h32(id+"a")%628/100)}
       else{const FT=(FIT[sK(id)]||{})[SP[id][5]]||{};const sm=C.H.samp.map(s0=>[s0,FT[s0[2]]||.7]).sort((a,b)=>b[1]-a[1]||((h32(id+""+a[0][0])%7)-(h32(id+""+b[0][0])%7)));const s0=sm[h32(id)%Math.min(4,sm.length)][0];pos=offset(s0[0],s0[1],h32(id+"j")%25,h32(id+"k")%628/100)}
       if(dist(la,lo,pos[0],pos[1])>R)continue;
-      const p=freeSpot(taken,pos[0],pos[1],h32(id));const inv=isIntro(id)&&sK(id)==="a";const col=logged?"grey":inv?"red":blue?"blue":"green";
+      const p=freeSpot(taken,pos[0],pos[1],h32(id));const inv=isIntro(id)&&sK(id)==="a";const col=mine&&mine.custom?"blue":logged?"grey":inv?"red":blue?"blue":"green";
       if(inv&&!f.col.red)continue;
       if(col==="grey"&&!f.col.grey&&!(blue?f.col.blue:f.col.green))continue;if(col!=="grey"&&col!=="red"&&!f.col[col])continue;
       greens.push({key:"S"+id,id,r,la:p[0],lo:p[1],col,ring:logged?(inv?"red":blue?"blue":"green"):null,mine,d:dist(la,lo,p[0],p[1]),blue})}
     else if(rec&&f.col.grey&&greys.length<nGrey){const p=freeSpot(taken,OLA[rec[0]],OLO[rec[0]],h32(id));greys.push({key:"S"+id,id,r,la:p[0],lo:p[1],col:"grey",ring:null,d:dist(la,lo,p[0],p[1])})}}
   // your own finds
-  for(const e of LOG){if(e.miss||!SP[e.id]||!okF(e.id)||!f.col.grey)continue;if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
-    const r=S.lastCalc.by.get(e.id);const p=freeSpot(taken,e.la,e.lo,h32(e.id));greys.push({key:"Y"+e.id,id:e.id,r,la:p[0],lo:p[1],col:"grey",ring:r&&r.p>=.28?"green":null,mine:e,d:dist(la,lo,p[0],p[1])})}
+  for(const e of LOG){if(e.miss||!SP[e.id]||!okF(e.id)||!(e.custom||f.col.grey))continue;if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
+    const r=S.lastCalc.by.get(e.id);const p=freeSpot(taken,e.la,e.lo,h32(e.id));greys.push({key:"Y"+e.id,id:e.id,r,la:p[0],lo:p[1],col:e.custom?"blue":"grey",ring:e.custom?null:r&&r.p>=.28?"green":null,mine:e,d:dist(la,lo,p[0],p[1])})}
   S.bub=blockCap(out.concat(greens,greys),drive?6:20);
   S.plants=f.plants?plantMarkers(C):[];
   drawMarkers()}
 /* plant and fungus markers: one per real-life patch, from research-grade records, plus habitat patches with no records */
 function plantMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=S.drive?.0012:.0004;const cl=new Map();
-  for(const [id,arr] of C.byS){const k=sK(id);if(k!=="p"&&k!=="f")continue;if(S.f.native&&isIntro(id))continue;if(!S.f.kind[k])continue;
+  for(const [id,arr] of C.byS){const k=sK(id);if(k!=="p"&&k!=="f")continue;if(!trackOK(id))continue;if(S.f.native&&isIntro(id))continue;if(!S.f.kind[k])continue;
     for(const [i,d] of arr){if(d>R)continue;const key=Math.round(OLA[i]/cell)+"_"+Math.round(OLO[i]/cell)+(k==="f"?"f":"");let c=cl.get(key);if(!c)cl.set(key,c={la:0,lo:0,n:0,sp:new Map(),f:k==="f"});c.la+=OLA[i];c.lo+=OLO[i];c.n++;const e=c.sp.get(id)||{n:0,last:0};e.n++;if(OYM[i]>e.last)e.last=OYM[i];c.sp.set(id,e)}}
   const out=[];for(const [key,c] of cl){c.la/=c.n;c.lo/=c.n;const tw={};for(const [id,e] of c.sp){const t=ptype(id);tw[t]=(tw[t]||0)+e.n*(t==="tree"?2:t==="shrub"?1.4:1)}
     const type=Object.entries(tw).sort((a,b)=>b[1]-a[1])[0][0];out.push({key:"P"+key,la:c.la,lo:c.lo,type,sp:c.sp,n:c.n,f:c.f,d:dist(la,lo,c.la,c.lo)})}
   // habitat patches without records
   const HT={css:"shrub",chap:"shrub",oak:"tree",rip:"tree",grassN:"grass",grassA:"brome",wet:"reed",water:"aquatic",sand:"flower",rock:"lichen",park:"grass",golf:"grass",farm:"brome",garden:"flower",nursery:"shrub",cemetery:"grass"};const seen=new Set();
-  if(S.f.kind.p)for(const s0 of C.H.samp){const t=HT[s0[2]];if(!t)continue;if(out.some(o=>dist(o.la,o.lo,s0[0],s0[1])<70))continue;const k2=s0[2]+Math.round(s0[0]/.0015)+"_"+Math.round(s0[1]/.0015);if(seen.has(k2))continue;seen.add(k2);
+  if(S.f.kind.p&&!trackOn())for(const s0 of C.H.samp){const t=HT[s0[2]];if(!t)continue;if(out.some(o=>dist(o.la,o.lo,s0[0],s0[1])<70))continue;const k2=s0[2]+Math.round(s0[0]/.0015)+"_"+Math.round(s0[1]/.0015);if(seen.has(k2))continue;seen.add(k2);
     out.push({key:"H"+k2,la:s0[0],lo:s0[1],type:t,hab:s0[2],sp:new Map(),n:0,d:dist(la,lo,s0[0],s0[1])})}
   for(const o of out){const pl=PLOG.filter(e=>dist(o.la,o.lo,e.la,e.lo)<35);if(pl.length){const miss=pl.filter(e=>e.miss).length,ok=pl.length-miss;o.conf=ok-miss}}
   for(let i=out.length-1;i>=0;i--)if(out[i].conf<0)out.splice(i,1);
@@ -414,9 +474,9 @@ function plantMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=S.drive?.0012:.0
 /* ---------- drawing ---------- */
 const MK=new Map();let meM=null;
 function bubEl(b){const el=document.createElement("div");const id=b.id;
-  const cls=["bub",b.col];if(b.ring)cls.push(b.ring==="blue"?"rb":b.ring==="red"?"rr":"rg");if(b.live)cls.push("live");if(S.drive)cls.push("lg");else if(b.small||(b.col==="grey"&&!b.ring))cls.push("sm");el.className=cls.join(" ");
+  const cls=["bub",b.col];if(b.ring)cls.push(b.ring==="blue"?"rb":b.ring==="red"?"rr":"rg");if(b.live)cls.push("live");if(b.mine&&b.mine.custom)cls.push("mypin");if(S.drive)cls.push("lg");else if(b.small||(b.col==="grey"&&!b.ring))cls.push("sm");el.className=cls.join(" ");
   if(id&&thumbCss(id))el.setAttribute("style",thumbCss(id));else if(b.o&&b.o.ph)el.style.backgroundImage=`url("${b.o.ph.replace(/"/g,"")}")`;else el.innerHTML=`<span class="em">${id?gEm(id):"❔"}</span>`;
-  el.title=id?sN(id):(b.o?b.o.n:"");el.addEventListener("click",e=>{e.stopPropagation();openBubble(b)});return el}
+  el.title=id?sN(id):(b.o?b.o.n:"");el.addEventListener("click",e=>{e.stopPropagation();if(b.pin||(b.mine&&b.mine.custom&&!b.r))openMine(b);else openBubble(b)});return el}
 function plantEl(p){const el=document.createElement("div");el.className="plantm"+(p.n?"":" dim");const img=document.createElement("img");img.alt=PTN[p.type]||"";img.src=window.FM3D.icon(p.type);el.appendChild(img);
   if(p.sp.size>1){const n=document.createElement("span");n.className="n";n.textContent=p.sp.size;el.appendChild(n)}
   const sz=p.n?Math.min(64,40+p.sp.size*3):36;el.style.width=el.style.height=sz+"px";el.addEventListener("click",e=>{e.stopPropagation();openPlant(p)});return el}
@@ -500,18 +560,19 @@ function chips(el,items,get,set){el.innerHTML=items.map(([k,l,dot])=>`<button cl
   el.querySelectorAll(".ft").forEach(b=>b.onclick=()=>{set(b.dataset.k,!get(b.dataset.k));saveF();buildPanel();recalc(true)})}
 function buildPanel(){const f=S.f;
   if(f.col.red==null)f.col.red=1;chips($("#fColors"),[["blue","Active now","#1c7ed6"],["green","Likely","#2f9e44"],["red","Invasive bugs","#e03131"],["grey","Logged","#a5abb0"]],k=>f.col[k],(k,v)=>f.col[k]=v?1:0);
-  chips($("#fKinds"),[["a","Bugs"],["p","Plants"],["f","Fungi"]],k=>f.kind[k],(k,v)=>f.kind[k]=v?1:0);
+  renderTrack();chips($("#fKinds"),[["a","Bugs"],["p","Plants"],["f","Fungi"]],k=>f.kind[k],(k,v)=>f.kind[k]=v?1:0);
   chips($("#fGroups"),Object.entries(GROUPS).filter(([k])=>!["plant","fungus","lichen"].includes(k)).map(([k,v])=>[k,v[1]+" "+v[0]]),k=>f.grp[k]!==0,(k,v)=>f.grp[k]=v?1:0);
   $("#fRad").value=f.rad;$("#fRadV").textContent=f.rad>=1000?(f.rad/1000).toFixed(1)+" km":f.rad+" m";$("#fNative").checked=!!f.native;$("#fPlants").checked=!!f.plants}
 let listN=30;
 function renderList(){const el=$("#nlist");if(!el)return;const RR=(S.drive?Math.max(S.f.rad,1200):S.f.rad);const OR={blue:0,red:1,green:1,grey:2};const items=S.bub.filter(b=>!b.live||b.d<=Math.max(3000,RR*2)).sort((a,b)=>a.live&&b.live?a.d-b.d:0).sort((a,b)=>(OR[a.col]-OR[b.col])||((b.r?b.r.p:1)-(a.r?a.r.p:1)));
   if(!items.length){el.innerHTML=`<p class="fine">Nothing matches your filters within this radius yet.</p>`;return}
-  el.innerHTML=items.slice(0,listN).map((b,i)=>{const id=b.id;const nm=id?sN(id):b.o.n;const sub=b.live?"Seen "+ago(b.o.t):b.col==="grey"?(b.mine?"You found it here":"Logged "+(b.r&&b.r.last?ymTxt(b.r.last):"here before")):oddsTxt(b.r.p);
+  el.innerHTML=items.slice(0,listN).map((b,i)=>{const id=b.id;const nm=id?sN(id):b.o.n;const sub=b.live?"Seen "+ago(b.o.t):b.mine&&b.mine.custom?"📌 Your find "+ago(b.mine.t):b.col==="grey"?(b.mine?"You found it here":"Logged "+(b.r&&b.r.last?ymTxt(b.r.last):"here before")):oddsTxt(b.r.p);
     return `<button class="nrow" data-i="${i}"><span class="th" style="${id?thumbCss(id):b.o&&b.o.ph?`background-image:url('${esc(b.o.ph)}')`:""}">${id&&thumbCss(id)?"":id?gEm(id):"❔"}</span><span class="tx"><b>${esc(nm)}</b><span>${esc(sub)} · ${Math.round(b.d)} m</span></span><span class="od"><span class="dot ${b.col==="grey"&&b.ring?b.ring:b.col}"></span>${b.r&&!b.live?Math.round(b.r.p*100)+"%":""}</span></button>`}).join("")+(items.length>listN?`<button class="more" id="lMore">Show ${items.length-listN} more</button>`:"");
-  el.querySelectorAll(".nrow").forEach(r=>r.onclick=()=>{const b=items[+r.dataset.i];closePanel();map.easeTo({center:[b.lo,b.la],zoom:Math.max(map.getZoom(),16.5)});openBubble(b)});
+  el.querySelectorAll(".nrow").forEach(r=>r.onclick=()=>{const b=items[+r.dataset.i];closePanel();map.easeTo({center:[b.lo,b.la],zoom:Math.max(map.getZoom(),16.5)});if(b.pin||(b.mine&&b.mine.custom&&!b.r))openMine(b);else openBubble(b)});
   const m=$("#lMore");if(m)m.onclick=()=>{listN+=40;renderList()}}
 function renderAcc(){const el=$("#acc");const by=c=>LOG.filter(e=>e.st===c);const pct=a=>{const f=a.filter(e=>!e.miss).length;return a.length?Math.round(f/a.length*100)+"%":"–"};
   el.innerHTML=`<div class="accg"><div><b>${pct(by("blue").concat(by("live")))}</b><span>blue found (${by("blue").length+by("live").length})</span></div><div><b>${pct(by("green").concat(by("red")))}</b><span>green/red found (${by("green").length+by("red").length})</span></div><div><b>${LOG.filter(e=>!e.miss).length}</b><span>finds logged</span></div></div>
+   ${(()=>{const c=LOG.filter(e=>e.custom&&e.p!=null);return c.length?`<div class="accg"><div><b>${Math.round(c.filter(e=>e.p>=.28).length/c.length*100)}%</b><span>of your own pins the map already expected (${c.length})</span></div><div><b>${LOG.filter(e=>e.custom).length}</b><span>pins in My finds</span></div></div>`:""})()}
    <div class="accg"><div><b>${HFIX.length?Math.round(HFIX.filter(e=>e.ok).length/HFIX.length*100)+"%":"–"}</b><span>habitats right (${HFIX.length})</span></div><div><b>${PLOG.length?Math.round(PLOG.filter(e=>!e.miss).length/PLOG.length*100)+"%":"–"}</b><span>plant patches right (${PLOG.length})</span></div><div><b>${(()=>{try{return JSON.parse(localStorage.getItem("fj-geo-finds")||"[]").length}catch(e){return 0}})()}</b><span>species-list finds with GPS</span></div></div>
    <p class="fine">Every Found it and Not here nudges that species' odds at that spot, and each find (here or checked off in your species list) teaches the map which habitats that species uses.${LOG.length?` <button class="ft" id="exLog" style="display:inline-flex;margin-top:6px">Copy log as CSV</button>`:""}</p>`;
   const ex=$("#exLog");if(ex)ex.onclick=()=>{const csv="species,scientific,lat,lng,time,shown_as,odds,result\n"+LOG.map(e=>[`"${sN(e.id)}"`,`"${sS(e.id)}"`,e.la.toFixed(5),e.lo.toFixed(5),new Date(e.t).toISOString(),e.st,e.p==null?"":e.p,e.miss?"not here":"found"].join(",")).join("\n");
@@ -538,7 +599,7 @@ function legend(){const el=$("#legend");el.innerHTML=`<h4>Bubbles</h4><div class
 let toastT=0;function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),2600)}
 /* ---------- position ---------- */
 function setPos(la,lo,acc,spd){const first=S.la==null;S.la=la;S.lo=lo;S.acc=acc;S.spd=spd||0;
-  S.drive=S.mode==="drive"||(S.mode==="auto"&&S.spd>6.5);$("#btnMode").textContent=S.drive?"🚗":"🚶";$("#btnMode").classList.toggle("on",S.mode!=="auto");
+  S.custom=S.mode==="custom";S.drive=!S.custom&&(S.mode==="drive"||(S.mode==="auto"&&S.spd>6.5));$("#btnMode").textContent=S.custom?"📌":S.drive?"🚗":"🚶";document.body.classList.toggle("custom",!!S.custom);$("#btnMode").classList.toggle("on",S.mode!=="auto");
   if(!map){initMap(la,lo)}drawMe();if(S.follow!==false&&!first)map.easeTo({center:[lo,la],duration:600});
   refreshData();recalc()}
 let dataT=0;
@@ -555,7 +616,7 @@ function wire(){$("#goGps").onclick=startGps;$("#goDemo").onclick=startDemo;
   $("#btnPanel").onclick=openPanel;$("#panelX").onclick=closePanel;$("#scrim").onclick=closePanel;
   $("#btnMe").onclick=()=>{S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
   $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);map.easeTo({pitch:S.pitch?50:0});$("#btn3d").textContent=S.pitch?"3D":"2D"};$("#btn3d").textContent=S.pitch?"3D":"2D";
-  $("#btnMode").onclick=()=>{S.mode=S.mode==="auto"?"drive":S.mode==="drive"?"walk":"auto";LS.set("fm_mode",S.mode);toast(S.mode==="auto"?"Auto: switches to driving above 15 mph":S.mode==="drive"?"Driving view: wider radius, fewer bubbles":"Walking view");if(S.la!=null)setPos(S.la,S.lo,S.acc,S.spd);recalc(true)};
+  $("#btnMode").onclick=()=>{S.mode=S.mode==="auto"?"drive":S.mode==="drive"?"walk":S.mode==="walk"?"custom":"auto";LS.set("fm_mode",S.mode);toast(S.mode==="auto"?"Auto: switches to driving above 15 mph":S.mode==="drive"?"Driving view: wider radius, fewer bubbles":S.mode==="custom"?"My finds: only your own pins. Tap the map to log a find":"Walking view");if(S.mode!=="custom"&&S.la==null)recalc(true);trackBar();if(S.la!=null)setPos(S.la,S.lo,S.acc,S.spd);recalc(true)};
   $("#btnLegend").onclick=()=>{const l=$("#legend");if(l.classList.contains("hidden")){legend();l.classList.remove("hidden")}else l.classList.add("hidden")};
   $("#btnWx").onclick=()=>{const w=S.wx&&S.wx.cur;toast(w?`${Math.round(w.temperature_2m)}°F, wind ${Math.round(w.wind_speed_10m)} mph, ${Math.round(S.wx.rain7)} mm rain this week`:"Weather unavailable")};
   $("#fRad").oninput=e=>{S.f.rad=+e.target.value;$("#fRadV").textContent=S.f.rad>=1000?(S.f.rad/1000).toFixed(1)+" km":S.f.rad+" m"};$("#fRad").onchange=()=>{saveF();recalc(true)};

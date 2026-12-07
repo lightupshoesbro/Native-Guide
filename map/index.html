@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div id="map"></div>
@@ -34,11 +34,13 @@
 <button id="btnLegend" class="chip small">Habitats</button>
 <div id="legend" class="hidden"></div>
 <div id="toast"></div>
+<div id="trackBar" class="trackbar hidden"></div>
 
 <!-- left panel -->
 <aside id="panel" aria-hidden="true">
   <div class="phead"><h2>What's nearby</h2><button id="panelX" class="x" aria-label="Close">✕</button></div>
   <div class="pbody">
+    <div id="fTrack" class="ftrack"></div>
     <div class="ftabs" id="fColors"></div>
     <div class="ftabs" id="fKinds"></div>
     <div class="ftabs wrap" id="fGroups"></div>
@@ -72,10 +74,10 @@
 
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/three.min.js"></script>
-<script src="fm_data.js?v=4"></script>
-<script src="fm_eco.js?v=4"></script>
-<script src="eco_core.js?v=4"></script>
-<script src="fm3d.js?v=4"></script>
-<script src="fieldmap.js?v=4"></script>
+<script src="fm_data.js?v=5"></script>
+<script src="fm_eco.js?v=5"></script>
+<script src="eco_core.js?v=5"></script>
+<script src="fm3d.js?v=5"></script>
+<script src="fieldmap.js?v=5"></script>
 </body>
 </html>

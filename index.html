@@ -1094,7 +1094,7 @@ setInterval(()=>{if(!document.hidden&&wxNeed!=="approve"&&wxNeed!=="denied")load
 /* ---------- events + meta */
 let META={ev:[],earned:{},cl:{},ms:{},rr:{}};try{Object.assign(META,JSON.parse(LS.get("fj-meta")||"{}"))}catch(e){}
 function saveMeta(){LS.set("fj-meta",JSON.stringify(META));if(!coll)return;queue.m=(queue.m||Promise.resolve()).then(()=>coll.doc("m").set(Object.assign({},META,{u:Date.now()}))).catch(()=>{})}
-function logEvent(id,area){try{window.fjGeoFind&&fjGeoFind(id)}catch(e){}const w=curWx();META.ev.push({id,ts:Date.now(),a:area,w:w?w.c:"",t:w&&w.t!=null?w.t:null,d:w?w.day:null});if(META.ev.length>4000)META.ev=META.ev.slice(-4000);feed("log");saveMeta()}
+function logEvent(id,area){try{if(!window.__fjNoGeo&&window.fjGeoFind)fjGeoFind(id)}catch(e){}const w=curWx();META.ev.push({id,ts:Date.now(),a:area,w:w?w.c:"",t:w&&w.t!=null?w.t:null,d:w?w.day:null});if(META.ev.length>4000)META.ev=META.ev.slice(-4000);feed("log");saveMeta()}
 function events(){const E=[];for(const [k,v] of Object.entries(ST)){if(k[0]!=="s")continue;const id=+k.slice(1);for(const [a,ts] of Object.entries(v.f||{}))E.push({id,ts,a})}
   for(const s of Object.values(SESS))for(const x of s.sights||[])E.push({id:x.id,ts:x.ts,a:x.area,ss:s.id});for(const e of META.ev)E.push(e);return E}
 
@@ -3081,7 +3081,7 @@ $("resetBtn").onclick=e=>{const b=e.target;if(!b.dataset.arm){b.dataset.arm=1;b.
 (()=>{try{const el=document.getElementById("fjdata");if(el)return Promise.resolve(JSON.parse(el.textContent))}catch(e){}return (()=>{try{const el=document.getElementById("fjdata");if(el)return Promise.resolve(JSON.parse(el.textContent))}catch(e){}return fetch("data.json").then(r=>{if(!r.ok)throw 0;return r.json()})})()})().then(d=>{D=d;D.areas.forEach(a=>AREA[a.key]=a);if(ui.area!=="all"&&!AREA[ui.area])ui.area="sep";
   for(const k in D.sp)D.sp[k].id=+k;for(const v of Object.values(D.inv))for(const r of v)if(D.sp[r[0]])D.sp[r[0]].i=1;if(!LISTS.some(l=>l[0]===ui.list))ui.list="rg";renderAll();renderSbar();checkRewards();loadWeather(false);const m=location.hash.match(/^#sp(\d+)$/);if(m&&D.sp[m[1]])openDetail(+m[1],false);connect()})
  .catch(()=>{$("title").textContent="Couldn't load the species data. Try reloading."});
-window.__FJ={get D(){return D},get AREA(){return AREA},get AREA_LL(){return AREA_LL},areaRecs,hLinks,openDetail,closeDetail,get WALK(){return WALK},renderHunt,step(n){if(!WALK||WALK.paused)return;wInit();WALK.m+=n*0.762;WALK.lastMove=Date.now();const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>=250){WALK.banked+=st;addSteps(st,WALK.area,WALK.spot,"gps")}wProgress()}};
+window.__FJ={get D(){return D},get AREA(){return AREA},get AREA_LL(){return AREA_LL},areaRecs,hLinks,openDetail,closeDetail,get WALK(){return WALK},renderHunt,renderAll,mapFind(id,area){if(!D.sp[id])return 0;window.__fjNoGeo=1;try{if(!isFound(id,area))toggleFound(id,area);else logEvent(id,area)}finally{window.__fjNoGeo=0}return 1},step(n){if(!WALK||WALK.paused)return;wInit();WALK.m+=n*0.762;WALK.lastMove=Date.now();const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>=250){WALK.banked+=st;addSteps(st,WALK.area,WALK.spot,"gps")}wProgress()}};
 })();
 </script>
 

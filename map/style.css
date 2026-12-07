@@ -137,3 +137,16 @@ body[data-light="night"] #top,body[data-light="dusk"] #top,body[data-light="dawn
 .maplibregl-popup-content{border-radius:12px;padding:9px 11px;box-shadow:0 3px 12px rgba(0,0,0,.25);background:var(--chip,#fff);color:var(--ink,#1d2823)}
 .hpop b{display:flex;align-items:center;gap:6px;font-size:14px}.hpop .d{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.2)}
 .hpop p{margin:4px 0 0;font-size:12.5px;line-height:1.35}.hpop .fine{color:var(--ink2,#5b665f);font-size:11.5px}
+.ftrack{margin:0 0 10px}.trkh{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);margin:2px 0 5px}
+.trkin input{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);font:inherit;font-size:15px;background:var(--bg,#fff);color:var(--ink)}
+.trkres,.lgres{display:flex;flex-direction:column;gap:2px;margin:6px 0;max-height:46vh;overflow:auto}
+.trow2{all:unset;display:flex;align-items:center;gap:9px;padding:6px 4px;border-radius:10px;cursor:pointer}.trow2:active{background:var(--line)}
+.trow2 .th{width:34px;height:34px;border-radius:50%;background:#dfe8d6 center/cover;flex:none;display:grid;place-items:center}
+.trow2 b{font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trow2 small{font-size:11.5px;color:var(--ink2);max-width:42%;text-align:right;font-style:italic}
+.trow2 .tt{font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--line);flex:none}
+.trackbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 104px);z-index:30;background:#1f3a2b;color:#fff;font-size:13px;font-weight:600;padding:6px 8px 6px 12px;border-radius:999px;box-shadow:var(--sh);display:flex;gap:6px;align-items:center;max-width:80vw}
+.trackbar button{all:unset;cursor:pointer;padding:0 6px}.trackbar.hidden{display:none}
+.bub.mypin{position:relative}.bub.mypin::after{content:"📌";position:absolute;right:-8px;top:-10px;font-size:15px}
+.newpin{width:26px;height:26px;background:#1c7ed6;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+body.custom #btnMode{background:#1c7ed6;color:#fff}
+body.custom .maplibregl-canvas{cursor:crosshair}
