@@ -190,9 +190,9 @@ function confirmLog(id,la,lo,near){const card=$("#card");const r=near&&near.by.g
     if(pinM){pinM.remove();pinM=null}closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
 function openMine(b){const e=b.mine;const card=$("#card");const id=b.id;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div><span class="pill blue">📌 Your find · ${new Date(e.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span></div></div></div>
-   ${e.note?`<p>${esc(e.note)}</p>`:""}<p class="fine">${esc((HAB[habAt(e.la,e.lo)]||HAB.res)[0])}${e.p!=null?` · the map gave it ${Math.round(e.p*100)}% here`:""}</p>
+   ${e.ph?`<div class="camph sm" id="mPh"></div>`:""}${e.note?`<p>${esc(e.note)}</p>`:""}<p class="fine">${esc((HAB[habAt(e.la,e.lo)]||HAB.res)[0])}${e.p!=null?` · the map gave it ${Math.round(e.p*100)}% here`:""}</p>
    <div class="cact"><button class="btn ghost" id="mDel">Delete pin</button></div>`;
-  card.classList.remove("hidden");$("#cX").onclick=closeCard;$("#mDel").onclick=()=>{const i=LOG.indexOf(e);if(i>=0)LOG.splice(i,1);LS.set("fm_log",LOG);closeCard();toast("Pin deleted");recalc(true);renderAcc()}}
+  card.classList.remove("hidden");if(e.ph)photoURL(new URL(e.ph,location.href).href).then(u=>{const el=$("#mPh");if(u&&el)el.style.backgroundImage=`url('${u}')`;else if(el)el.remove()});$("#cX").onclick=closeCard;$("#mDel").onclick=()=>{const i=LOG.indexOf(e);if(i>=0)LOG.splice(i,1);LS.set("fm_log",LOG);closeCard();toast("Pin deleted");recalc(true);renderAcc()}}
 /* finds go to the Field Journal (check-offs, XP, goals and challenges); queued so they also work when the map is opened on its own */
 function queueJ(x){try{const q=JSON.parse(localStorage.getItem("fj-map-queue")||"[]");q.push(x);localStorage.setItem("fj-map-queue",JSON.stringify(q.slice(-500)))}catch(e){}try{const P=window.parent;if(P&&P!==window&&P.fjDrainMap)P.fjDrainMap()}catch(e){}}
 let map=null,mapReady=false;
@@ -476,7 +476,7 @@ const MK=new Map();let meM=null;
 function bubEl(b){const el=document.createElement("div");const id=b.id;
   const cls=["bub",b.col];if(b.ring)cls.push(b.ring==="blue"?"rb":b.ring==="red"?"rr":"rg");if(b.live)cls.push("live");if(b.mine&&b.mine.custom)cls.push("mypin");if(S.drive)cls.push("lg");else if(b.small||(b.col==="grey"&&!b.ring))cls.push("sm");el.className=cls.join(" ");
   if(id&&thumbCss(id))el.setAttribute("style",thumbCss(id));else if(b.o&&b.o.ph)el.style.backgroundImage=`url("${b.o.ph.replace(/"/g,"")}")`;else el.innerHTML=`<span class="em">${id?gEm(id):"❔"}</span>`;
-  el.title=id?sN(id):(b.o?b.o.n:"");el.addEventListener("click",e=>{e.stopPropagation();if(b.pin||(b.mine&&b.mine.custom&&!b.r))openMine(b);else openBubble(b)});return el}
+  el.title=id?sN(id):(b.o?b.o.n:"");el.addEventListener("click",e=>{e.stopPropagation();if(b.pin||(b.mine&&b.mine.custom))openMine(b);else openBubble(b)});return el}
 function plantEl(p){const el=document.createElement("div");el.className="plantm"+(p.n?"":" dim");const img=document.createElement("img");img.alt=PTN[p.type]||"";img.src=window.FM3D.icon(p.type);el.appendChild(img);
   if(p.sp.size>1){const n=document.createElement("span");n.className="n";n.textContent=p.sp.size;el.appendChild(n)}
   const sz=p.n?Math.min(64,40+p.sp.size*3):36;el.style.width=el.style.height=sz+"px";el.addEventListener("click",e=>{e.stopPropagation();openPlant(p)});return el}
@@ -568,7 +568,7 @@ function renderList(){const el=$("#nlist");if(!el)return;const RR=(S.drive?Math.
   if(!items.length){el.innerHTML=`<p class="fine">Nothing matches your filters within this radius yet.</p>`;return}
   el.innerHTML=items.slice(0,listN).map((b,i)=>{const id=b.id;const nm=id?sN(id):b.o.n;const sub=b.live?"Seen "+ago(b.o.t):b.mine&&b.mine.custom?"📌 Your find "+ago(b.mine.t):b.col==="grey"?(b.mine?"You found it here":"Logged "+(b.r&&b.r.last?ymTxt(b.r.last):"here before")):oddsTxt(b.r.p);
     return `<button class="nrow" data-i="${i}"><span class="th" style="${id?thumbCss(id):b.o&&b.o.ph?`background-image:url('${esc(b.o.ph)}')`:""}">${id&&thumbCss(id)?"":id?gEm(id):"❔"}</span><span class="tx"><b>${esc(nm)}</b><span>${esc(sub)} · ${Math.round(b.d)} m</span></span><span class="od"><span class="dot ${b.col==="grey"&&b.ring?b.ring:b.col}"></span>${b.r&&!b.live?Math.round(b.r.p*100)+"%":""}</span></button>`}).join("")+(items.length>listN?`<button class="more" id="lMore">Show ${items.length-listN} more</button>`:"");
-  el.querySelectorAll(".nrow").forEach(r=>r.onclick=()=>{const b=items[+r.dataset.i];closePanel();map.easeTo({center:[b.lo,b.la],zoom:Math.max(map.getZoom(),16.5)});if(b.pin||(b.mine&&b.mine.custom&&!b.r))openMine(b);else openBubble(b)});
+  el.querySelectorAll(".nrow").forEach(r=>r.onclick=()=>{const b=items[+r.dataset.i];closePanel();map.easeTo({center:[b.lo,b.la],zoom:Math.max(map.getZoom(),16.5)});if(b.pin||(b.mine&&b.mine.custom))openMine(b);else openBubble(b)});
   const m=$("#lMore");if(m)m.onclick=()=>{listN+=40;renderList()}}
 function renderAcc(){const el=$("#acc");const by=c=>LOG.filter(e=>e.st===c);const pct=a=>{const f=a.filter(e=>!e.miss).length;return a.length?Math.round(f/a.length*100)+"%":"–"};
   el.innerHTML=`<div class="accg"><div><b>${pct(by("blue").concat(by("live")))}</b><span>blue found (${by("blue").length+by("live").length})</span></div><div><b>${pct(by("green").concat(by("red")))}</b><span>green/red found (${by("green").length+by("red").length})</span></div><div><b>${LOG.filter(e=>!e.miss).length}</b><span>finds logged</span></div></div>
@@ -614,7 +614,7 @@ function startDemo(){S.demo=true;$("#start").classList.add("hidden");const s=F.a
 /* ---------- wiring ---------- */
 function wire(){$("#goGps").onclick=startGps;$("#goDemo").onclick=startDemo;
   $("#btnPanel").onclick=openPanel;$("#panelX").onclick=closePanel;$("#scrim").onclick=closePanel;
-  $("#btnMe").onclick=()=>{S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
+  $("#btnCam").onclick=openCam;$("#btnMe").onclick=()=>{S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
   $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);map.easeTo({pitch:S.pitch?50:0});$("#btn3d").textContent=S.pitch?"3D":"2D"};$("#btn3d").textContent=S.pitch?"3D":"2D";
   $("#btnMode").onclick=()=>{S.mode=S.mode==="auto"?"drive":S.mode==="drive"?"walk":S.mode==="walk"?"custom":"auto";LS.set("fm_mode",S.mode);toast(S.mode==="auto"?"Auto: switches to driving above 15 mph":S.mode==="drive"?"Driving view: wider radius, fewer bubbles":S.mode==="custom"?"My finds: only your own pins. Tap the map to log a find":"Walking view");if(S.mode!=="custom"&&S.la==null)recalc(true);trackBar();if(S.la!=null)setPos(S.la,S.lo,S.acc,S.spd);recalc(true)};
   $("#btnLegend").onclick=()=>{const l=$("#legend");if(l.classList.contains("hidden")){legend();l.classList.remove("hidden")}else l.classList.add("hidden")};
@@ -626,6 +626,50 @@ function wire(){$("#goGps").onclick=startGps;$("#goDemo").onclick=startDemo;
   setInterval(()=>{if(S.liveAt)setStatus(S.offline)},30000);
   buildPanel();$("#logo").innerHTML=["tree","flower","mushroom"].map(t=>`<img src="${window.FM3D.icon(t)}" alt="">`).join("");
   if("serviceWorker" in navigator&&!TEST)navigator.serviceWorker.register("sw.js").catch(()=>{})}
+/* ---------- camera ID: photo -> ID ladder -> iNaturalist-style confirm page -> pin and/or species-list check-off.
+   The ID engine plugs in as window.FM_ID(canvas, candidateIds) -> Promise<[{id,score}]>. Without one, the map's own odds for this spot rank the choices. */
+const PHC="fm-photos";
+async function savePhoto(key,blob){try{const c=await caches.open(PHC);await c.put(new Request(key),new Response(blob,{headers:{"content-type":"image/jpeg"}}))}catch(e){}}
+async function photoURL(key){try{const c=await caches.open(PHC);const r=await c.match(new Request(key));if(r)return URL.createObjectURL(await r.blob())}catch(e){}return null}
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const m=1024,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok({canvas:c,blob:b,url:c.toDataURL("image/jpeg",.8)}),"image/jpeg",.85)};im.onerror=no;im.src=u})}
+function openCam(){let inp=$("#camIn");if(!inp){inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");inp.id="camIn";inp.style.display="none";document.body.appendChild(inp)}
+  inp.value="";inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;let P;try{P=await shrink(f)}catch(e){toast("Couldn't read that photo");return}
+    const la=S.la,lo=S.lo;camResult(P,la,lo)};inp.click()}
+const LADDER=id=>{const g=GROUPS[sG(id)];return [["Group",g?g[1]+" "+g[0]:""],["Order",sOrd(id)],["Family",sFam(id)],["Genus",sGen(id)],["Species",sN(id)]].filter(x=>x[1])};
+async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&la!=null&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph" style="background-image:url('${P.url}')"></div><p class="fine" id="camSt">Identifying…</p><div id="camBody"></div>`;card.classList.remove("hidden");$("#cX").onclick=closeCard;
+  let ranked=null,engine=false;
+  if(typeof window.FM_ID==="function"){try{const cands=Object.keys(SP).map(Number);const r=await window.FM_ID(P.canvas,cands);if(r&&r.length){engine=true;
+      ranked=r.map(x=>{const o=near&&near.by.get(+x.id);return {id:+x.id,s:x.score*(o?(.6+.8*o.p):.7)}}).sort((a,b)=>b.s-a.s).slice(0,12)}}catch(e){}}
+  if(!ranked)ranked=near?near.res.slice(0,60).map(r=>({id:r.id,s:r.p})):[];
+  $("#camSt").textContent=engine?"Best matches, weighed by what's likely right here:":near?"No camera model yet, so these are the map's best guesses for this spot. Tap a group, then what you see:":"Search for what you found:";
+  let grp=null;const body=$("#camBody");
+  const draw=()=>{const groups={};for(const r of ranked){const g=sG(r.id);groups[g]=(groups[g]||0)+1}
+    const top=engine&&ranked[0]?ranked[0]:null;
+    body.innerHTML=(top?`<div class="ladder">${LADDER(top.id).map(([k,v],i)=>`<div class="lstep"><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div>`:"")+
+      (!engine&&ranked.length?`<div class="ftabs wrap">${Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`<button class="ft${grp===g?" on":""}" data-g="${g}">${(GROUPS[g]||GROUPS.oth)[1]} ${esc((GROUPS[g]||GROUPS.oth)[0])} (${n})</button>`).join("")}</div>`:"")+
+      `<div class="trkin" style="margin:6px 0"><input id="camQ" type="search" placeholder="Or search your species list" autocomplete="off"></div><div class="lgres" id="camRes"></div>`;
+    body.querySelectorAll(".ft[data-g]").forEach(b=>b.onclick=()=>{grp=grp===b.dataset.g?null:b.dataset.g;draw()});
+    const list=ids=>{$("#camRes").innerHTML=ids.map(id=>{const r=ranked.find(x=>x.id===id);return `<button class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(sS(id))}${r?" · "+Math.round(Math.min(1,r.s)*100)+"%":""}</small></button>`}).join("");
+      $("#camRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>camConfirm(P,+b.dataset.id,la,lo,near,engine))};
+    list(ranked.filter(r=>!grp||sG(r.id)===grp).slice(0,engine?8:30).map(r=>r.id));
+    $("#camQ").oninput=e=>{const q=e.target.value;if(!q.trim()){draw();return}list(taxSearch(q,null,30).filter(x=>x.t==="sp").map(x=>+x.v))}};
+  draw()}
+function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&near.by.get(id);const ak=la!=null?areaFor(la,lo):null;const t=tnow();const hab=la!=null?(HAB[habAt(la,lo)]||HAB.res)[0]:"";
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph sm" style="background-image:url('${P.url}')"></div>
+   <div class="ch"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i>${r?`<div><span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span></div>`:""}</div></div>
+   <p class="fine">${LADDER(id).map(x=>esc(x[1])).join(" › ")}</p>
+   <dl class="obs"><dt>When</dt><dd>${new Date(t).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</dd><dt>Where</dt><dd>${la!=null?`${la.toFixed(5)}, ${lo.toFixed(5)}${S.acc?` (±${Math.round(S.acc)} m)`:""}<br>${esc(hab)}`:"No GPS fix: the pin can't be placed"}</dd><dt>ID by</dt><dd>${engine?"Camera model, confirmed by you":"You"}</dd></dl>
+   <label class="rrow" style="margin:6px 0">Note <input id="cmN" type="text" maxlength="200" placeholder="behavior, host plant, how many..."></label>
+   <label class="trow"><input type="checkbox" id="cmPin" ${la!=null?"checked":"disabled"}> Pin it on the map (My finds)</label>
+   <label class="trow"><input type="checkbox" id="cmJ" ${ak?"checked":"disabled"}> Check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:""}</label>
+   <div class="cact"><button class="btn" id="cmSave">Save observation</button><button class="btn ghost" id="cmNat">Copy for iNaturalist</button></div>`;
+  $("#cX").onclick=closeCard;
+  $("#cmNat").onclick=()=>{const txt=sS(id);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied “"+txt+"”. Paste it as the species in iNaturalist")).catch(()=>toast(txt));window.open("https://www.inaturalist.org/observations/upload","_blank","noopener")};
+  $("#cmSave").onclick=async()=>{const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
+    if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
+    if($("#cmJ").checked&&ak)queueJ({id,area:ak,t});closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
+
 wire();
 window.__FMT={S,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();
