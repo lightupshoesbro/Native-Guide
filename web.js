@@ -1,0 +1,134 @@
+/* Field Journal, web edition: everything that the claude.ai page got from Claude's runtime, done on the phone instead.
+   - photos: kept in this phone's Cache Storage and served by sw.js at ./_blob/<id>
+   - weather: Open-Meteo (free, no key)
+   - species assistant: answers from the app's own data, offline
+   - Field Map: its own screen (map/ in an iframe, same origin, real GPS)
+   - backup: export / import everything in one file */
+(function(){
+"use strict";
+/* the app keeps its data inside its own closure; it hands these over in window.__FJ */
+for(const k of ["D","AREA","AREA_LL","areaRecs","hLinks"])if(!(k in window))Object.defineProperty(window,k,{get(){return window.__FJ?window.__FJ[k]:undefined},configurable:true});
+/* ---------- a tiny stand-in for claude.use(): only photo storage; everything else reports "not here" so the app uses its local paths */
+const PHOTOS="fj-photos";
+const assets={async upload(blob){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const c=await caches.open(PHOTOS);
+    await c.put(new Request(new URL("_blob/"+id,location.href).href),new Response(blob,{headers:{"Content-Type":blob.type||"image/jpeg"}}));return {id,url:"_blob/"+id,sizeBytes:blob.size,contentType:blob.type}},
+  async list(){const c=await caches.open(PHOTOS);const ks=await c.keys();return {assets:ks.map(r=>({id:r.url.split("/_blob/")[1]})),usage:{}}},
+  async delete(id){const c=await caches.open(PHOTOS);await c.delete(new URL("_blob/"+id,location.href).href)}};
+window.claude={use(name){return Promise.resolve(name==="assets"&&"caches" in window?assets:null)}};
+/* ---------- weather from Open-Meteo, in the same shape the app's AccuWeather code made */
+const LL={sep:[34.175,-118.49],aliso:[34.285,-118.548],wil:[34.1345,-118.3975],urb:[34.236,-118.532],pierce:[34.1838,-118.5797],van:[34.1795,-118.4235],csun:[34.24,-118.529]};
+function wmoCat(c,t,w,day){let k=c===0||c===1?"clear":c===2?"partly":c===3?"cloudy":c===45||c===48?"fog":c>=51&&c<=57?"drizzle":(c>=61&&c<=67)||(c>=80&&c<=82)?"rain":c>=95?"storm":(c>=71&&c<=77)||c===85||c===86?"snow":"cloudy";
+  if(t>=95&&(k==="clear"||k==="partly"))k="heat";if(w>=25&&(k==="clear"||k==="partly"||k==="cloudy"))k="wind";return k}
+const PH={0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Cloudy",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",80:"Showers",81:"Showers",82:"Heavy showers",95:"Thunderstorms",96:"Thunderstorms",99:"Thunderstorms"};
+window.omWeather=async function(a){const ll=(window.AREA_LL||{})[a]||LL[a]||LL.urb;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${ll[0]}&longitude=${ll[1]}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles`;
+  const r=await fetch(u);if(!r.ok)throw new Error("wx "+r.status);const j=await r.json();const c=j.current||{},d=j.daily||{};
+  const t=Math.round(c.temperature_2m),w=Math.round(c.wind_speed_10m||0);
+  const nw={at:Date.now(),a,src:(window.AREA&&AREA[a]&&AREA[a].short)||"",phrase:PH[c.weather_code]||"",code:c.weather_code,t,h:c.relative_humidity_2m,w,day:c.is_day?1:0,feel:Math.round(c.apparent_temperature),live:1,
+    hi:d.temperature_2m_max?Math.round(d.temperature_2m_max[0]):null,lo:d.temperature_2m_min?Math.round(d.temperature_2m_min[0]):null,rain:d.precipitation_probability_max?d.precipitation_probability_max[0]:null};
+  nw.c=wmoCat(c.weather_code,t,w,nw.day);return nw};
+/* ---------- the species assistant ---------- */
+const MONL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+const L=(id)=>{const s=D.sp[id];return s?`[[${id}|${(s.n||s.s).replace(/[\[\]|]/g,"")}]]`:""};
+const nm=id=>{const s=D.sp[id];return s?(s.n||s.s):""};
+const kindW=s=>s.k==="a"?"bug":s.k==="p"?"plant":s.lich?"lichen":"fungus";
+function recs(id){try{return areaRecs(id)}catch(e){return []}}
+function monthsOf(id){let m=0,pk=-1,best=0,dn="";for(const r of recs(id)){m|=r.m||0;if((r.n||0)>best){best=r.n||0;pk=r.pk;dn=r.dn||""}}return {m,pk,dn}}
+function monRange(mask){if(!mask)return "";if(mask===4095)return "all year";const on=[...Array(12)].map((_,i)=>!!(mask>>i&1));let start=on.findIndex((v,i)=>v&&!on[(i+11)%12]);if(start<0)start=0;const runs=[];
+  for(let k=0;k<12;k++){const i=(start+k)%12;if(on[i]&&!on[(i+11)%12]){let e=i;while(on[(e+1)%12]&&(e+1)%12!==i)e=(e+1)%12;runs.push(i===e?MONL[i]:MONL[i]+" to "+MONL[e])}}return runs.join(" and ")}
+function links(id){try{return hLinks(id)}catch(e){return []}}
+const REL={host:"feeds on",gall:"makes galls on",feed:"feeds on",nectar:"visits the flowers of",seed:"eats the seeds of",hunt:"hunts on",near:"is often found near",myco:"partners with the roots of",decay:"breaks down dead wood of",parasite:"is a parasite of",litter:"grows in the leaf litter under",bark:"grows on the bark of",eats:"is eaten by",breeds:"is a breeding spot for",spreads:"is spread by",grazes:"is grazed by",hunts:"hides",wood:"shelters wood-boring"};
+function relList(id,kinds,lim){const s=D.sp[id];const out=links(id).filter(r=>!kinds||kinds.includes(D.sp[r.id]&&D.sp[r.id].k)).slice(0,lim||8);return out}
+function sentences(id){const s=D.sp[id];return [s.tip,s.w,s.fd,s.ab,s.iv,s.x].filter(Boolean).join(" ").split(/(?<=[.!?])\s+/).filter(x=>x.length>12)}
+function grab(id,words){const S=sentences(id);const w=words.map(norm);return S.filter(x=>{const n=norm(x);return w.some(k=>n.includes(k))})}
+function mentioned(q,self){// another species named in the question
+  const n=" "+norm(q)+" ";let best=null,bl=0;for(const s of Object.values(D.sp)){if(s.id===self)continue;for(const v of [s.n,s.s]){const t=norm(v);if(t.length<5||t.length<=bl)continue;if(n.includes(" "+t+" ")){best=s.id;bl=t.length}}}return best}
+function relatives(id,lim){const s=D.sp[id];const g=[],f=[];for(const o of Object.values(D.sp)){if(o.id===id||o.k!==s.k)continue;if(o.g&&o.g===s.g)g.push(o.id);else if(o.f&&o.f===s.f)f.push(o.id)}
+  const cnt=x=>recs(x).reduce((a,r)=>a+(r.n||0),0);g.sort((a,b)=>cnt(b)-cnt(a));f.sort((a,b)=>cnt(b)-cnt(a));return g.concat(f).slice(0,lim||6)}
+function areasTxt(id){const R=recs(id).filter(r=>!r.inv);if(!R.length)return "";return R.sort((a,b)=>(b.n||0)-(a.n||0)).map(r=>`**${r.a.short}**${r.n?` (${r.n} record${r.n>1?"s":""}${r.unc?", unconfirmed":""})`:r.unc?" (unconfirmed)":""}`).join(", ")}
+const PREL={host:"Feed on it",feed:"Feed on it",gall:"Make galls on it",nectar:"Visit its flowers",seed:"Eat its seeds",hunt:"Hunt on it",near:"Often found near it",myco:"Partner with its roots",decay:"Break down its dead wood",parasite:"Parasites of it",litter:"Grow in its leaf litter",bark:"Grow on its bark",eats:"Eaten by",breeds:"Breed in it",spreads:"Spread it"};
+const TIER={1:"common",2:"uncommon",3:"rare"};
+const INTENTS=[
+ ["eat",/\b(eat|eats|food|feed|feeds|diet|hunt|hunts|prey|nectar|consume|graze)\b/],
+ ["hosts",/\b(host|plants? (does|do|it)|grow on|grows on|partner|mycorrh|uses|on what|lives on|found on|which plants|what plants|tree|shrub)\b/],
+ ["bugs",/\b(bugs?|insects?|visit|visits|pollinat|caterpillar|what lives|eaten by)\b/],
+ ["when",/\b(when|season|month|months|time of year|bloom|blooms|flower|flowers|active|peak|fruit|fruiting|night|nocturnal|day)\b/],
+ ["where",/\b(where|find|look|spot|habitat|area|areas|places?|near me|nearby)\b/],
+ ["alike",/\b(look ?alike|similar|tell (it )?apart|difference|differ|confus|mistake|compare|vs|versus|related|relatives?|same genus)\b/],
+ ["sex",/\b(male|female|sex|sexes)\b/],
+ ["native",/\b(native|invasive|introduced|non native|alien|weed)\b/],
+ ["rare",/\b(rare|common|rarity|tier|how many|records?)\b/],
+ ["found",/\b(have i|did i|found|my notes|i saw|i found|logged)\b/],
+ ["danger",/\b(bite|bites|sting|stings|venom|venomous|poison|poisonous|toxic|danger|dangerous|safe|edible|eat it|touch|harm|itch|rash)\b/],
+ ["protect",/\b(protect|protected|endangered|threatened|status|conservation)\b/],
+ ["name",/\b(name|scientific|latin|family|order|genus|class|taxonom|classif)\b/],
+ ["about",/\b(what is|tell me|about|describe|info|overview|summary|facts?)\b/]];
+function answer(id,q){const s=D.sp[id];if(!s)return "I can't find that species in the app.";const n=" "+norm(q)+" ";const out=[];const who=s.n||s.s;
+  const hit=INTENTS.filter(([k,re])=>re.test(n)).map(x=>x[0]);const other=mentioned(q,id);
+  const add=t=>{if(t)out.push(t)};
+  if(other&&(hit.includes("alike")||!hit.length)){const o=D.sp[other];
+    add(`Comparing ${who} with ${L(other)}:`);
+    add(`- ${who}: ${s.l||""} · ${s.o||""} › ${s.f||""} › *${s.s}*`);add(`- ${o.n||o.s}: ${o.l||""} · ${o.o||""} › ${o.f||""} › *${o.s}*`);
+    add(s.g===o.g?`- Same genus, so they can look very alike. Check the details on each card and compare photos.`:s.f===o.f?`- Same family, different genus.`:`- Not closely related.`);
+    const a=monthsOf(id),b=monthsOf(other);if(a.m&&b.m)add(`- Active here: ${who} ${monRange(a.m)}; ${o.n||o.s} ${monRange(b.m)}.`);
+    const ta=areasTxt(id),tb=areasTxt(other);if(ta||tb)add(`- Recorded: ${who} in ${ta||"none of your areas"}; ${o.n||o.s} in ${tb||"none of your areas"}.`);
+    return out.join("\n")}
+  const want=hit.length?hit:["about"];const done=new Set();
+  for(const k of want){if(done.has(k)||out.length>=3&&done.size>=2)continue;done.add(k);
+    if(k==="eat"){if(s.k==="a"){const r=relList(id,["p","f"],8);if(s.fd)add(s.fd);if(r.length)add(`In this app it ${[...new Set(r.map(x=>REL[x.rel]||"uses"))].slice(0,2).join(" / ")}: ${r.map(x=>L(x.id)).join(", ")}.`);if(!s.fd&&!r.length)add(`The app has no diet notes for ${who}.`)}
+      else if(s.k==="p"){const r=relList(id,["a"],10);add(r.length?`Bugs in your areas that use ${who}: ${r.map(x=>L(x.id)).join(", ")}.`:`The app has no bugs linked to ${who} yet.`)}
+      else{const g=grab(id,["feed","decay","wood","root","parasit","grow"]);add(g[0]||s.fd||`The app has no feeding notes for ${who}.`);const r=relList(id,["p"],6);if(r.length)add(`Linked plants: ${r.map(x=>L(x.id)).join(", ")}.`)}}
+    else if(k==="hosts"){const r=relList(id,s.k==="p"?["a","f"]:["p"],10);if(!r.length)add(`The app has no plant links for ${who}.`);else{const by={};for(const x of r)(by[x.rel]=by[x.rel]||[]).push(L(x.id));
+      add(s.k==="p"?`Linked to ${who}:`:`Plants to check for ${who}:`);for(const [rel,ls] of Object.entries(by)){const v=REL[rel]||rel;add(s.k==="p"?`• ${PREL[rel]||"Linked"}: ${ls.join(", ")}.`:`• It ${v} ${ls.join(", ")}.`)}}}
+    else if(k==="bugs"){const r=relList(id,["a"],10);add(r.length?`Bugs linked to ${who}: ${r.map(x=>L(x.id)).join(", ")}.`:`The app has no bugs linked to ${who} yet.`)}
+    else if(k==="when"){const m=monthsOf(id);if(!m.m){add(`There aren't enough dated records to say when ${who} shows up here.`);continue}
+      add(`${s.k==="p"?"Recorded":s.k==="f"?"Fruiting records":"Active"} in your areas: **${monRange(m.m)}**${m.pk>=0?`, most records in **${MONL[m.pk]}**`:""}.`);
+      if(m.dn==="n")add("Mostly recorded at night: try a flashlight or a porch light.");else if(m.dn==="b")add("Recorded both day and night.");
+      const now=new Date().getMonth();add(m.m>>now&1?`It's in season now (${MONL[now]}).`:`${MONL[now]} is outside its usual months here.`)}
+    else if(k==="where"){if(s.w)add(s.w);const t=areasTxt(id);add(t?`Recorded in ${t}.`:`Not recorded in your seven areas yet.`);if(s.tip&&s.tip!==s.w)add(s.tip);add("Open the Map for today's odds near you.")}
+    else if(k==="alike"){const r=relatives(id,6);add(r.length?`Similar species in the app (same ${D.sp[r[0]].g===s.g?"genus":"family"} first): ${r.map(L).join(", ")}.`:`No close relatives of ${who} in the app's lists.`);const g=grab(id,["similar","distinguish","differ","told apart","unlike","resembl","mimic","confus"]);if(g[0])add(g[0])}
+    else if(k==="sex"){const g=grab(id,["male","female"]);add(g.length?g.slice(0,2).join(" "):`The app doesn't have notes on telling males from females in ${who}. Check its iNaturalist page or a field guide.`)}
+    else if(k==="native"){const inv=recs(id).some(r=>r.inv);add(s.i||inv?`${who} is **introduced** (not native) here.${s.iv?" "+s.iv:""}`:`${who} is treated as **native** in this app.`)}
+    else if(k==="rare"){const R=recs(id);if(!R.length){add(`${who} isn't recorded in your areas.`);continue}add(R.map(r=>`**${r.a.short}**: ${r.inv?"invasive watch":r.unc?"unconfirmed":(TIER[r.t]||"recorded")}${r.n?`, ${r.n} records`:""}`).join("; ")+".")}
+    else if(k==="found"){let a=[];try{a=D.areas.filter(x=>isFound(id,x.key)).map(x=>x.short)}catch(e){}add(a.length?`You've marked ${who} found in ${a.join(", ")}.`:`You haven't marked ${who} found yet.`)}
+    else if(k==="danger"){const g=grab(id,["bite","sting","venom","toxic","poison","edible","irritat","rash","harmless","painful","danger","itch"]);
+      if(s.k==="f")add("Never eat a wild mushroom based on an app: many look-alikes are deadly. Looking and photographing is safe.");
+      add(g.length?g.slice(0,2).join(" "):s.k==="a"?`The app has no notes on ${who} biting or stinging. Handle gently, or not at all if unsure.`:`The app has no toxicity notes for ${who}. Don't eat wild plants you can't identify for certain.`)}
+    else if(k==="protect"){add(s.p?s.p:`The app has no protection status listed for ${who}.`)}
+    else if(k==="name"){add(`**${who}** is *${s.s}*: ${[s.cl,s.o,s.f,s.g].filter(Boolean).join(" › ")}${s.l?` (${s.l})`:""}.`)}
+    else if(k==="about"){add(`**${who}** (*${s.s}*): ${s.l||kindW(s)}.`);if(s.ab)add(s.ab.split(/(?<=[.!?])\s+/).slice(0,3).join(" "));if(s.tip)add(s.tip)}}
+  if(!out.length){const words=norm(q).split(" ").filter(w=>w.length>3);const g=grab(id,words);add(g.length?g.slice(0,2).join(" "):`I couldn't find that in the app's notes for ${who}. Try one of the suggested questions, or open its iNaturalist page.`)}
+  return out.join("\n\n")}
+window.fjAnswer=answer;
+window.fjSugg=function(id){const s=D.sp[id];if(!s)return [];
+  if(s.k==="a")return ["What does it eat?","Which plants should I check?","When is it active here?","Where should I look?","Look-alikes in the app?","Does it bite or sting?","Is it native?","How rare is it here?"];
+  if(s.k==="p")return ["What bugs use it?","When does it bloom here?","Where does it grow here?","Look-alikes in the app?","Is it native?","Is it toxic?","How rare is it here?"];
+  return ["What does it grow on?","Which bugs use it?","When does it come up here?","Where should I look?","Look-alikes in the app?","Is it safe to touch or eat?"]};
+/* ---------- Field Map as its own screen ---------- */
+function mapScreen(){let ov=document.getElementById("mapOv");if(!ov){ov=document.createElement("div");ov.id="mapOv";
+    ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation"></iframe>`;
+    document.body.appendChild(ov);document.getElementById("mapBack").onclick=()=>{ov.classList.remove("on");document.body.classList.remove("mapon");try{history.replaceState(null,"",location.pathname)}catch(e){}}}
+  ov.classList.add("on");document.body.classList.add("mapon")}
+window.fjMap=mapScreen;
+/* ---------- backup ---------- */
+async function exportAll(){const data={app:"field-journal",v:1,at:new Date().toISOString(),ls:{},photos:{}};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(fj|fm_)/.test(k))data.ls[k]=localStorage.getItem(k)}
+  try{const c=await caches.open(PHOTOS);for(const r of await c.keys()){const b=await (await c.match(r)).blob();data.photos[r.url.split("/_blob/")[1]]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})}}catch(e){}
+  const blob=new Blob([JSON.stringify(data)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`field-journal-backup-${new Date().toLocaleDateString("en-CA")}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  return {n:Object.keys(data.ls).length,p:Object.keys(data.photos).length}}
+async function importAll(file){const data=JSON.parse(await file.text());if(!data||data.app!=="field-journal"||!data.ls)throw new Error("Not a Field Journal backup");
+  for(const [k,v] of Object.entries(data.ls))if(/^(fj|fm_)/.test(k))localStorage.setItem(k,v);
+  const c=await caches.open(PHOTOS);for(const [id,url] of Object.entries(data.photos||{})){const b=await (await fetch(url)).blob();await c.put(new Request(new URL("_blob/"+id,location.href).href),new Response(b,{headers:{"Content-Type":b.type}}))}
+  return Object.keys(data.ls).length}
+function backupUI(){const h=document.getElementById("help");if(!h||document.getElementById("bkBox"))return;const d=document.createElement("div");d.id="bkBox";d.className="bkbox";
+  d.innerHTML=`<h3>Backup</h3><p class="cap">Everything is saved on this phone only. Export a backup file now and then (it includes your photos), and import it on a new phone or after clearing Safari data.</p><div class="bkrow"><button class="primary sm" id="bkEx">Export backup</button><label class="ghost sm bkim">Import backup<input type="file" id="bkIn" accept="application/json,.json" hidden></label></div><p class="cap" id="bkMsg"></p>`;
+  const close=h.querySelector("button.primary,button:last-child");h.insertBefore(d,close&&close.parentNode===h?close:null);
+  document.getElementById("bkEx").onclick=async()=>{const m=document.getElementById("bkMsg");m.textContent="Preparing…";try{const r=await exportAll();m.textContent=`Saved a backup with ${r.n} sections and ${r.p} photos.`}catch(e){m.textContent="Couldn't make the backup file."}};
+  document.getElementById("bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=document.getElementById("bkMsg");m.textContent="Importing…";try{const n=await importAll(f);m.textContent=`Imported ${n} sections. Reloading…`;setTimeout(()=>location.reload(),900)}catch(err){m.textContent="That file isn't a Field Journal backup."}}}
+/* ---------- wiring after the app has built its page ---------- */
+function wire(){const seg=document.querySelector(".brand .seg");if(seg&&!document.getElementById("vMap")){const b=document.createElement("button");b.id="vMap";b.setAttribute("aria-pressed","false");b.textContent="Map";b.onclick=mapScreen;seg.appendChild(b)}
+  backupUI();if(location.hash==="#map")mapScreen();
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
+})();

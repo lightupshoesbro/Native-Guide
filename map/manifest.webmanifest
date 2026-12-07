@@ -1,0 +1,2 @@
+{"name":"Field Map","short_name":"Field Map","description":"Live odds for the native bugs, plants and fungi around you in the Valley field areas.","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#1f3a2b","theme_color":"#1f3a2b",
+"icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

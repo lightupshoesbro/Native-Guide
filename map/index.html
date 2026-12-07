@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Field Map</title>
+<meta name="description" content="A live map of the native bugs, plants and fungi likely around you in the San Fernando Valley field areas.">
+<meta name="theme-color" content="#1f3a2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Field Map">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="map"></div>
+
+<header id="top">
+  <button id="btnPanel" class="chip ic" aria-label="What's nearby">☰</button>
+  <div id="where"><b id="whereArea">Locating…</b><span id="whereHab"></span></div>
+  <button id="btnWx" class="chip" aria-label="Weather"><span id="wxIc">·</span><span id="wxT"></span></button>
+</header>
+<div id="status"><span id="stDot"></span><span id="stText">Starting…</span></div>
+
+<div id="fab">
+  <button id="btnMode" class="round" title="Walking or driving">🚶</button>
+  <button id="btn3d" class="round" title="Tilt">3D</button>
+  <button id="btnMe" class="round" title="Center on me">◎</button>
+</div>
+<button id="btnLegend" class="chip small">Habitats</button>
+<div id="legend" class="hidden"></div>
+<div id="toast"></div>
+
+<!-- left panel -->
+<aside id="panel" aria-hidden="true">
+  <div class="phead"><h2>What's nearby</h2><button id="panelX" class="x" aria-label="Close">✕</button></div>
+  <div class="pbody">
+    <div class="ftabs" id="fColors"></div>
+    <div class="ftabs" id="fKinds"></div>
+    <div class="ftabs wrap" id="fGroups"></div>
+    <label class="rrow">Radius <input type="range" id="fRad" min="100" max="2000" step="50"><b id="fRadV"></b></label>
+    <label class="trow"><input type="checkbox" id="fNative"> Natives only</label>
+    <label class="trow"><input type="checkbox" id="fPlants"> Show plant and fungus markers</label>
+    <div id="nlist"></div>
+    <h3>Your accuracy log</h3>
+    <div id="acc"></div>
+    <h3>Offline</h3>
+    <div id="offl"></div>
+    <p class="fine">Odds come from iNaturalist research-grade records (and confident fungus and snail records) inside your Field Journal areas and the land between them, each species' season, host plants, habitat and behavior, live weather, and sightings from the last 30 days. Map © OpenStreetMap contributors, OpenFreeMap. Weather: Open-Meteo. Records and photos: iNaturalist contributors.</p>
+  </div>
+</aside>
+<div id="scrim" class="hidden"></div>
+
+<!-- species card -->
+<section id="card" class="hidden" aria-live="polite"></section>
+
+<!-- start -->
+<div id="start">
+  <div class="sin">
+    <div class="logo" id="logo"></div>
+    <h1>Field Map</h1>
+    <p>Live odds for the bugs, plants and fungi around you, from your Field Journal areas and everything between them.</p>
+    <button class="cta" id="goGps">Use my location</button>
+    <button class="ghost" id="goDemo">Explore without GPS</button>
+    <p class="fine">Location is only used on this phone while the map is open.</p>
+  </div>
+</div>
+
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="fm_data.js?v=1"></script>
+<script src="fm3d.js?v=1"></script>
+<script src="fieldmap.js?v=1"></script>
+</body>
+</html>
