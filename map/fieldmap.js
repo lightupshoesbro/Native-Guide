@@ -49,7 +49,7 @@ function style(){const st=style0();st.layers=addPat(st.layers);return st}
 function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(sub?[["in",["get","subclass"],["literal",sub]]]:[]);
   const SCRUB=["scrub","heath","shrubbery"],GRASS=["grassland","meadow","fell","tundra"];
   return {version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
+  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},mig:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
   layers:[{id:"bg",type:"background",paint:{"background-color":"#efe8da"}},
    {id:"lu-res",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["residential","neighbourhood","suburb"]]],paint:{"fill-color":HAB.res[1]}},
    {id:"lu-urban",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["commercial","retail","industrial","railway","garages","military","dam"]]],paint:{"fill-color":HAB.urban[1]}},
@@ -88,6 +88,9 @@ function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(
    {id:"region-line",type:"line",source:"region",filter:["==",["get","k"],"edge"],paint:{"line-color":"#1f3a2b","line-width":2,"line-dasharray":[4,3],"line-opacity":.6}},
    {id:"rad-fill",type:"fill",source:"rad",paint:{"fill-color":"#2f9e44","fill-opacity":.06}},
    {id:"rad-line",type:"line",source:"rad",paint:{"line-color":"#2f9e44","line-width":1.6,"line-dasharray":[2,2],"line-opacity":.8}},
+   {id:"mig-line",type:"line",source:"mig",layout:{"line-cap":"round"},paint:{"line-color":"#7b3fe4","line-width":["interpolate",["linear"],["zoom"],11,2,16,4],"line-dasharray":[.1,1.8],"line-opacity":.85}},
+   {id:"mig-hit",type:"line",source:"mig",paint:{"line-color":"#7b3fe4","line-width":18,"line-opacity":0}},
+   {id:"mig-arrow",type:"symbol",source:"mig",layout:{"symbol-placement":"line","symbol-spacing":140,"icon-image":"migarrow","icon-size":.8,"icon-allow-overlap":true,"icon-rotation-alignment":"map"}},
    {id:"road-names",type:"symbol",source:"ofm","source-layer":"transportation_name",minzoom:14,layout:{"symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":11},paint:{"text-color":"#6a5a48","text-halo-color":"#fffdf7","text-halo-width":1.4}},
    {id:"water-names",type:"symbol",source:"ofm","source-layer":"water_name",layout:{"text-field":["get","name"],"text-font":["Noto Sans Italic"],"text-size":11},paint:{"text-color":"#3a7a9a","text-halo-color":"#fff","text-halo-width":1}},
    {id:"burn-names",type:"symbol",source:"burnpts",minzoom:12,layout:{"text-field":["get","n"],"text-font":["Noto Sans Italic"],"text-size":11,"text-optional":true},paint:{"text-color":"#7a2e12","text-halo-color":"#fff8f0","text-halo-width":1.4}},
@@ -216,7 +219,7 @@ function initMap(la,lo){
     map.getSource("spots").setData({type:"FeatureCollection",features:F.areas.flatMap(a=>a.spots.map(s=>({type:"Feature",properties:{n:s[1]},geometry:{type:"Point",coordinates:[s[3],s[2]]}})))});
     loadEcoLayers();mapReady=true;habDirty=true;recalc(true)});
   map.on("sourcedata",e=>{if(e.sourceId==="ofm"&&e.isSourceLoaded){habDirty=true;clearTimeout(habT);habT=setTimeout(()=>{if(S.la!=null)recalc()},700)}});
-  map.on("styleimagemissing",e=>{const id=e.id||"";if(id.startsWith("pat-")&&!map.hasImage(id)){try{map.addImage(id,makePat(id.slice(4)),{pixelRatio:2})}catch(x){}}});
+  map.on("styleimagemissing",e=>{const id=e.id||"";if(id==="migarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#7b3fe4";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id.startsWith("pat-")&&!map.hasImage(id)){try{map.addImage(id,makePat(id.slice(4)),{pixelRatio:2})}catch(x){}}});
   map.on("click",e=>{const oe=e.originalEvent;if(oe&&oe.target&&oe.target.closest&&oe.target.closest(".bub,.plant,.maplibregl-marker"))return;setTimeout(()=>{if(oe.__fm)return;if(S.custom){openLogSheet(e.lngLat.lat,e.lngLat.lng);return}if(S.demo){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}tapHab(e)},0)});
   map.on("zoomend",()=>{if(S.bub.length)drawMarkers()});map.on("pitchend",()=>{if(S.bub.length)drawMarkers()});
   map.on("dragstart",()=>{S.follow=false;$("#btnMe").classList.remove("on")});map.on("moveend",()=>{if(S.scout&&S.lastCalc){const c=map.getCenter();if(dist(c.lat,c.lng,S.scout[0],S.scout[1])>S.lastCalc.C.R*.9){S.scout=[c.lat,c.lng];recalc(true)}}scoutBtn()});
@@ -232,6 +235,7 @@ function loadEcoLayers(){const now=tnow();const ymdMs=d=>Date.UTC(Math.floor(d/1
   map.getSource("burns").setData({type:"FeatureCollection",features:feats});
   map.getSource("burnpts").setData({type:"FeatureCollection",features:ECO.FIRES.filter(f=>f.ac>=20).map(f=>{const r=f.rings[0];let x=0,y=0;for(const p of r){x+=p[0];y+=p[1]}return {type:"Feature",properties:{n:f.n+" Fire "+f.y},geometry:{type:"Point",coordinates:[x/r.length,y/r.length]}}})});
   for(const p of LS.get("fm_invmine",[]))ECO.addInv(Object.assign(p,{mine:1}));const IFX=LS.get("fm_invfix",{});ECO.INV.forEach(p=>{const k=invKey(p);if(IFX[k]===0)p.off=1});setInvData();
+  map.on("click","mig-hit",e=>{const f=e.features&&e.features[0];if(!f)return;e.originalEvent.__fm=1;const m=MIGS.find(x=>x.id===f.properties.id);if(m)openMig(m)});
   map.on("click","inv-fill",e=>{const f=e.features&&e.features[0];if(!f)return;e.originalEvent.__fm=1;openInv(ECO.INV[f.properties.i])});
   map.on("click","burn-fill",e=>{if(e.originalEvent.__fm)return;const b=ECO.burnAt(e.lngLat.lat,e.lngLat.lng,tnow());if(b&&!S.demo){e.originalEvent.__fm=1;openBurn(b,e.lngLat.lat,e.lngLat.lng)}})}
 /* ---------- habitat index from loaded vector tiles ---------- */
@@ -442,7 +446,7 @@ let refT=0;function drawRefined(la,lo,R){const src=map&&map.getSource("refined")
 /* ---------- placing bubbles ---------- */
 function freeSpot(taken,la,lo){return [la,lo]}
 /* screen-space declutter: bubbles keep their real anchor but spread on a spiral so none overlap */
-function layout(){if(!map)return;const placed=[];const pp=[];const ps=S.drive?60:44;for(const q of S.plants.slice().sort((x,y)=>(y.mine?1:0)-(x.mine?1:0)||y.sp.size-x.sp.size||x.d-y.d)){const a=map.project([q.lo,q.la]);q.hide=pp.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps);if(!q.hide){pp.push(a);placed.push({x:a.x,y:a.y-18})}}const ord={blue:0,green:1,grey:2};const L=S.bub.slice().sort((a,b)=>(b.live?1:0)-(a.live?1:0)||(ord[a.col]||1)-(ord[b.col]||1)||(b.r?b.r.p:0)-(a.r?a.r.p:0));
+function layout(){if(!map)return;const placed=[];const pp=[];const ps=S.drive?60:44;const np=[];for(const q of S.nests||[]){const a=map.project([q.lo,q.la]);q.hide=np.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps*.5);if(!q.hide){np.push(a);pp.push(a);placed.push({x:a.x,y:a.y-14})}}for(const q of S.plants.slice().sort((x,y)=>(y.mine?1:0)-(x.mine?1:0)||y.sp.size-x.sp.size||x.d-y.d)){const a=map.project([q.lo,q.la]);q.hide=pp.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps);if(!q.hide){pp.push(a);placed.push({x:a.x,y:a.y-18})}}const ord={blue:0,green:1,grey:2};const L=S.bub.slice().sort((a,b)=>(b.live?1:0)-(a.live?1:0)||(ord[a.col]||1)-(ord[b.col]||1)||(b.r?b.r.p:0)-(a.r?a.r.p:0));
   const W=map.getContainer().clientWidth,Hh=map.getContainer().clientHeight;const sp=S.drive?50:42;
   for(const b of L){const a=map.project([b.lo,b.la]);let p=a;if(a.x>-80&&a.x<W+80&&a.y>-80&&a.y<Hh+80){for(let t=0;t<60;t++){const r=t?sp*.55*Math.sqrt(t):0,ang=t*2.4+(h32(b.key)%7);const q={x:a.x+r*Math.cos(ang),y:a.y+r*Math.sin(ang)};if(!placed.some(o=>(o.x-q.x)**2+(o.y-q.y)**2<sp*sp)){p=q;break}}placed.push(p)}
     const ll=p===a?{lat:b.la,lng:b.lo}:map.unproject([p.x,p.y]);b.dla=ll.lat;b.dlo=ll.lng}}
@@ -451,7 +455,7 @@ function blockCap(arr,cap){const rank=b=>(b.live?3:0)+(b.blue?1.5:0)+(b.col==="b
   const blk=new Map();for(const b of arr.slice().sort((x,y)=>rank(y)-rank(x))){const k=Math.floor(b.la/.0014)+"_"+Math.floor(b.lo/.0017);const L=blk.get(k)||[];if(L.length<cap){b.small=L.length>=8;L.push(b);blk.set(k,L)}}
   const keep=new Set();for(const L of blk.values())for(const b of L)keep.add(b);return arr.filter(b=>keep.has(b))}
 function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];const f=S.f;const drive=S.drive;
-  if(S.custom){placeMine();return}
+  if(S.custom){S.nests=[];MIGS=[];const ms=map&&map.getSource("mig");if(ms)ms.setData({type:"FeatureCollection",features:[]});placeMine();return}
   const okF=id=>{const k=sK(id);if(!f.kind[k==="a"?"a":k])return false;if(f.native&&isIntro(id))return false;const g=sG(id);if(f.grp[g]===0)return false;if(!trackOK(id))return false;return true};
   // live (last 12 h): blue anywhere in the region
   const cut=tnow()-12*3600e3;const liveIds=new Map();
@@ -485,7 +489,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
   for(const e of LOG){if(e.miss||!SP[e.id]||!okF(e.id)||!(e.custom||f.col.grey))continue;if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
     const r=S.lastCalc.by.get(e.id);const p=freeSpot(taken,e.la,e.lo,h32(e.id));greys.push({key:"Y"+e.id,id:e.id,r,la:p[0],lo:p[1],col:e.custom?"blue":"grey",ring:e.custom?null:r&&r.p>=.28?"green":null,mine:e,d:dist(la,lo,p[0],p[1])})}
   S.bub=blockCap(out.concat(greens,plB,greys),drive?6:20);
-  S.plants=f.plants?plantMarkers(C):[];
+  S.plants=f.plants?plantMarkers(C):[];S.nests=f.nests!==0?nestMarkers(C):[];drawMig(C);
   drawMarkers()}
 /* plant and fungus markers: one per real-life patch, from research-grade records, plus habitat patches with no records */
 function plantMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=S.drive?.0012:.0004;const cl=new Map();
@@ -503,6 +507,78 @@ function plantMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=S.drive?.0012:.0
   for(const o of out){const pl=PLOG.filter(e=>dist(o.la,o.lo,e.la,e.lo)<35);if(pl.length){const miss=pl.filter(e=>e.miss).length,ok=pl.length-miss;o.conf=ok-miss}}
   for(let i=out.length-1;i>=0;i--)if(out[i].conf<0)out.splice(i,1);
   const rc=out.filter(o=>o.n).sort((a,b)=>(b.mine?1:0)-(a.mine?1:0)||b.sp.size-a.sp.size||a.d-b.d).slice(0,S.drive?10:26),hb=out.filter(o=>!o.n).sort((a,b)=>a.d-b.d).slice(0,S.drive?4:10);return rc.concat(hb)}
+
+/* ---------- nests and gathering spots: places where nesting or clustering bugs keep getting logged ---------- */
+const NEST=[
+ {k:"ant",hab:"grassN grassA sand css chap park res rock",n:"Ant nest",e:"🐜",m:id=>sFam(id)==="Formicidae",tip:"Look for a ring of excavated soil or a trail. Harvester ant nests clear a bare disk. Don't block the entrance."},
+ {k:"bumble",hab:"grassN grassA park garden res css rip",n:"Bumble bee nest area",e:"🐝",m:id=>sGen(id)==="Bombus",tip:"Bumble bees nest in old rodent holes, thick grass and under sheds. Watch for bees flying low and repeatedly into one spot."},
+ {k:"hive",hab:"oak rip park res campus cemetery",n:"Honey bee hive area",e:"🍯",m:id=>sS(id)==="Apis mellifera",tip:"Feral hives sit in tree hollows, walls and utility boxes. Keep your distance from a busy entrance."},
+ {k:"ground",hab:"sand grassN grassA css park farm rock",n:"Ground-nesting bee patch",e:"🕳️",m:id=>["Andrenidae","Halictidae","Colletidae"].includes(sFam(id))||["Anthophora","Diadasia","Melissodes","Svastra","Habropoda","Centris","Eucera"].includes(sGen(id)),tip:"Look for many small holes with soil mounds in bare, sunny, packed or sandy ground, busiest on warm spring mornings."},
+ {k:"wood",hab:"oak rip garden res park",n:"Wood-nesting bee spot",e:"🪵",m:id=>["Xylocopa","Ceratina","Megachile","Osmia","Lithurgopsis","Anthidium"].includes(sGen(id)),tip:"Check dead branches, old fence posts, pithy stems and beetle holes in wood for round entrances."},
+ {k:"wasp",hab:"res park garden rip oak campus",n:"Wasp nest area",e:"🐝",m:id=>["Polistes","Vespula","Mischocyttarus","Dolichovespula"].includes(sGen(id)),tip:"Paper nests hang under eaves, in shrubs and in walls; yellowjackets also nest in the ground. Look from a distance."},
+ {k:"dauber",hab:"res urban campus park channel",n:"Mud dauber nests",e:"🏺",m:id=>["Sceliphron","Chalybion","Trypoxylon","Eumenes"].includes(sGen(id)),tip:"Mud tubes and pots on sheltered walls, under bridges and eaves, often near a puddle where they collect mud."},
+ {k:"termite",hab:"oak rip res park",n:"Termite colony area",e:"🪵",m:id=>["Kalotermitidae","Archotermopsidae","Rhinotermitidae","Termitidae"].includes(sFam(id))||/termes\b/.test(sGen(id)),tip:"Swarmers fly out after the first fall rains. Check damp logs (dampwood) or dry wood with pellet piles (drywood)."},
+ {k:"burrow",hab:"css chap grassN oak rock",n:"Spider burrows",e:"🕳️",m:id=>["Theraphosidae","Halonoproctidae","Euctenizidae","Antrodiaetidae","Nemesiidae"].includes(sFam(id)),tip:"Look for silk-lined holes or trapdoors on banks and slopes. Males wander in fall after rain."},
+ {k:"antlion",hab:"sand css res rock",n:"Antlion pits",e:"🕳️",m:id=>sFam(id)==="Myrmeleontidae",tip:"Small cone-shaped pits in dry, fine soil under overhangs and next to walls."},
+ {k:"lady",hab:"rip grassA grassN farm park",n:"Lady beetle gathering spot",e:"🐞",m:id=>sS(id)==="Hippodamia convergens"||sS(id)==="Coccinella septempunctata",tip:"Lady beetles bunch up on plants full of aphids, and overwinter in big clusters in sheltered spots."},
+ {k:"bugclump",hab:"res park urban campus",n:"Bug cluster spot",e:"🔴",m:id=>sFam(id)==="Rhopalidae"||sFam(id)==="Lygaeidae"||sFam(id)==="Pyrrhocoridae",tip:"Red-shouldered, boxelder and milkweed bugs gather in groups on and under their seed plants."},
+ {k:"tent",hab:"oak rip",n:"Caterpillar tents",e:"🐛",m:id=>sGen(id)==="Malacosoma"||sFam(id)==="Lasiocampidae",tip:"Silk tents in branch forks of oaks, willows and fruit trees in spring."}];
+function nestOf(id){if(sK(id)!=="a")return null;for(const n of NEST)if(n.m(id))return n;return null}
+function nestMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=.0008;const cl=new Map();
+  for(const [id,arr] of C.byS){const N=nestOf(id);if(!N||!trackOK(id)||!S.f.kind.a)continue;if(S.f.native&&isIntro(id))continue;
+    for(const [i,d] of arr){if(d>R*1.1)continue;const key=N.k+Math.round(OLA[i]/cell)+"_"+Math.round(OLO[i]/cell);let c=cl.get(key);if(!c)cl.set(key,c={N,la:0,lo:0,n:0,sp:new Map(),ym:new Set(),yr:new Set()});
+      c.la+=OLA[i];c.lo+=OLO[i];c.n++;c.ym.add(OYM[i]);c.yr.add(Math.floor(OYM[i]/100));const e=c.sp.get(id)||{n:0,last:0};e.n++;if(OYM[i]>e.last)e.last=OYM[i];c.sp.set(id,e)}}
+  for(const e of myFinds()){const N=nestOf(e.id);if(!N)continue;const dd=dist(la,lo,e.la,e.lo);if(dd>R*1.1)continue;const key=N.k+Math.round(e.la/cell)+"_"+Math.round(e.lo/cell);const c=cl.get(key);if(c){c.mine=(c.mine||0)+1;c.ym.add("m"+e.t)}}
+  const out=[];for(const [key,c] of cl){// a nest spot = the same kind of nester logged here on at least 2 different visits (3+ records)
+    // likely: logged once, on ground that suits that kind of nest
+    c.la/=c.n;c.lo/=c.n;const sure=c.n>=2&&c.ym.size>=2;const hk=habAt(c.la,c.lo);const fits=(" "+c.N.hab+" ").includes(" "+hk+" ");if(!sure&&!fits)continue;
+    out.push({key:"N"+key,nest:1,sure,hab:hk,la:c.la,lo:c.lo,N:c.N,sp:c.sp,n:c.n,visits:c.ym.size,years:c.yr.size,mine:c.mine||0,d:dist(la,lo,c.la,c.lo)})}
+  return out.sort((a,b)=>(b.sure?1:0)-(a.sure?1:0)||b.visits-a.visits||a.d-b.d).slice(0,S.drive?4:12)}
+const NESTSVG=(e)=>`<svg viewBox="0 0 48 40" width="100%" height="100%"><ellipse cx="24" cy="30" rx="20" ry="8" fill="#7a5532"/><path d="M5 27c5 6 33 6 38 0" stroke="#a87a4a" stroke-width="3" fill="none"/><path d="M7 25c6-3 10 3 17 0s11 3 17 0M9 31c6-2 9 2 15 0s10 2 15 0" stroke="#c49a63" stroke-width="2" fill="none"/><ellipse cx="24" cy="25" rx="13" ry="4" fill="#4a3220"/><text x="24" y="21" font-size="16" text-anchor="middle">${e}</text></svg>`;
+function nestEl(q){const el=document.createElement("div");el.className="nestm"+(q.sure?"":" dim");el.innerHTML=NESTSVG(q.N.e);if(q.visits>2){const n=document.createElement("span");n.className="n";n.textContent=q.visits;el.appendChild(n)}el.addEventListener("click",e=>{e.stopPropagation();openNest(q)});return el}
+function openNest(q){const card=$("#card");const rows=[...q.sp.entries()].sort((a,b)=>b[1].n-a[1].n);const M=S.lastCalc;
+  const hn=(HAB[q.hab]||HAB.res)[0];const why=[["📍",`${q.n} iNaturalist record${q.n>1?"s":""} of nesting or gathering species within about 80 m`]];
+  if(q.sure)why.push(["🔁",`Logged here on ${q.visits} different visits${q.years>1?`, across ${q.years} years`:""}, so it's likely a lasting spot, not a one-off`]);
+  else why.push(["🌿",`Logged here once, and ${hn.toLowerCase()} is the kind of ground they nest or gather in`]);
+  if(q.mine)why.push(["✅",`You've logged ${q.mine===1?"one":q.mine} here too`]);
+  const inS=rows.filter(([id])=>mshare(id,new Date(tnow()).getMonth())>=.8).length;why.push(["📅",inS?`${inS} of these are in season now`:"Most of these are quiet this month"]);
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph nestph">${NESTSVG(q.N.e)}</div><div class="nm"><h3>${esc(q.N.n)}</h3><i>${q.sure?"Nesting or gathering spot, seen repeatedly":"Possible nesting or gathering spot"}</i><div><span class="pill" style="background:#7a5532;color:#fff">${q.sure?q.visits+" visits":"Possible"}</span></div></div></div>
+   <ul class="why">${why.map(w=>`<li><span>${w[0]}</span><span>${esc(w[1])}</span></li>`).join("")}</ul><div class="tip">💡 ${esc(q.N.tip)}</div>
+   <h4 style="margin:12px 0 4px">Species here</h4><ul class="plist">${rows.slice(0,10).map(([id,e])=>{const r=M&&M.by.get(id);return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b>${isIntro(id)?" <span class='pill intro'>Intro</span>":""}<small>${e.n}× · ${ymTxt(e.last)}${r?" · "+oddsTxt(r.p).toLowerCase():""}</small></li>`}).join("")}</ul>`;
+  card.classList.remove("hidden");$("#cX").onclick=closeCard}
+/* ---------- migration: known migrants of this region, drawn as purple dotted lines in the direction they travel this season ---------- */
+// headings in degrees (0 = north, 90 = east); months are 0-11
+const MIG=[
+ {id:"pl-spring",sp:[48548],name:"Painted Lady spring flight",mo:[1,2,3,4],hd:320,why:"In wet springs, millions of painted ladies fly north-west from the deserts toward the Central Valley and Oregon, crossing LA in a steady stream.",tip:"Watch on sunny mornings from February to April: they fly low, fast and all the same direction."},
+ {id:"pl-fall",sp:[48548],name:"Painted Lady fall return",mo:[8,9,10],hd:140,why:"Their offspring head back south-east toward the deserts and Mexico in fall, higher and less noticeable.",tip:"Look on flowering buckwheat and rabbitbrush in fall."},
+ {id:"mon-fall",sp:[48662],name:"Monarch fall flight to the coast",mo:[8,9,10,11],hd:225,why:"Western monarchs move south-west in fall to overwinter in coastal groves of eucalyptus, pine and cypress.",tip:"Single monarchs drift through on warm fall afternoons, stopping to sip nectar."},
+ {id:"mon-spring",sp:[48662],name:"Monarch spring spread inland",mo:[1,2,3,4],hd:45,why:"In late winter and spring, monarchs leave the coastal groves and spread inland to breed on milkweed.",tip:"Check narrowleaf milkweed for eggs and small caterpillars from March on."},
+ {id:"darner-s",sp:[67731],name:"Green Darner fall movement",mo:[8,9,10],hd:170,why:"Common green darners from farther north pass south in fall, often in loose swarms along rivers and basins.",tip:"Watch the LA River and Sepulveda Basin on late-summer evenings."},
+ {id:"darner-n",sp:[67731],name:"Green Darner spring arrival",mo:[2,3,4],hd:350,why:"The spring generation arrives from the south and spreads north along waterways.",tip:"Look over ponds in early spring before the local darners emerge."},
+ {id:"glider",sp:[108344,52584],name:"Gliders riding the weather",mo:[6,7,8,9,10],hd:200,why:"Wandering and spot-winged gliders fly thousands of km on winds and fronts, gathering in feeding swarms over open fields.",tip:"Swarms often appear before storms or on warm evenings over grass and parking lots."},
+ {id:"meadowhawk",sp:[68138],name:"Variegated Meadowhawk movement",mo:[2,3,4,8,9,10],hd:null,why:"Variegated meadowhawks drift north in spring and south in fall, resting on stems and twigs in open areas.",tip:"Check perches near ponds and in open fields."},
+ {id:"ladybug",sp:[48987],name:"Lady beetle mountain flight",mo:[4,5,6],hd:20,why:"After feeding on valley aphids in spring, convergent lady beetles fly up into the San Gabriel and Santa Susana mountains to spend summer and winter in huge clusters.",tip:"Late spring days with light winds; clusters return to the valleys around February and March."},
+ {id:"ladybug-back",sp:[48987],name:"Lady beetle return to the valley",mo:[1,2],hd:200,why:"Convergent lady beetles fly down from the mountains to the valleys as aphids build up on new growth.",tip:"Look on aphid-covered mustard, sow-thistle and milkweed."},
+ {id:"saddle",sp:[52865],name:"Black Saddlebags movement",mo:[3,4,5,8,9],hd:null,why:"Black saddlebags are strong fliers that move north in spring and south in fall, sometimes with green darners.",tip:"Watch high over open water and fields."}];
+let MIGS=[];
+function drawMig(C){const src=map&&map.getSource("mig");if(!src)return;MIGS=[];const feats=[];const mon=C.mon;
+  if(S.f.mig!==0&&S.f.kind.a)for(const m of MIG){if(!m.mo.includes(mon))continue;const ids=m.sp.filter(id=>SP[id]&&trackOK(id));if(!ids.length)continue;
+    let hd=m.hd;if(hd==null)hd=[1,2,3,4,5,6].includes(mon)?345:165;
+    const la=S.la,lo=S.lo;const L=Math.max(C.R*3,1800);const pr=(90-hd)*Math.PI/180;const perp=pr+Math.PI/2;
+    // record counts this month give a strength (how many lines)
+    let n=0;for(const id of ids){const r=C.byS.get(id)||[];for(const [i] of r)if((OYM[i]%100)-1===mon)n++}
+    const lines=n>=8?3:n>=2?2:1;
+    for(let j=0;j<lines;j++){const off=(j-(lines-1)/2)*Math.max(C.R*.9,450)+((h32(m.id)%200)-100);const c=offset(la,lo,Math.abs(off),off<0?perp+Math.PI:perp);
+      const a=offset(c[0],c[1],L,pr+Math.PI),b=offset(c[0],c[1],L,pr);const pts=[];for(let t=0;t<=12;t++){const f=t/12;const w=Math.sin(f*Math.PI*2+h32(m.id+j)%6)*Math.min(160,C.R*.25);const q=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];const qq=offset(q[0],q[1],Math.abs(w),w<0?perp+Math.PI:perp);pts.push([qq[1],qq[0]])}
+      feats.push({type:"Feature",properties:{id:m.id},geometry:{type:"LineString",coordinates:pts}})}
+    MIGS.push(Object.assign({ids,n,hd},m))}
+  src.setData({type:"FeatureCollection",features:feats})}
+function openMig(m){const card=$("#card");const dir=["north","north-east","east","south-east","south","south-west","west","north-west"][Math.round(((m.hd%360)+360)%360/45)%8];const M=S.lastCalc;const mon=new Date(tnow()).getMonth();
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph migph"><span style="display:inline-block;transform:rotate(${m.hd-90}deg)">➤</span></div><div class="nm"><h3>${esc(m.name)}</h3><i>Heading ${dir} · ${m.mo.map(i=>MON[i]).join(", ")}</i><div><span class="pill" style="background:#7b3fe4;color:#fff">Migration</span></div></div></div>
+   <ul class="why"><li><span>🧭</span><span>${esc(m.why)}</span></li><li><span>📍</span><span>${m.n?`${m.n} iNaturalist record${m.n>1?"s":""} near here in ${MON[mon]} over the years`:`No ${MON[mon]} records right here yet, but they cross the whole region`}</span></li><li><span>〰️</span><span>The lines show the general direction, not exact routes. Migrants cross on a broad front.</span></li></ul>
+   <div class="tip">💡 ${esc(m.tip)}</div>
+   <h4 style="margin:12px 0 4px">Species</h4><ul class="plist">${m.ids.map(id=>{const r=M&&M.by.get(id);return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(sS(id))}${r?" · "+oddsTxt(r.p).toLowerCase():""}</small></li>`}).join("")}</ul>`;
+  card.classList.remove("hidden");$("#cX").onclick=closeCard}
 /* ---------- drawing ---------- */
 const MK=new Map();let meM=null;
 function bubEl(b){const el=document.createElement("div");const id=b.id;
@@ -512,10 +588,10 @@ function bubEl(b){const el=document.createElement("div");const id=b.id;
 function plantEl(p){const el=document.createElement("div");el.className="plantm"+(p.n?"":" dim");const img=document.createElement("img");img.alt=PTN[p.type]||"";img.src=window.FM3D.icon(p.type);el.appendChild(img);
   if(p.sp.size>1){const n=document.createElement("span");n.className="n";n.textContent=p.sp.size;el.appendChild(n)}
   const sz=p.n?Math.min(64,40+p.sp.size*3):36;el.style.width=el.style.height=sz+"px";el.addEventListener("click",e=>{e.stopPropagation();openPlant(p)});return el}
-function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);
+function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);for(const q of S.nests||[])if(!q.hide)want.set(q.key+"|"+q.visits,q);
   for(const [k,m] of MK)if(!want.has(k)){m.remove();MK.delete(k)}
   for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){old.setLngLat(ll);continue}
-    const el=o.type?plantEl(o):bubEl(o);const m=new maplibregl.Marker({element:el,anchor:o.type?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);MK.set(k,m)}}
+    const el=o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);MK.set(k,m)}}
 function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div");el.className="me"+(S.demo?" demo":"");meM=new maplibregl.Marker({element:el}).setLngLat([S.lo,S.la]).addTo(map)}else meM.setLngLat([S.lo,S.la])}
 function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset(la,lo,R,i/64*2*Math.PI);ring.push([p[1],p[0]])}const src=map.getSource("rad");if(src)src.setData({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}})}
 /* ---------- cards ---------- */
@@ -594,7 +670,7 @@ function buildPanel(){const f=S.f;
   if(f.col.red==null)f.col.red=1;chips($("#fColors"),[["blue","Active now","#1c7ed6"],["green","Likely","#2f9e44"],["red","Invasive bugs","#e03131"],["grey","Logged","#a5abb0"]],k=>f.col[k],(k,v)=>f.col[k]=v?1:0);
   renderTrack();chips($("#fKinds"),[["a","Bugs"],["p","Plants"],["f","Fungi"]],k=>f.kind[k],(k,v)=>f.kind[k]=v?1:0);
   chips($("#fGroups"),Object.entries(GROUPS).filter(([k])=>!["plant","fungus","lichen"].includes(k)).map(([k,v])=>[k,v[1]+" "+v[0]]),k=>f.grp[k]!==0,(k,v)=>f.grp[k]=v?1:0);
-  $("#fRad").value=f.rad;$("#fRadV").textContent=f.rad>=1000?(f.rad/1000).toFixed(1)+" km":f.rad+" m";$("#fNative").checked=!!f.native;$("#fPlants").checked=!!f.plants}
+  $("#fRad").value=f.rad;$("#fRadV").textContent=f.rad>=1000?(f.rad/1000).toFixed(1)+" km":f.rad+" m";$("#fNative").checked=!!f.native;$("#fPlants").checked=!!f.plants;$("#fNests").checked=f.nests!==0;$("#fMig").checked=f.mig!==0}
 let listN=30;
 function renderList(){const el=$("#nlist");if(!el)return;const RR=(S.drive?Math.max(S.f.rad,1200):S.f.rad);const OR={blue:0,red:1,green:1,grey:2};const items=S.bub.filter(b=>!b.live||b.d<=Math.max(3000,RR*2)).sort((a,b)=>a.live&&b.live?a.d-b.d:0).sort((a,b)=>(OR[a.col]-OR[b.col])||((b.r?b.r.p:1)-(a.r?a.r.p:1)));
   if(!items.length){el.innerHTML=`<p class="fine">Nothing matches your filters within this radius yet.</p>`;return}
@@ -627,7 +703,7 @@ function closePanel(){$("#panel").classList.remove("open");$("#scrim").classList
 function legend(){const el=$("#legend");el.innerHTML=`<h4>Bubbles</h4><div class="bl"><span class="dot blue"></span>Active now: seen in the last 12 h, or near-certain here</div><div class="bl"><span class="dot green"></span>Likely around you now</div><div class="bl"><span class="dot red"></span>Invasive bug, likely or seen here</div><div class="bl"><span class="dot grey"></span>Logged here before (ring = also likely now)</div>
   <h4>Habitat floor</h4><p class="fine" style="margin:0 0 4px">Tap any open ground on the map to see its habitat.</p>${Object.entries(ECO.HABS).map(([k,v])=>`<div class="lr"><i style="background:${v[1]} url(${patURL(k)}) 0 0/20px 20px"></i>${v[0]}</div>`).join("")}<div class="lr"><i style="background:${HAB.chap[1]};opacity:.55"></i>Lighter patch = habitat read from plant records</div>
   <h4>Overlays</h4><div class="lr"><i style="background:#6e3420;opacity:.5"></i>Burned in the last 2½ years</div><div class="lr"><i style="background:#a8572e;opacity:.35"></i>Burned 2½ to 7 years ago</div><div class="lr"><i style="background:#c08a5a;opacity:.25"></i>Burned 7 to 20 years ago</div><div class="lr"><i style="background:rgba(217,72,15,.25);border:2px dashed #c92a2a"></i>Invasive plant patch (tap it)</div><div class="lr"><i style="background:#b9c1c7"></i>Concrete flood channel</div><div class="lr"><i style="background:#0d1a3a;opacity:.3"></i>Blue tint = sundown or night</div><div class="lr"><i style="background:#7fbf98;opacity:.6"></i>Riparian corridor along creeks</div><div class="lr"><i style="background:transparent;border:2px dashed #3f7a3a"></i>Nature reserve or park edge</div>
-  <h4>Plant markers</h4>${Object.entries(PTN).map(([k,v])=>`<div class="lr"><img src="${window.FM3D.icon(k)}" style="width:26px;height:26px">${v}</div>`).join("")}`}
+  <h4>Nests and migration</h4><div class="lr"><span class="nestm" style="position:static;display:inline-block;width:30px;height:26px">${NESTSVG("🐜")}</span>Nest or gathering spot: the same nesting bugs logged here on 2+ visits</div><div class="lr"><svg width="30" height="10"><line x1="2" y1="5" x2="28" y2="5" stroke="#7b3fe4" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round"/></svg>Migration in season now, pointing the way they travel</div><h4>Plant markers</h4>${Object.entries(PTN).map(([k,v])=>`<div class="lr"><img src="${window.FM3D.icon(k)}" style="width:26px;height:26px">${v}</div>`).join("")}`}
 let toastT=0;function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),2600)}
 /* ---------- position ---------- */
 function setPos(la,lo,acc,spd){const first=S.la==null;S.la=la;S.lo=lo;S.acc=acc;S.spd=spd||0;
@@ -652,7 +728,7 @@ function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;if(t.
   $("#btnLegend").onclick=()=>{const l=$("#legend");if(l.classList.contains("hidden")){legend();l.classList.remove("hidden")}else l.classList.add("hidden")};
   $("#btnWx").onclick=()=>{const w=S.wx&&S.wx.cur;toast(w?`${Math.round(w.temperature_2m)}°F, wind ${Math.round(w.wind_speed_10m)} mph, ${Math.round(S.wx.rain7)} mm rain this week`:"Weather unavailable")};
   $("#fRad").oninput=e=>{S.f.rad=+e.target.value;$("#fRadV").textContent=S.f.rad>=1000?(S.f.rad/1000).toFixed(1)+" km":S.f.rad+" m"};$("#fRad").onchange=()=>{saveF();recalc(true)};
-  $("#fNative").onchange=e=>{S.f.native=e.target.checked;saveF();recalc(true)};$("#fPlants").onchange=e=>{S.f.plants=e.target.checked;saveF();recalc(true)};
+  $("#fNative").onchange=e=>{S.f.native=e.target.checked;saveF();recalc(true)};$("#fPlants").onchange=e=>{S.f.plants=e.target.checked;saveF();recalc(true)};$("#fNests").onchange=e=>{S.f.nests=e.target.checked?1:0;saveF();recalc(true)};$("#fMig").onchange=e=>{S.f.mig=e.target.checked?1:0;saveF();recalc(true)};
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshData()});
   setInterval(()=>{if(!document.hidden&&S.la!=null){refreshData();recalc(true)}},60000);
   setInterval(()=>{if(S.liveAt)setStatus(S.offline)},30000);
@@ -762,5 +838,5 @@ async function openLive(){
   tick()}
 
 wire();
-window.__FMT={S,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={S,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();
