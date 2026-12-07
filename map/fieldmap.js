@@ -441,7 +441,7 @@ let refT=0;function drawRefined(la,lo,R){const src=map&&map.getSource("refined")
 /* ---------- placing bubbles ---------- */
 function freeSpot(taken,la,lo){return [la,lo]}
 /* screen-space declutter: bubbles keep their real anchor but spread on a spiral so none overlap */
-function layout(){if(!map)return;const placed=[];const pp=[];const ps=S.drive?60:44;for(const q of S.plants.slice().sort((x,y)=>y.sp.size-x.sp.size||x.d-y.d)){const a=map.project([q.lo,q.la]);q.hide=pp.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps);if(!q.hide){pp.push(a);placed.push({x:a.x,y:a.y-18})}}const ord={blue:0,green:1,grey:2};const L=S.bub.slice().sort((a,b)=>(b.live?1:0)-(a.live?1:0)||(ord[a.col]||1)-(ord[b.col]||1)||(b.r?b.r.p:0)-(a.r?a.r.p:0));
+function layout(){if(!map)return;const placed=[];const pp=[];const ps=S.drive?60:44;for(const q of S.plants.slice().sort((x,y)=>(y.mine?1:0)-(x.mine?1:0)||y.sp.size-x.sp.size||x.d-y.d)){const a=map.project([q.lo,q.la]);q.hide=pp.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps);if(!q.hide){pp.push(a);placed.push({x:a.x,y:a.y-18})}}const ord={blue:0,green:1,grey:2};const L=S.bub.slice().sort((a,b)=>(b.live?1:0)-(a.live?1:0)||(ord[a.col]||1)-(ord[b.col]||1)||(b.r?b.r.p:0)-(a.r?a.r.p:0));
   const W=map.getContainer().clientWidth,Hh=map.getContainer().clientHeight;const sp=S.drive?50:42;
   for(const b of L){const a=map.project([b.lo,b.la]);let p=a;if(a.x>-80&&a.x<W+80&&a.y>-80&&a.y<Hh+80){for(let t=0;t<60;t++){const r=t?sp*.55*Math.sqrt(t):0,ang=t*2.4+(h32(b.key)%7);const q={x:a.x+r*Math.cos(ang),y:a.y+r*Math.sin(ang)};if(!placed.some(o=>(o.x-q.x)**2+(o.y-q.y)**2<sp*sp)){p=q;break}}placed.push(p)}
     const ll=p===a?{lat:b.la,lng:b.lo}:map.unproject([p.x,p.y]);b.dla=ll.lat;b.dlo=ll.lng}}
@@ -488,17 +488,20 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
   drawMarkers()}
 /* plant and fungus markers: one per real-life patch, from research-grade records, plus habitat patches with no records */
 function plantMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=S.drive?.0012:.0004;const cl=new Map();
+  const addP=(id,k,pla,plo,ym,mine)=>{const key=Math.round(pla/cell)+"_"+Math.round(plo/cell)+(k==="f"?"f":"");let c=cl.get(key);if(!c)cl.set(key,c={la:0,lo:0,n:0,sp:new Map(),f:k==="f"});c.la+=pla;c.lo+=plo;c.n++;if(mine)c.mine=1;const e=c.sp.get(id)||{n:0,last:0};e.n++;if(mine)e.mine=1;if(ym>e.last)e.last=ym;c.sp.set(id,e)};
   for(const [id,arr] of C.byS){const k=sK(id);if(k!=="p"&&k!=="f")continue;if(!trackOK(id))continue;if(S.f.native&&isIntro(id))continue;if(!S.f.kind[k])continue;
-    for(const [i,d] of arr){if(d>R)continue;const key=Math.round(OLA[i]/cell)+"_"+Math.round(OLO[i]/cell)+(k==="f"?"f":"");let c=cl.get(key);if(!c)cl.set(key,c={la:0,lo:0,n:0,sp:new Map(),f:k==="f"});c.la+=OLA[i];c.lo+=OLO[i];c.n++;const e=c.sp.get(id)||{n:0,last:0};e.n++;if(OYM[i]>e.last)e.last=OYM[i];c.sp.set(id,e)}}
+    for(const [i,d] of arr){if(d>R)continue;addP(id,k,OLA[i],OLO[i],OYM[i])}}
+  // your own plant and fungus finds (pins, camera, Found it) become markers too
+  for(const [id,arr] of C.mine){const k=sK(id);if(k!=="p"&&k!=="f")continue;if(!trackOK(id)||!S.f.kind[k])continue;for(const e of arr){if(e.d>R)continue;const d0=new Date(e.t);addP(id,k,e.la,e.lo,(d0.getFullYear()-2000)*100+d0.getMonth()+1,1)}}
   const out=[];for(const [key,c] of cl){c.la/=c.n;c.lo/=c.n;const tw={};for(const [id,e] of c.sp){const t=ptype(id);tw[t]=(tw[t]||0)+e.n*(t==="tree"?2:t==="shrub"?1.4:1)}
-    const type=Object.entries(tw).sort((a,b)=>b[1]-a[1])[0][0];out.push({key:"P"+key,la:c.la,lo:c.lo,type,sp:c.sp,n:c.n,f:c.f,d:dist(la,lo,c.la,c.lo)})}
+    const type=Object.entries(tw).sort((a,b)=>b[1]-a[1])[0][0];out.push({key:"P"+key,la:c.la,lo:c.lo,type,sp:c.sp,n:c.n,f:c.f,mine:c.mine,d:dist(la,lo,c.la,c.lo)})}
   // habitat patches without records
   const HT={css:"shrub",chap:"shrub",oak:"tree",rip:"tree",grassN:"grass",grassA:"brome",wet:"reed",water:"aquatic",sand:"flower",rock:"lichen",park:"grass",golf:"grass",farm:"brome",garden:"flower",nursery:"shrub",cemetery:"grass"};const seen=new Set();
   if(S.f.kind.p&&!trackOn())for(const s0 of C.H.samp){const t=HT[s0[2]];if(!t)continue;if(out.some(o=>dist(o.la,o.lo,s0[0],s0[1])<70))continue;const k2=s0[2]+Math.round(s0[0]/.0015)+"_"+Math.round(s0[1]/.0015);if(seen.has(k2))continue;seen.add(k2);
     out.push({key:"H"+k2,la:s0[0],lo:s0[1],type:t,hab:s0[2],sp:new Map(),n:0,d:dist(la,lo,s0[0],s0[1])})}
   for(const o of out){const pl=PLOG.filter(e=>dist(o.la,o.lo,e.la,e.lo)<35);if(pl.length){const miss=pl.filter(e=>e.miss).length,ok=pl.length-miss;o.conf=ok-miss}}
   for(let i=out.length-1;i>=0;i--)if(out[i].conf<0)out.splice(i,1);
-  const rc=out.filter(o=>o.n).sort((a,b)=>b.sp.size-a.sp.size||a.d-b.d).slice(0,S.drive?10:26),hb=out.filter(o=>!o.n).sort((a,b)=>a.d-b.d).slice(0,S.drive?4:10);return rc.concat(hb)}
+  const rc=out.filter(o=>o.n).sort((a,b)=>(b.mine?1:0)-(a.mine?1:0)||b.sp.size-a.sp.size||a.d-b.d).slice(0,S.drive?10:26),hb=out.filter(o=>!o.n).sort((a,b)=>a.d-b.d).slice(0,S.drive?4:10);return rc.concat(hb)}
 /* ---------- drawing ---------- */
 const MK=new Map();let meM=null;
 function bubEl(b){const el=document.createElement("div");const id=b.id;
@@ -539,7 +542,7 @@ function logIt(id,b,miss){const st=b.live?"live":b.ring||b.col;const t0=tnow();L
   toast(miss?"Noted. Odds for "+sN(id)+" will drop a little here.":"Logged "+sN(id)+". It's grey on your map now.");closeCard();recalc(true);renderAcc()}
 function openPlant(p){const card=$("#card");const rows=[...p.sp.entries()].sort((a,b)=>b[1].n-a[1].n);
   let html=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph"><img src="${window.FM3D.icon(p.type)}" alt=""></div><div class="nm"><h3>${esc(PTN[p.type]||"Plants")}</h3><i>${p.n?`${p.n} research-grade record${p.n>1?"s":""} in this patch`:esc((HAB[p.hab]||["Habitat"])[0])+" patch (no records yet)"}</i></div></div>`;
-  if(rows.length)html+=`<ul class="plist">${rows.slice(0,12).map(([id,e])=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b>${isIntro(id)?" <span class='pill intro'>Intro</span>":""}<small>${e.n}× · ${ymTxt(e.last)}</small></li>`).join("")}</ul>`;
+  if(rows.length)html+=`<ul class="plist">${rows.slice(0,12).map(([id,e])=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b>${isIntro(id)?" <span class='pill intro'>Intro</span>":""}<small>${e.mine?"📌 your find · ":""}${e.n}× · ${ymTxt(e.last)}</small></li>`).join("")}</ul>`;
   else{// likely plants for this habitat in the nearest area
     const pc={oak:"W",rip:"R",css:"S",chap:"S",grassN:"O",grassA:"O",wet:"R",water:"R",sand:"O",park:"O",golf:"O",farm:"O",garden:"O",nursery:"O",cemetery:"O",rock:"S"}[p.hab]||"O";const a=areaW(p.la,p.lo)[0][0];
     const L=Object.entries(F.rec[a.k]).filter(([id,r])=>sK(+id)==="p"&&SP[id]&&SP[id][5]===pc&&(!S.f.native||!isIntro(+id))).map(([id,r])=>[id,r,r[0]*(INDK[id]===p.hab?4:INDK[id]?.4:1)]).sort((x,y)=>y[2]-x[2]).slice(0,8);
