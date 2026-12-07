@@ -176,3 +176,6 @@ dl.obs{display:grid;grid-template-columns:60px 1fr;gap:4px 8px;font-size:13px;ma
 @keyframes lvp{50%{box-shadow:0 0 0 12px rgba(63,191,111,.35)}}
 #card .ch[data-id] .ph,#card .ch[data-id] h3,#card li[data-id]{cursor:pointer}
 #card .ch[data-id] h3::after{content:" ›";opacity:.5}
+.scoutbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 64px);z-index:30;border:0;background:#1f3a2b;color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;box-shadow:var(--sh);white-space:nowrap}
+.scoutbtn.hidden{display:none}.scoutbtn b{font-weight:700}
+.maplibregl-marker.plantm{z-index:3}
