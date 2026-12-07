@@ -205,4 +205,4 @@ small.up{color:#2f9e44;font-size:12px}small.dn{color:#c92a2a;font-size:12px}
 .modemenu button.on{background:#e6f1e3}.modemenu button:active{background:#eee}
 .bub.tgt::after,.bub.tgc::after{position:absolute;right:-8px;top:-8px;font-size:13px;background:#fff;border-radius:50%;width:19px;height:19px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .bub.tgt::after{content:"🏹"}.bub.tgc::after{content:"🏆"}
-.alertbar.hunt{border-color:#2f9e44}.alertbar.hunt .ath{border-color:#2f9e44}.alertbar.hunt .atime{background:#2f9e44}.alertbar.hunt .atx small{color:#2b7a3d}
+.alertbar.hunt{border-color:#1c7ed6}.alertbar.hunt .ath{border-color:#1c7ed6}.alertbar.hunt .atime{background:#1c7ed6}.alertbar.hunt .atx small{color:#1864ab}

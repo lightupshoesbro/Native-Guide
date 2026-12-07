@@ -595,11 +595,12 @@ function checkAlerts(C){if(S.custom||S.scout||S.f.alerts===0)return;const now=tn
     const n=regionN(id);if(n>25&&!(b.live&&n<=60))continue;if(ALERTED[id]&&now-ALERTED[id]<20*3600e3)continue;if(everFound(id))continue;
     ALERTED[id]=now;ARROW.add(id);alertQ.push({b,n});if(alertQ.length>=3)break}
   const day=new Date(now).toDateString();const HA=LS.get("fm_huntal",{});if(HA.d!==day){HA.d=day;HA.ids=[]}
-  for(const b of S.bub){const id=b.id;if(!id||b.d>R||!TGT.hunt.has(id)||HA.ids.includes(id))continue;HA.ids.push(id);ARROW.add(id);alertQ.push({b,hunt:1});if(alertQ.length>=3)break}LS.set("fm_huntal",HA);
+  // just seen: a fresh iNaturalist sighting (blue, last 12 h) inside your radius, once per sighting
+  for(const b of S.bub.filter(x=>x.live&&x.d<=R).sort((x,y)=>y.o.t-x.o.t)){const k=b.key;if(HA.ids.includes(k)||(b.id&&alertQ.some(q=>q.b.id===b.id)))continue;HA.ids.push(k);if(b.id)ARROW.add(b.id);alertQ.push({b,live:1});if(alertQ.length>=3)break}LS.set("fm_huntal",HA);
   LS.set("fm_alerted",ALERTED);LS.set("fm_arrow",[...ARROW]);if(alertQ.length){drawMarkers();if(!alertOn)nextAlert()}}
-function nextAlert(){const a=alertQ.shift();const el=$("#alertBar");if(!a){alertOn=null;el.classList.remove("show");return}alertOn=a;const b=a.b,id=b.id;
+function nextAlert(){const a=alertQ.shift();const el=$("#alertBar");if(!a){alertOn=null;el.classList.remove("show");return}alertOn=a;const b=a.b,id=b.id;const nm=id?sN(id):(b.o&&b.o.n)||"Something";const thumb=id?(thumbCss(id)||""):b.o&&b.o.ph?`background-image:url('${b.o.ph.replace(/'/g,"")}')`:"";
   const sub=b.live?`Seen ${ago(b.o.t)}, ${Math.round(b.d)} m away`:`${b.r?Math.round(b.r.p*100)+"% likely":"Likely"} here now, ${Math.round(b.d)} m away`;
-  el.classList.toggle("hunt",!!a.hunt);el.innerHTML=`<span class="ath" style="${thumbCss(id)||""}"></span><div class="atx"><small>${a.hunt?"🏹 Daily Hunt target in range":(a.n<=8?"Rare":"Uncommon")+" nearby · new for you"}</small><b>${esc(sN(id))}</b><i>${esc(sub)}</i></div><button class="ax" aria-label="Dismiss">✕</button><div class="atime"></div>`;
+  el.classList.toggle("hunt",!!a.live);el.innerHTML=`<span class="ath" style="${thumb}"></span><div class="atx"><small>${a.live?"🔵 Just seen nearby":(a.n<=8?"Rare":"Uncommon")+" nearby · new for you"}</small><b>${esc(nm)}</b><i>${esc(sub)}</i></div><button class="ax" aria-label="Dismiss">✕</button><div class="atime"></div>`;
   el.classList.add("show");const tm=el.querySelector(".atime");tm.style.transition="none";tm.style.transform="scaleX(1)";requestAnimationFrame(()=>requestAnimationFrame(()=>{tm.style.transition="transform 10s linear";tm.style.transform="scaleX(0)"}));
   el.onclick=e=>{if(e.target.closest(".ax")){clearTimeout(alertT);el.classList.remove("show");setTimeout(nextAlert,400);return}clearTimeout(alertT);el.classList.remove("show");S.follow=false;map.easeTo({center:[b.dlo!=null?b.dlo:b.lo,b.dla!=null?b.dla:b.la],zoom:Math.max(map.getZoom(),16.5)});setTimeout(()=>{alertOn=null;alertQ=[]},300)};
   clearTimeout(alertT);alertT=setTimeout(()=>{el.classList.remove("show");setTimeout(nextAlert,500)},10000)}
