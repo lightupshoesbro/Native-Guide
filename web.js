@@ -126,8 +126,103 @@ function backupUI(){const h=document.getElementById("help");if(!h||document.getE
   const close=h.querySelector("button.primary,button:last-child");h.insertBefore(d,close&&close.parentNode===h?close:null);
   document.getElementById("bkEx").onclick=async()=>{const m=document.getElementById("bkMsg");m.textContent="Preparing…";try{const r=await exportAll();m.textContent=`Saved a backup with ${r.n} sections and ${r.p} photos.`}catch(e){m.textContent="Couldn't make the backup file."}};
   document.getElementById("bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=document.getElementById("bkMsg");m.textContent="Importing…";try{const n=await importAll(f);m.textContent=`Imported ${n} sections. Reloading…`;setTimeout(()=>location.reload(),900)}catch(err){m.textContent="That file isn't a Field Journal backup."}}}
+/* ---------- online lookup: Wikipedia + iNaturalist, used when the app's own notes don't cover a question */
+const STOP=new Set("what which where when does doesn have with that this they them their there about from into your look like kind much many will would could should tell know here more most some other than then also it's its".split(" "));
+const SYN={eat:["eat","feed","food","diet","prey","nectar","larva","larvae","caterpillar","host","plant"],bite:["bite","sting","venom","toxic","poison","harmless","painful","danger"],toxic:["toxic","poison","edible","danger"],
+  male:["male","female","sex","dimorph"],bloom:["bloom","flower","flowering"],when:["season","month","spring","summer","fall","autumn","winter","active","adult"],where:["habitat","found","range","native","distribution","grows","lives"],
+  life:["life","egg","larva","pupa","nymph","instar","lifespan","live","cycle"],size:["size","length","long","wingspan","tall","height","cm","mm"],look:["color","colour","marking","pattern","distinguish","similar","resemble"]};
+window.fjWeak=(t,q,id)=>{if(/The app has no|I couldn't find|has no .* notes/i.test(t||""))return true;if(!q)return false;const s=D.sp[id]||{};const nameW=new Set(norm((s.n||"")+" "+(s.s||"")).split(" "));
+  const kw=norm(q).split(" ").filter(w=>w.length>3&&!STOP.has(w)&&!nameW.has(w)&&!/^(this|species|plant|bug|insect|fungus|mushroom)s?$/.test(w));if(!kw.length)return false;
+  const a=" "+norm(t)+" ";return !kw.some(w=>a.includes(" "+w.slice(0,Math.max(4,w.length-2))))};
+const getJ=async(u,ms)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+async function wikiText(s){const key="fjw:"+s.s;try{const c=sessionStorage.getItem(key);if(c)return JSON.parse(c)}catch(e){}
+  const title=(s.wu&&decodeURIComponent(s.wu.split("/wiki/")[1]||""))||s.s;
+  const j=await getJ(`https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles=${encodeURIComponent(title)}`);
+  const pg=Object.values((j.query||{}).pages||{})[0]||{};if(!pg.extract)return null;
+  const out={t:pg.title,x:pg.extract.slice(0,60000),u:"https://en.wikipedia.org/wiki/"+encodeURIComponent(pg.title.replace(/ /g,"_"))};try{sessionStorage.setItem(key,JSON.stringify(out))}catch(e){}return out}
+async function inatTaxon(id){try{const j=await getJ(`https://api.inaturalist.org/v1/taxa/${Number(id)}`);return (j.results||[])[0]||null}catch(e){return null}}
+function bestSentences(text,q,lim){const qw=norm(q).split(" ").filter(w=>w.length>3&&!STOP.has(w));let keys=new Set(qw);
+  for(const [k,v] of Object.entries(SYN))if(qw.some(w=>w.startsWith(k)||v.some(x=>w.startsWith(x))))v.forEach(x=>keys.add(x));
+  const secs=text.split(/\n(?===)/);const S=[];for(const sec of secs){const head=(sec.match(/^==+\s*(.+?)\s*==+/)||[])[1]||"";const body=sec.replace(/^==+.+?==+\s*/,"");
+    if(/references|external links|see also|further reading|notes/i.test(head))continue;
+    for(const sen of body.split(/(?<=[.!?])\s+(?=[A-Z])/))if(sen.length>30&&sen.length<420)S.push([sen.replace(/\s+/g," ").trim(),norm(head)])}
+  const sc=S.map(([x,h],i)=>{const n=" "+norm(x)+" ";let v=0;for(const k of keys){if(n.includes(" "+k))v+=k.length>5?2:1;if(h.includes(k))v+=1.5}return [v-i*0.0005,x,i]}).filter(a=>a[0]>=1.5).sort((a,b)=>b[0]-a[0]).slice(0,lim||3);
+  return sc.sort((a,b)=>a[2]-b[2]).map(a=>a[1])}
+window.fjOnline=async function(id,q){const s=D.sp[id];if(!s)return null;if(!navigator.onLine)return "You're offline right now, so I can't check Wikipedia or iNaturalist. Try again when you have signal.";
+  const [w,tx]=await Promise.all([wikiText(s).catch(()=>null),inatTaxon(id)]);const parts=[];
+  if(w){const b=bestSentences(w.x,q,3);if(b.length)parts.push("**From Wikipedia:** "+b.join(" "))}
+  if(!parts.length&&tx&&tx.wikipedia_summary){const t=tx.wikipedia_summary.replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();const b=bestSentences(t,q,2);if(b.length)parts.push("**From iNaturalist:** "+b.join(" "))}
+  if(!parts.length)parts.push("Wikipedia and iNaturalist don't say much about that for this species.");
+  const ln=[];if(w)ln.push(`[Wikipedia: ${w.t}](${w.u})`);ln.push(`[iNaturalist page](https://www.inaturalist.org/taxa/${Number(id)})`);
+  if(tx&&tx.observations_count)ln.push(`${tx.observations_count.toLocaleString()} observations worldwide`);
+  parts.push(ln.join(" · "));return parts.join("\n\n")};
+
+/* ---------- trail walks: real steps from the motion sensor */
+let ped={on:false,lp:9.8,g:9.8,armed:true,last:0,times:[],pend:0,walking:false};
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const F=window.__FJ;const W=F&&F.WALK;if(!W)return;
+  if(!W.ped){W.ped=true;try{F.renderHunt()}catch(err){}}
+  const m=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z);ped.lp=ped.lp*.75+m*.25;ped.g=ped.g*.985+m*.015;const d=ped.lp-ped.g,now=e.timeStamp||performance.now();
+  if(ped.armed&&d>1.1&&now-ped.last>280){ped.armed=false;ped.last=now;ped.times.push(now);ped.times=ped.times.filter(t=>now-t<3000);
+    if(ped.walking)F.step(1);else{ped.pend++;if(ped.times.length>=4){ped.walking=true;F.step(ped.pend);ped.pend=0}}}
+  else if(d<.3)ped.armed=true;
+  if(now-ped.last>2000){ped.walking=false;ped.pend=0}}
+function startMotion(){if(ped.on)return;const go=()=>{if(ped.on)return;ped.on=true;window.addEventListener("devicemotion",onMotion)};
+  if(!window.DeviceMotionEvent)return;go();try{if(typeof DeviceMotionEvent.requestPermission==="function")DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
+document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest("#wGo"))startMotion()},true);
+
+/* ---------- which habitat you're walking in, from the same OpenStreetMap tiles the Field Map uses */
+const OFM="https://tiles.openfreemap.org/planet";let TPL=null;const TCACHE=new Map();
+const HABN={wood:["oak","Oak woodland"],scrub:["scrub","Sage scrub and chaparral"],grass:["meadow","Grassland"],farm:["meadow","Fields"],sand:["meadow","Sandy wash"],rock:["scrub","Rock outcrop"],
+  wet:["creek","Wetland"],water:["pond","Open water"],park:["yard","Park and lawns"],campus:["yard","Campus grounds"],urban:["yard","Streets and lots"],res:["yard","Neighborhood"]};
+const PRI={water:12,wet:11,wood:10,scrub:9,rock:8,sand:7,grass:6,farm:5,park:4,campus:3,urban:2,res:1};
+function classOf(layer,p){const c=p.class,s=p.subclass;if(layer==="water")return "water";
+  if(layer==="landcover"){if(c==="wood")return "wood";if(c==="wetland")return "wet";if(c==="sand")return "sand";if(c==="rock")return "rock";if(c==="farmland")return "farm";
+    if(c==="grass")return ["scrub","heath","shrubbery"].includes(s)?"scrub":["grassland","meadow","fell","tundra"].includes(s)?"grass":"park";return null}
+  if(layer==="landuse"){if(["residential","neighbourhood","suburb"].includes(c))return "res";if(["commercial","retail","industrial","railway","garages","military","dam"].includes(c))return "urban";
+    if(["school","university","college","hospital","kindergarten","religious"].includes(c))return "campus";if(["pitch","playground","stadium","cemetery","grass","track"].includes(c))return "park";return null}
+  return null}
+/* minimal Mapbox Vector Tile reader (protobuf) */
+function pbf(buf){let p=0;const b=buf;const varint=()=>{let r=0,s=0,x;do{x=b[p++];r+=(x&127)*2**s;s+=7}while(x&128);return r};
+  const skip=t=>{if(t===0)varint();else if(t===1)p+=8;else if(t===2){const l=varint();p+=l}else if(t===5)p+=4};
+  return {get pos(){return p},set pos(v){p=v},varint,skip,len(){return b.length},bytes(){const l=varint();const s=p;p+=l;return [s,p]},
+    str(){const [s,e]=this.bytes();return new TextDecoder().decode(b.subarray(s,e))},
+    f32(){const v=new DataView(b.buffer,b.byteOffset+p,4).getFloat32(0,true);p+=4;return v},f64(){const v=new DataView(b.buffer,b.byteOffset+p,8).getFloat64(0,true);p+=8;return v}}}
+function readTile(u8,want){const P=pbf(u8);const layers={};
+  while(P.pos<P.len()){const k=P.varint(),f=k>>3,t=k&7;if(f===3&&t===2){const [s,e]=P.bytes();const L=readLayer(u8.subarray(s,e));if(want.includes(L.name))layers[L.name]=L}else P.skip(t)}return layers}
+function readLayer(u8){const P=pbf(u8);const L={name:"",keys:[],vals:[],feats:[],ext:4096};
+  while(P.pos<P.len()){const k=P.varint(),f=k>>3,t=k&7;
+    if(f===1)L.name=P.str();else if(f===3)L.keys.push(P.str());else if(f===5)L.ext=P.varint();
+    else if(f===4){const [s,e]=P.bytes();const V=pbf(u8.subarray(s,e));let v=null;while(V.pos<V.len()){const kk=V.varint(),ff=kk>>3,tt=kk&7;if(ff===1)v=V.str();else if(ff===2)v=V.f32();else if(ff===3)v=V.f64();else if(ff===4||ff===5)v=V.varint();else if(ff===6){const z=V.varint();v=(z>>>1)^-(z&1)}else if(ff===7)v=!!V.varint();else V.skip(tt)}L.vals.push(v)}
+    else if(f===2){const [s,e]=P.bytes();L.feats.push([s,e])}else P.skip(t)}
+  L.u8=u8;return L}
+function feat(L,se){const sub=L.u8.subarray(se[0],se[1]);const P=pbf(sub);const F={tags:[],type:0,geom:[]};
+  while(P.pos<P.len()){const k=P.varint(),f=k>>3,t=k&7;if((f===2||f===4)&&t===2){const [s,e]=P.bytes();const Q=pbf(sub.subarray(s,e));const arr=[];while(Q.pos<Q.len())arr.push(Q.varint());if(f===2)F.tags=arr;else F.geom=arr}else if(f===3)F.type=P.varint();else P.skip(t)}
+  const props={};for(let i=0;i<F.tags.length;i+=2)props[L.keys[F.tags[i]]]=L.vals[F.tags[i+1]];
+  const rings=[];let cur=null,x=0,y=0,i=0;const zz=n=>(n>>>1)^-(n&1);
+  while(i<F.geom.length){const c=F.geom[i++],id=c&7,n=c>>3;if(id===1||id===2){for(let j=0;j<n;j++){x+=zz(F.geom[i++]);y+=zz(F.geom[i++]);if(id===1){cur=[];rings.push(cur)}cur.push([x,y])}}else if(id===7&&cur)cur.push(cur[0])}
+  return {props,type:F.type,rings}}
+function inRings(px,py,rings){let c=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi)+xi))c=!c}return c}
+function segD(px,py,r){let m=1e12;for(let i=1;i<r.length;i++){const [ax,ay]=r[i-1],[bx,by]=r[i];const dx=bx-ax,dy=by-ay;const L2=dx*dx+dy*dy||1;let t=((px-ax)*dx+(py-ay)*dy)/L2;t=Math.max(0,Math.min(1,t));const ex=ax+t*dx-px,ey=ay+t*dy-py;const d=ex*ex+ey*ey;if(d<m)m=d}return Math.sqrt(m)}
+async function tileFor(z,x,y){const k=z+"/"+x+"/"+y;if(TCACHE.has(k))return TCACHE.get(k);
+  if(!TPL){try{TPL=localStorage.getItem("fj-ofm-tpl")}catch(e){}if(!TPL){const j=await getJ(OFM);TPL=(j.tiles||[])[0];try{localStorage.setItem("fj-ofm-tpl",TPL)}catch(e){}}}
+  const u=TPL.replace("{z}",z).replace("{x}",x).replace("{y}",y);let r=null;try{r=await caches.match(u)}catch(e){}
+  if(!r){r=await fetch(u);if(!r.ok)throw new Error("tile "+r.status);try{const c=await caches.open("fm-tiles");c.put(u,r.clone())}catch(e){}}
+  const L=readTile(new Uint8Array(await r.arrayBuffer()),["landcover","landuse","water","waterway","park"]);TCACHE.set(k,L);if(TCACHE.size>12)TCACHE.delete(TCACHE.keys().next().value);return L}
+async function habitatAt(la,lo){const z=14,n=2**z;const xf=(lo+180)/360*n,yr=la*Math.PI/180,yf=(1-Math.log(Math.tan(yr)+1/Math.cos(yr))/Math.PI)/2*n;const x=Math.floor(xf),y=Math.floor(yf);
+  const T=await tileFor(z,x,y);let best=null,bp=0;
+  for(const name of ["landcover","landuse","water","park"]){const L=T[name];if(!L)continue;const px=(xf-x)*L.ext,py=(yf-y)*L.ext;
+    for(const se of L.feats){const f=feat(L,se);if(f.type!==3)continue;const cl=name==="park"?"park":classOf(name,f.props);if(!cl||PRI[cl]<=bp)continue;if(inRings(px,py,f.rings)){best=cl;bp=PRI[cl]}}}
+  let creek=false;const W=T.waterway;if(W&&best!=="water"){const mPer=40075016*Math.cos(yr)/n/W.ext;const px=(xf-x)*W.ext,py=(yf-y)*W.ext;for(const se of W.feats){const f=feat(W,se);if(f.type!==2)continue;if(f.rings.some(r=>segD(px,py,r)*mPer<30)){creek=true;break}}}
+  const cl=best||"res";let [bg,lab]=HABN[cl];if(creek&&!["res","urban","campus"].includes(cl)){bg="creek";lab=cl==="wood"?"Creekside woodland":"Creekside"}else if(creek)lab+=" near a channel";
+  return {cl,bg,lab}}
+window.fjHabitatAt=habitatAt;
+let habQ={at:0,ll:null,busy:false};
+window.fjWalkPos=function(c){const F=window.__FJ,W=F&&F.WALK;if(!W||habQ.busy)return;const now=Date.now();
+  if(habQ.ll&&now-habQ.at<20000){const dy=(c[0]-habQ.ll[0])*111000,dx=(c[1]-habQ.ll[1])*92000;if(dx*dx+dy*dy<35*35)return}
+  habQ.busy=true;habQ.at=now;habQ.ll=c;habitatAt(c[0],c[1]).then(h=>{const W2=F.WALK;if(!W2)return;if(W2.hab!==h.bg||W2.habL!==h.lab){W2.hab=h.bg;W2.habL=h.lab;W2.habs=W2.habs||{};W2.habs[h.lab]=(W2.habs[h.lab]||0)+1;try{F.renderHunt()}catch(e){}}}).catch(()=>{}).finally(()=>{habQ.busy=false})};
+
 /* ---------- wiring after the app has built its page ---------- */
-function wire(){const seg=document.querySelector(".brand .seg");if(seg&&!document.getElementById("vMap")){const b=document.createElement("button");b.id="vMap";b.setAttribute("aria-pressed","false");b.textContent="Map";b.onclick=mapScreen;seg.appendChild(b)}
+function wire(){if(!document.getElementById("vMap")){const b=document.createElement("button");b.id="vMap";b.className="mapfab";b.setAttribute("aria-label","Open the Field Map");b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span>';b.onclick=mapScreen;document.body.appendChild(b)}
   backupUI();if(location.hash==="#map")mapScreen();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
