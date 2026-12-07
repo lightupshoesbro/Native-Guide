@@ -635,18 +635,25 @@ function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(f
 function openCam(){let inp=$("#camIn");if(!inp){inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");inp.id="camIn";inp.style.display="none";document.body.appendChild(inp)}
   inp.value="";inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;let P;try{P=await shrink(f)}catch(e){toast("Couldn't read that photo");return}
     const la=S.la,lo=S.lo;camResult(P,la,lo)};inp.click()}
+function ladderHTML(raw,ranked){// Seek-style ladder: how sure the picture is at each rank, summed over every species in the list
+  const lv=[["Group",id=>{const g=GROUPS[sG(id)];return g?g[1]+" "+g[0]:""}],["Order",sOrd],["Family",sFam],["Genus",sGen],["Species",sN]];const top=ranked[0];const rows=[];let deep=-1;
+  lv.forEach(([k,f],i)=>{const want=f(top.id);if(!want)return;let p=0;for(const x of raw)if(f(x.id)===want)p+=x.score;rows.push([k,want,p]);if(p>=.5)deep=rows.length-1});
+  const lab=deep<0?"Not sure yet: try a closer, sharper photo":`Confident down to ${rows[deep][0].toLowerCase()}`;
+  return `<div class="ladder"><div class="lhead">${esc(lab)}</div>${rows.map(([k,v,p],i)=>`<div class="lstep${i<=deep?" ok":""}"><span>${k}</span><b>${esc(v)}</b><em>${Math.round(Math.min(1,p)*100)}%</em></div>`).join("")}</div>`}
 const LADDER=id=>{const g=GROUPS[sG(id)];return [["Group",g?g[1]+" "+g[0]:""],["Order",sOrd(id)],["Family",sFam(id)],["Genus",sGen(id)],["Species",sN(id)]].filter(x=>x[1])};
 async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&la!=null&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph" style="background-image:url('${P.url}')"></div><p class="fine" id="camSt">Identifying…</p><div id="camBody"></div>`;card.classList.remove("hidden");$("#cX").onclick=closeCard;
-  let ranked=null,engine=false;
-  if(typeof window.FM_ID==="function"){try{const cands=Object.keys(SP).map(Number);const r=await window.FM_ID(P.canvas,cands);if(r&&r.length){engine=true;
-      ranked=r.map(x=>{const o=near&&near.by.get(+x.id);return {id:+x.id,s:x.score*(o?(.6+.8*o.p):.7)}}).sort((a,b)=>b.s-a.s).slice(0,12)}}catch(e){}}
+  let ranked=null,engine=false,raw=null,camErr=null;
+  if(window.FM_CAM&&window.FM_CAM.ready){$("#camSt").textContent="Identifying on your phone…";try{const r=await window.FM_ID(P.canvas);if(r&&r.length){engine=true;raw=r.filter(x=>SP[x.id]);
+      // weigh the picture by what is likely at this spot (and season), the way Seek leans on location
+      ranked=raw.slice(0,80).map(x=>{const o=near&&near.by.get(+x.id);return {id:+x.id,s:x.score*(o?(.55+.9*o.p):.6),v:x.score}});const z=ranked.reduce((a,b)=>a+b.s,0)||1;ranked.forEach(x=>x.s/=z);ranked.sort((a,b)=>b.s-a.s);ranked=ranked.slice(0,12)}}catch(e){camErr=e}}
   if(!ranked)ranked=near?near.res.slice(0,60).map(r=>({id:r.id,s:r.p})):[];
-  $("#camSt").textContent=engine?"Best matches, weighed by what's likely right here:":near?"No camera model yet, so these are the map's best guesses for this spot. Tap a group, then what you see:":"Search for what you found:";
+  $("#camSt").textContent=engine?"":camErr?"The camera model couldn't run on this phone, so here are the map's best guesses:":near?"Camera ID isn't set up yet, so these are the map's best guesses for this spot. Tap a group, then what you see:":"Search for what you found:";
+  if(!engine&&window.FM_CAM&&!window.FM_CAM.ready){const sb=document.createElement("div");sb.className="camsetup";sb.innerHTML=`<b>Turn on camera ID</b><p class="fine">One-time download of about 300 MB (use Wi-Fi). Your phone then learns all your species and identifies photos offline, like Seek.</p><button class="btn" id="camGo">Set up now</button><div class="camprog hidden" id="camPr"><div></div></div><p class="fine" id="camPt"></p>`;$("#camSt").after(sb);
+    $("#camGo").onclick=async()=>{$("#camGo").disabled=true;$("#camPr").classList.remove("hidden");try{await window.FM_CAM.setup((l,f)=>{$("#camPt").textContent=l+" · "+Math.round(f*100)+"%";$("#camPr").firstChild.style.width=Math.round(f*100)+"%"});toast("Camera ID is ready");camResult(P,la,lo)}catch(e){$("#camPt").textContent="Setup stopped: "+(e&&e.message||"error")+". Try again on Wi-Fi.";$("#camGo").disabled=false}}}
   let grp=null;const body=$("#camBody");
   const draw=()=>{const groups={};for(const r of ranked){const g=sG(r.id);groups[g]=(groups[g]||0)+1}
-    const top=engine&&ranked[0]?ranked[0]:null;
-    body.innerHTML=(top?`<div class="ladder">${LADDER(top.id).map(([k,v],i)=>`<div class="lstep"><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div>`:"")+
+    body.innerHTML=(engine?ladderHTML(raw,ranked):"")+
       (!engine&&ranked.length?`<div class="ftabs wrap">${Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`<button class="ft${grp===g?" on":""}" data-g="${g}">${(GROUPS[g]||GROUPS.oth)[1]} ${esc((GROUPS[g]||GROUPS.oth)[0])} (${n})</button>`).join("")}</div>`:"")+
       `<div class="trkin" style="margin:6px 0"><input id="camQ" type="search" placeholder="Or search your species list" autocomplete="off"></div><div class="lgres" id="camRes"></div>`;
     body.querySelectorAll(".ft[data-g]").forEach(b=>b.onclick=()=>{grp=grp===b.dataset.g?null:b.dataset.g;draw()});
