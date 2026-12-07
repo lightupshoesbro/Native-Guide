@@ -20,7 +20,7 @@ const HULL=F.hull;const inRegion=(la,lo)=>{let c=false;for(let i=0,j=HULL.length
 const HB=HULL.reduce((b,p)=>[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])],[90,180,-90,-180]);
 /* ---------- species ---------- */
 const SP=F.sp;// id -> [name, sci, kind, group, family, cat, thumb, flags, tip, hosts, label]
-const sN=id=>SP[id]?SP[id][0]:"",sS=id=>SP[id]?SP[id][1]:"",sK=id=>SP[id]?SP[id][2]:"a",sG=id=>SP[id]?SP[id][3]:"oth";
+const sN=id=>SP[id]?(SP[id][0]||SP[id][1]):"",sS=id=>SP[id]?SP[id][1]:"",sK=id=>SP[id]?SP[id][2]:"a",sG=id=>SP[id]?SP[id][3]:"oth";
 const isIntro=id=>SP[id]&&(SP[id][7]&1);
 const GROUPS={lep:["Butterflies and moths","🦋"],col:["Beetles","🪲"],hym:["Bees, wasps and ants","🐝"],dip:["Flies","🪰"],hem:["True bugs","🐞"],odo:["Dragonflies","🪷"],ort:["Grasshoppers and mantids","🦗"],spi:["Spiders","🕷️"],crawl:["Isopods, centipedes and kin","🐛"],mol:["Snails, slugs and worms","🐌"],oth:["Other bugs","🐜"],plant:["Plants","🌿"],fungus:["Mushrooms and fungi","🍄"],lichen:["Lichens","🪨"]};
 const gEm=id=>(GROUPS[sG(id)]||GROUPS.oth)[1];
@@ -38,46 +38,58 @@ function obsNear(la,lo,r){const out=[];const di=Math.ceil(r/(GLA*MLAT))+1,dj=Mat
 const ymTxt=ym=>ym?MON[(ym%100)-1]+" "+(2000+Math.floor(ym/100)):"";
 /* ---------- state ---------- */
 const S={la:null,lo:null,acc:null,spd:0,demo:false,mode:LS.get("fm_mode","auto"),drive:false,pitch:LS.get("fm_pitch",true),
-  f:Object.assign({col:{blue:1,green:1,grey:1},kind:{a:1,p:1,f:1},grp:{},rad:400,native:false,plants:true},LS.get("fm_f",{})),
+  f:Object.assign({col:{blue:1,green:1,grey:1,red:1},kind:{a:1,p:1,f:1},grp:{},rad:400,native:false,plants:true},LS.get("fm_f",{})),
   wx:null,live:[],near:[],nearAt:null,liveAt:0,nearT:0,wxT:0,offline:false,lastCalc:null,bub:[],plants:[]};
 const LOG=LS.get("fm_log",[]);const saveF=()=>LS.set("fm_f",S.f);
 const CACHE=LS.get("fm_cache",{});const saveCache=()=>LS.set("fm_cache",CACHE);
 /* ---------- map ---------- */
-const HAB={wood:["Oak, walnut and riparian woodland","#6f9a5a"],scrub:["Sage scrub and chaparral","#a7b277"],grass:["Open grassland and meadow","#dccf8f"],park:["Parks, lawns and gardens","#bfd795"],wet:["Wetland and marsh","#82b8a3"],water:["Open water","#8dc5dd"],sand:["Sandy wash and bare ground","#e8d8ab"],rock:["Rock outcrop","#c9c2b4"],farm:["Fields and farmland","#e3d797"],campus:["Campus and school grounds","#ece2cc"],res:["Yards and neighborhoods","#f1eadf"],urban:["Shops, lots and industry","#e3ddd6"]};
+const ECO=window.FMECO;const HAB={};for(const [k,v] of Object.entries(ECO.HABS))HAB[k]=[v[0],v[1]];HAB.wood=["Woodland","#6f9a5a"];HAB.scrub=["Scrub","#a7b277"];HAB.grass=["Grassland","#dccf8f"];
 const OFM="https://tiles.openfreemap.org/planet";
 function style(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(sub?[["in",["get","subclass"],["literal",sub]]]:[]);
   const SCRUB=["scrub","heath","shrubbery"],GRASS=["grassland","meadow","fell","tundra"];
   return {version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}}},
+  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
   layers:[{id:"bg",type:"background",paint:{"background-color":"#efe8da"}},
    {id:"lu-res",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["residential","neighbourhood","suburb"]]],paint:{"fill-color":HAB.res[1]}},
    {id:"lu-urban",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["commercial","retail","industrial","railway","garages","military","dam"]]],paint:{"fill-color":HAB.urban[1]}},
    {id:"lu-campus",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["school","university","college","hospital","kindergarten","religious"]]],paint:{"fill-color":HAB.campus[1]}},
    {id:"lu-park",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["pitch","playground","stadium","cemetery","grass","track"]]],paint:{"fill-color":HAB.park[1]}},
    {id:"lc-farm",type:"fill",source:"ofm","source-layer":"landcover",filter:lc("farmland"),paint:{"fill-color":HAB.farm[1]}},
-   {id:"lc-park",type:"fill",source:"ofm","source-layer":"landcover",filter:["all",["==",["get","class"],"grass"],["!",["in",["get","subclass"],["literal",SCRUB.concat(GRASS)]]]],paint:{"fill-color":HAB.park[1]}},
+   {id:"lu-cem",type:"fill",source:"ofm","source-layer":"landuse",filter:["==",["get","class"],"cemetery"],paint:{"fill-color":HAB.cemetery[1]}},
+   {id:"lc-park",type:"fill",source:"ofm","source-layer":"landcover",filter:["all",["==",["get","class"],"grass"],["!",["in",["get","subclass"],["literal",SCRUB.concat(GRASS,["garden","golf_course","allotments","plant_nursery"])]]]],paint:{"fill-color":HAB.park[1]}},
+   {id:"lc-garden",type:"fill",source:"ofm","source-layer":"landcover",filter:["in",["get","subclass"],["literal",["garden","allotments"]]],paint:{"fill-color":HAB.garden[1]}},
+   {id:"lc-golf",type:"fill",source:"ofm","source-layer":"landcover",filter:["==",["get","subclass"],"golf_course"],paint:{"fill-color":HAB.golf[1]}},
+   {id:"lc-nursery",type:"fill",source:"ofm","source-layer":"landcover",filter:["==",["get","subclass"],"plant_nursery"],paint:{"fill-color":HAB.nursery[1]}},
    {id:"lc-grass",type:"fill",source:"ofm","source-layer":"landcover",filter:lc("grass",GRASS),paint:{"fill-color":HAB.grass[1]}},
    {id:"lc-sand",type:"fill",source:"ofm","source-layer":"landcover",filter:lc("sand"),paint:{"fill-color":HAB.sand[1]}},
    {id:"lc-rock",type:"fill",source:"ofm","source-layer":"landcover",filter:lc("rock"),paint:{"fill-color":HAB.rock[1]}},
    {id:"lc-scrub",type:"fill",source:"ofm","source-layer":"landcover",filter:lc("grass",SCRUB),paint:{"fill-color":HAB.scrub[1]}},
    {id:"lc-wet",type:"fill",source:"ofm","source-layer":"landcover",filter:lc("wetland"),paint:{"fill-color":HAB.wet[1]}},
    {id:"lc-wood",type:"fill",source:"ofm","source-layer":"landcover",filter:lc("wood"),paint:{"fill-color":HAB.wood[1]}},
+   {id:"refined",type:"fill",source:"refined",paint:{"fill-color":["match",["get","k"],"css",HAB.css[1],"chap",HAB.chap[1],"oak",HAB.oak[1],"rip",HAB.rip[1],"grassN",HAB.grassN[1],"grassA",HAB.grassA[1],HAB.res[1]],"fill-opacity":["case",["==",["get","inf"],1],.55,.92]}},
    {id:"lc-wood-tex",type:"line",source:"ofm","source-layer":"landcover",filter:lc("wood"),paint:{"line-color":"#5b8648","line-width":1.2,"line-opacity":.7}},
    {id:"ripar",type:"line",source:"ofm","source-layer":"waterway",filter:["in",["get","class"],["literal",["river","stream","canal"]]],layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#7fbf98","line-opacity":.35,"line-width":["interpolate",["linear"],["zoom"],12,6,16,34,18,90],"line-blur":["interpolate",["linear"],["zoom"],12,3,16,14]}},
+   {id:"channel",type:"line",source:"ofm","source-layer":"waterway",filter:["in",["get","class"],["literal",["drain","ditch"]]],layout:{"line-cap":"butt"},paint:{"line-color":"#b9c1c7","line-width":["interpolate",["linear"],["zoom"],12,2,16,10,18,24]}},
    {id:"water",type:"fill",source:"ofm","source-layer":"water",paint:{"fill-color":HAB.water[1],"fill-outline-color":"#6aa8c4"}},
    {id:"waterway",type:"line",source:"ofm","source-layer":"waterway",filter:["!=",["get","intermittent"],1],layout:{"line-cap":"round"},paint:{"line-color":"#69aac8","line-width":["match",["get","class"],"river",3,"canal",2.2,"stream",1.6,1]}},
    {id:"waterway-int",type:"line",source:"ofm","source-layer":"waterway",filter:["==",["get","intermittent"],1],paint:{"line-color":"#69aac8","line-width":1.4,"line-dasharray":[2,2]}},
+   {id:"burn-fill",type:"fill",source:"burns",paint:{"fill-color":["step",["get","age"],"#6e3420",30,"#a8572e",84,"#c08a5a",240,"#c9a57e"],"fill-opacity":["step",["get","age"],.34,30,.22,84,.12,240,.04]}},
+   {id:"burn-line",type:"line",source:"burns",paint:{"line-color":["step",["get","age"],"#7a2e12",84,"#a0623a",240,"#b89a7a"],"line-width":1.4,"line-dasharray":[1.5,1.5],"line-opacity":["step",["get","age"],.9,240,.35]}},
+   {id:"inv-fill",type:"fill",source:"inv",paint:{"fill-color":"#d9480f","fill-opacity":.2}},
+   {id:"inv-line",type:"line",source:"inv",paint:{"line-color":"#c92a2a","line-width":2,"line-dasharray":[2,1.4]}},
    {id:"reserve",type:"line",source:"ofm","source-layer":"park",paint:{"line-color":"#3f7a3a","line-width":1.6,"line-dasharray":[3,2],"line-opacity":.7}},
    {id:"paths",type:"line",source:"ofm","source-layer":"transportation",filter:["in",["get","class"],["literal",["path","track"]]],paint:{"line-color":"#9c7a52","line-width":1.4,"line-dasharray":[2,1.5]}},
    {id:"roads-case",type:"line",source:"ofm","source-layer":"transportation",filter:["in",["get","class"],["literal",["motorway","trunk","primary","secondary","tertiary","minor","service"]]],layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#cdbfa8","line-width":["interpolate",["linear"],["zoom"],12,["match",["get","class"],["motorway","trunk","primary"],3,1],17,["match",["get","class"],["motorway","trunk"],22,["primary","secondary"],16,"tertiary",13,"minor",10,6]]}},
    {id:"roads",type:"line",source:"ofm","source-layer":"transportation",filter:["in",["get","class"],["literal",["motorway","trunk","primary","secondary","tertiary","minor","service"]]],layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":["match",["get","class"],["motorway","trunk"],"#f6d89a","#fffdf7"],"line-width":["interpolate",["linear"],["zoom"],12,["match",["get","class"],["motorway","trunk","primary"],2,.5],17,["match",["get","class"],["motorway","trunk"],18,["primary","secondary"],13,"tertiary",10,"minor",8,4]]}},
    {id:"bld",type:"fill-extrusion",source:"ofm","source-layer":"building",minzoom:14.5,paint:{"fill-extrusion-color":"#ddd5c8","fill-extrusion-height":["coalesce",["get","render_height"],5],"fill-extrusion-opacity":.75}},
+   {id:"night",type:"fill",source:"nightsrc",paint:{"fill-color":"#0d1a3a","fill-opacity":0}},
    {id:"outside",type:"fill",source:"region",filter:["==",["get","k"],"mask"],paint:{"fill-color":"#3b3b33","fill-opacity":.28}},
    {id:"region-line",type:"line",source:"region",filter:["==",["get","k"],"edge"],paint:{"line-color":"#1f3a2b","line-width":2,"line-dasharray":[4,3],"line-opacity":.6}},
    {id:"rad-fill",type:"fill",source:"rad",paint:{"fill-color":"#2f9e44","fill-opacity":.06}},
    {id:"rad-line",type:"line",source:"rad",paint:{"line-color":"#2f9e44","line-width":1.6,"line-dasharray":[2,2],"line-opacity":.8}},
    {id:"road-names",type:"symbol",source:"ofm","source-layer":"transportation_name",minzoom:14,layout:{"symbol-placement":"line","text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":11},paint:{"text-color":"#6a5a48","text-halo-color":"#fffdf7","text-halo-width":1.4}},
    {id:"water-names",type:"symbol",source:"ofm","source-layer":"water_name",layout:{"text-field":["get","name"],"text-font":["Noto Sans Italic"],"text-size":11},paint:{"text-color":"#3a7a9a","text-halo-color":"#fff","text-halo-width":1}},
+   {id:"burn-names",type:"symbol",source:"burnpts",minzoom:12,layout:{"text-field":["get","n"],"text-font":["Noto Sans Italic"],"text-size":11,"text-optional":true},paint:{"text-color":"#7a2e12","text-halo-color":"#fff8f0","text-halo-width":1.4}},
    {id:"spot-names",type:"symbol",source:"spots",layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":12,"text-offset":[0,1.2],"text-anchor":"top","text-optional":true},paint:{"text-color":"#1f3a2b","text-halo-color":"#fffdf7","text-halo-width":1.6}}]}}
 let map=null,mapReady=false;
 function initMap(la,lo){
@@ -87,36 +99,55 @@ function initMap(la,lo){
   map.on("load",()=>{const at=document.querySelector(".maplibregl-ctrl-attrib");if(at)at.classList.remove("maplibregl-compact-show");const ring=HULL.map(p=>[p[1],p[0]]);ring.push(ring[0]);
     map.getSource("region").setData({type:"FeatureCollection",features:[{type:"Feature",properties:{k:"mask"},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]],ring.slice().reverse()]}},{type:"Feature",properties:{k:"edge"},geometry:{type:"LineString",coordinates:ring}}]});
     map.getSource("spots").setData({type:"FeatureCollection",features:F.areas.flatMap(a=>a.spots.map(s=>({type:"Feature",properties:{n:s[1]},geometry:{type:"Point",coordinates:[s[3],s[2]]}})))});
-    mapReady=true;habDirty=true;recalc(true)});
+    loadEcoLayers();mapReady=true;habDirty=true;recalc(true)});
   map.on("sourcedata",e=>{if(e.sourceId==="ofm"&&e.isSourceLoaded){habDirty=true;clearTimeout(habT);habT=setTimeout(()=>{if(S.la!=null)recalc()},700)}});
   map.on("click",e=>{if(S.demo&&!e.originalEvent.__fm){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}});
   map.on("zoomend",()=>{if(S.bub.length)drawMarkers()});map.on("pitchend",()=>{if(S.bub.length)drawMarkers()});
   map.on("dragstart",()=>{S.follow=false;$("#btnMe").classList.remove("on")});
 }
+const invKey=p=>p.c[0].toFixed(4)+","+p.c[1].toFixed(4);
+function setInvData(){const src=map.getSource("inv");if(src)src.setData({type:"FeatureCollection",features:ECO.INV.map((p,i)=>p.off?null:{type:"Feature",properties:{i,mine:p.mine?1:0},geometry:{type:"Polygon",coordinates:[p.poly]}}).filter(Boolean)})}
+const INVPICK=[1555489,53097,55411,56739,58334,53052,54605,52990,52586,57922,430581,64017,524183,78955,47687,52998,53326,53169];
+function markInv(tx){const la=S.la,lo=S.lo;if(la==null)return;const r=55,poly=[];for(let a=0;a<=24;a++){const t=a/24*2*Math.PI;poly.push([+(lo+Math.cos(t)*r/(111320*Math.cos(la*Math.PI/180))).toFixed(6),+(la+Math.sin(t)*r/110574).toFixed(6)])}
+  const p={c:[la,lo],r,poly,n:1,nat:0,top:[[tx,1]],mine:1,t:tnow()};const L=LS.get("fm_invmine",[]);L.push({c:p.c,r,poly,n:1,nat:0,top:p.top,t:p.t});LS.set("fm_invmine",L);ECO.addInv(p);setInvData();toast("Marked: "+ECO.invName(tx)+" patch");closeCard();habDirty=true;recalc(true)}
+function fixInv(p,ok){const IFX=LS.get("fm_invfix",{});const k=invKey(p);if(p.mine&&!ok){const L=LS.get("fm_invmine",[]).filter(q=>invKey(q)!==k);LS.set("fm_invmine",L)}IFX[k]=ok?1:0;LS.set("fm_invfix",IFX);if(!ok)p.off=1;setInvData();toast(ok?"Thanks, patch confirmed":"Patch removed");closeCard();habDirty=true;recalc(true);renderAcc()}
+function loadEcoLayers(){const now=tnow();const ymdMs=d=>Date.UTC(Math.floor(d/10000),Math.floor(d/100)%100-1,d%100);
+  const feats=ECO.FIRES.slice().reverse().map(f=>({type:"Feature",properties:{n:f.n,y:f.y,age:Math.max(0,(now-ymdMs(f.d))/(30.44*864e5))},geometry:{type:"Polygon",coordinates:f.rings}}));
+  map.getSource("burns").setData({type:"FeatureCollection",features:feats});
+  map.getSource("burnpts").setData({type:"FeatureCollection",features:ECO.FIRES.filter(f=>f.ac>=20).map(f=>{const r=f.rings[0];let x=0,y=0;for(const p of r){x+=p[0];y+=p[1]}return {type:"Feature",properties:{n:f.n+" Fire "+f.y},geometry:{type:"Point",coordinates:[x/r.length,y/r.length]}}})});
+  for(const p of LS.get("fm_invmine",[]))ECO.addInv(Object.assign(p,{mine:1}));const IFX=LS.get("fm_invfix",{});ECO.INV.forEach(p=>{const k=invKey(p);if(IFX[k]===0)p.off=1});setInvData();
+  map.on("click","inv-fill",e=>{const f=e.features&&e.features[0];if(!f)return;e.originalEvent.__fm=1;openInv(ECO.INV[f.properties.i])});
+  map.on("click","burn-fill",e=>{if(e.originalEvent.__fm)return;const b=ECO.burnAt(e.lngLat.lat,e.lngLat.lng,tnow());if(b&&!S.demo){e.originalEvent.__fm=1;openBurn(b,e.lngLat.lat,e.lngLat.lng)}})}
 /* ---------- habitat index from loaded vector tiles ---------- */
 let HABX=[],WATERL=[],habDirty=true,habT=0;
-function classOf(layer,p){const c=p.class,s=p.subclass;
-  if(layer==="water")return "water";
-  if(layer==="landcover"){if(c==="wood")return "wood";if(c==="wetland")return "wet";if(c==="sand")return "sand";if(c==="rock")return "rock";if(c==="farmland")return "farm";
-    if(c==="grass")return ["scrub","heath","shrubbery"].includes(s)?"scrub":["grassland","meadow","fell","tundra"].includes(s)?"grass":"park";return null}
-  if(layer==="landuse"){if(["residential","neighbourhood","suburb"].includes(c))return "res";if(["commercial","retail","industrial","railway","garages","military","dam"].includes(c))return "urban";
-    if(["school","university","college","hospital","kindergarten","religious"].includes(c))return "campus";if(["pitch","playground","stadium","cemetery","grass","track"].includes(c))return "park";return null}
-  return null}
-const PRI={water:12,wet:11,wood:10,scrub:9,rock:8,sand:7,grass:6,farm:5,park:4,campus:3,urban:2,res:1};
-function buildHab(){HABX=[];WATERL=[];if(!map||!map.getSource("ofm"))return;
+const classOf=ECO.classOf,PRI=ECO.PRI;let DRAINL=[];
+function buildHab(){HABX=[];WATERL=[];DRAINL=[];if(!map||!map.getSource("ofm"))return;
   for(const L of ["landcover","landuse","water"]){let fs=[];try{fs=map.querySourceFeatures("ofm",{sourceLayer:L})}catch(e){}
     for(const f of fs){const cl=classOf(L,f.properties||{});if(!cl)continue;const g=f.geometry;const polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];
       for(const P of polys){const o=P[0];if(!o||o.length<4)continue;let b=[180,90,-180,-90];for(const q of o){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1]}
         HABX.push({cl,b,o,h:P.slice(1)})}}}
   let ws=[];try{ws=map.querySourceFeatures("ofm",{sourceLayer:"waterway"})}catch(e){}
-  for(const f of ws){const g=f.geometry;const ls=g.type==="LineString"?[g.coordinates]:g.type==="MultiLineString"?g.coordinates:[];for(const l of ls)for(const q of l)WATERL.push(q)}
+  for(const f of ws){const g=f.geometry;const ls=g.type==="LineString"?[g.coordinates]:g.type==="MultiLineString"?g.coordinates:[];const cl=(f.properties||{}).class;const L=cl==="drain"||cl==="ditch"?DRAINL:WATERL;if((f.properties||{}).brunnel==="tunnel")continue;for(const l of ls)for(let i=0;i<l.length;i++){L.push(l[i]);if(i){const a=l[i-1],b=l[i];const n=Math.floor(Math.hypot((b[0]-a[0])*92000,(b[1]-a[1])*111000)/15);for(let t=1;t<n;t++)L.push([a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n])}}}
   for(const h of HABX)if(h.cl==="water"||h.cl==="wet")for(let i=0;i<h.o.length;i+=2)WATERL.push(h.o[i]);
   habDirty=false}
-function habAt(la,lo){let best=null,bp=-1;for(const h of HABX){if(lo<h.b[0]||lo>h.b[2]||la<h.b[1]||la>h.b[3])continue;if(PRI[h.cl]<=bp)continue;if(pip(la,lo,h.o)&&!h.h.some(r=>pip(la,lo,r))){best=h.cl;bp=PRI[h.cl]}}return best}
+function baseAt(la,lo){let best=null,bp=-1;for(const h of HABX){if(lo<h.b[0]||lo>h.b[2]||la<h.b[1]||la>h.b[3])continue;if(PRI[h.cl]<=bp)continue;if(pip(la,lo,h.o)&&!h.h.some(r=>pip(la,lo,r))){best=h.cl;bp=PRI[h.cl]}}return best}
+const HFIX=LS.get("fm_habfix",[]);
+function fixAt(la,lo){let best=null,bd=40;for(const f of HFIX){const d=dist(la,lo,f.la,f.lo);if(d<bd){bd=d;best=f}}return best}
+function habAt(la,lo){const fx=fixAt(la,lo);if(fx)return fx.k;const b=baseAt(la,lo);return ECO.refine(b,la,lo,waterDist(la,lo),drainDist(la,lo)).k}
+function habAtX(la,lo){const b=baseAt(la,lo);const wd=waterDist(la,lo);const fx=fixAt(la,lo);if(fx)return {k:fx.k,inferred:false,fixed:true,s:ECO.ind(la,lo,90),base:b,wd};return Object.assign(ECO.refine(b,la,lo,wd,drainDist(la,lo)),{base:b,wd})}
+/* your own finds: map Found it taps plus species-list check-offs that saved a GPS fix (Field Journal web edition) */
+function myFinds(){const out=[];for(const e of LOG)if(!e.miss)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"map"});
+  try{const g=JSON.parse(localStorage.getItem("fj-geo-finds")||"[]");for(const e of g)if(SP[e.id]&&e.la)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"list"})}catch(e){}return out}
+function learnMine(){const done=HL.mine||(HL.mine={});let n=0;for(const e of myFinds()){const k=e.id+"@"+e.la.toFixed(4)+","+e.lo.toFixed(4);if(done[k])continue;if(!HABX.length)break;done[k]=1;hlAdd(e.id,habAt(e.la,e.lo),3);n++}if(n)LS.set("fm_hl",HL)}
+function drainDist(la,lo){let m=1e9;const k=mlng(la);for(const q of DRAINL){const x=(q[0]-lo)*k,y=(q[1]-la)*MLAT;const d=x*x+y*y;if(d<m)m=d}return Math.sqrt(m)}
 function waterDist(la,lo){let m=1e9;const k=mlng(la);for(const q of WATERL){const x=(q[0]-lo)*k,y=(q[1]-la)*MLAT;const d=x*x+y*y;if(d<m)m=d}return Math.sqrt(m)}
 function habMix(la,lo,R){const mix={};let tw=0;const samp=[];const add=(a,b,w)=>{const c=habAt(a,b)||"res";mix[c]=(mix[c]||0)+w;tw+=w;samp.push([a,b,c])};
   add(la,lo,3);for(const [fr,n] of [[.2,6],[.45,10],[.7,14],[1,18]])for(let i=0;i<n;i++){const p=offset(la,lo,R*fr,i/n*2*Math.PI+fr);add(p[0],p[1],1/(1+fr*2))}
-  for(const k in mix)mix[k]/=tw;return {mix,here:habAt(la,lo),samp,wd:waterDist(la,lo)}}
+  for(const k in mix)mix[k]/=tw;const X=habAtX(la,lo);
+  // edge (ecotone): two habitats each covering 30%+ within about 60 m
+  const em={};let et=0;for(let i=0;i<16;i++){const r=i<8?30:60;const p=offset(la,lo,r,i/8*Math.PI+(i<8?0:.4));const c=habAt(p[0],p[1]);em[c]=(em[c]||0)+1;et++}em[X.k]=(em[X.k]||0)+4;et+=4;
+  const top=Object.entries(em).sort((a,b)=>b[1]-a[1]);const edge=top.length>1&&top[1][1]/et>=.3?[top[0][0],top[1][0]]:null;
+  return {mix,here:X.k,X,samp,wd:X.wd,edge,nc:ECO.nc(la,lo),burn:ECO.burnAt(la,lo,tnow()),inv:ECO.invAt(la,lo)}}
 /* fit of a species' Field Journal category to a habitat class */
 const FIT={
  a:{F:{scrub:1.25,grass:1.1,park:1,res:.9,campus:1,wood:.6,wet:.9,urban:.55,sand:.8,farm:.9,rock:.7,water:.4},P:{wood:1.2,scrub:1.15,wet:1.1,park:.9,res:.8,campus:.85,grass:.85,urban:.45,sand:.6,farm:.8,rock:.6,water:.4},
@@ -128,7 +159,23 @@ const FIT={
  f:{G:{park:1.3,res:1.1,campus:1.2,grass:1,wood:.7,scrub:.6,farm:.9,urban:.6,sand:.5,wet:.8,rock:.4,water:.1},M:{wood:1.45,park:1,campus:.9,res:.7,wet:.9,scrub:.6,grass:.4,urban:.4,sand:.2,farm:.3,rock:.3,water:.1},
   W:{wood:1.45,wet:1.1,park:.9,res:.7,campus:.8,scrub:.8,grass:.4,urban:.4,sand:.3,farm:.4,rock:.4,water:.2},L:{wood:1.2,rock:1.3,scrub:1.1,park:1,res:.95,campus:1,urban:.9,grass:.8,sand:.8,farm:.7,wet:.9,water:.2},
   P:{wood:1.1,scrub:1.1,park:1,res:.9,campus:.95,grass:.9,wet:1,urban:.7,sand:.6,farm:.9,rock:.5,water:.2}}};
-function habFit(id,H){const k=sK(id),c=SP[id][5]||"",T=(FIT[k]||{})[c];if(!T)return 0.9;let v=0;for(const [h,w] of Object.entries(H.mix))v+=w*(T[h]!=null?T[h]:(c==="W"||c==="R"?.15:.7));
+const ALIAS={css:"scrub",chap:"scrub",oak:"wood",rip:"wood",grassN:"grass",grassA:"grass",garden:"park",golf:"park",nursery:"farm",cemetery:"park",channel:"urban"};
+const TWEAK={a:{W:{rip:1.35,channel:.9},G:{chap:1.2,css:1.1,rip:1.2},F:{css:1.3,chap:1.05,grassN:1.2,grassA:1,garden:1.2,golf:.6},O:{grassA:1.4,grassN:1.3,golf:.8},H:{garden:1.1,golf:.6,channel:.6},P:{oak:1.25,rip:1.25,garden:1}},
+  p:{S:{css:1.45,chap:1.35,rip:.4,oak:.65},W:{oak:1.5,rip:1.15},R:{rip:1.5,channel:.5},O:{grassA:1.35,grassN:1.2,garden:.9,golf:.6,nursery:.9,channel:.7}},
+  f:{M:{oak:1.55,rip:1.15,chap:1,css:.45,golf:.8},W:{oak:1.45,rip:1.4,chap:.9},G:{golf:1.2,garden:1.2,nursery:1.1},L:{chap:1.15,css:1.05,oak:1.2,rip:1.05}}};
+const INDK={};for(const [k,ids] of Object.entries(window.FE.ind))for(const id of ids)INDK[id]=k==="grass"?"grassN":k;
+function fitVal(id,k,c,T,h){const tw=((TWEAK[k]||{})[c]||{})[h];let v=tw!=null?tw:T[h]!=null?T[h]:T[ALIAS[h]]!=null?T[ALIAS[h]]:(c==="W"||c==="R"?.15:.7);
+  const ik=INDK[id];if(ik){v=ik===h?1.7:(ik==="css"&&h==="chap")||(ik==="chap"&&h==="css")?.85:(ik==="oak"&&h==="rip")||(ik==="rip"&&h==="oak")?.9:v}return v}
+/* learned habitat preference from where each species' records fall (filled as map tiles load) and from your own finds */
+const HL=LS.get("fm_hl",{v:1,sp:{},tot:{}});let HLdone=null;try{const b=localStorage.getItem("fm_hl_done");HLdone=b?Uint8Array.from(atob(b),c=>c.charCodeAt(0)):null}catch(e){}if(!HLdone||HLdone.length!==Math.ceil(ON/8))HLdone=new Uint8Array(Math.ceil(ON/8));
+function hlAdd(id,h,w){const e=HL.sp[id]||(HL.sp[id]={});e[h]=(e[h]||0)+w;HL.tot[h]=(HL.tot[h]||0)+w}
+function learnFromView(){if(!map)return 0;const b=map.getBounds();let n=0;const t0=performance.now();
+  for(let i=0;i<ON;i++){if(HLdone[i>>3]&(1<<(i&7)))continue;const la=OLA[i],lo=OLO[i];if(la<b.getSouth()||la>b.getNorth()||lo<b.getWest()||lo>b.getEast())continue;
+    const h=habAt(la,lo);hlAdd(OID[i],h,1);HLdone[i>>3]|=1<<(i&7);n++;if(performance.now()-t0>60)break}
+  if(n){LS.set("fm_hl",HL);try{let s="";for(let i=0;i<HLdone.length;i+=8192)s+=String.fromCharCode.apply(null,HLdone.subarray(i,i+8192));localStorage.setItem("fm_hl_done",btoa(s))}catch(e){}}return n}
+function learned(id,h){const e=HL.sp[id];if(!e)return null;let N=0;for(const v of Object.values(e))N+=v;if(N<5)return null;let T=0;for(const v of Object.values(HL.tot))T+=v;
+  const avail=(HL.tot[h]||0)/T;if(avail<.002)return null;const pr=((e[h]||0)+.5)/(N+2)/avail;return {f:Math.max(.25,Math.min(2.2,pr)),N}}
+function habFit(id,H){const k=sK(id),c=SP[id][5]||"",T=(FIT[k]||{})[c];if(!T)return 0.9;let v=0;for(const [h,w] of Object.entries(H.mix)){let f=fitVal(id,k,c,T,h);const L=learned(id,h);if(L){const a=Math.min(.7,L.N/30);f=f*(1-a)+L.f*a}v+=w*f}
   if(c==="W"||c==="R"){const wd=H.wd;v=Math.max(v,wd<60?1.4:wd<150?1.1:wd<300?.6:v)}return v}
 /* ---------- areas ---------- */
 function areaW(la,lo){const out=[];for(const a of F.areas){let m=1e9;for(const s of a.spots)m=Math.min(m,dist(la,lo,s[2],s[3]));out.push([a,m])}out.sort((x,y)=>x[1]-y[1]);
@@ -142,16 +189,23 @@ function mshare(id,mon){const h=F.mh[id];if(!h)return 1;const sm=i=>h[(i+12)%12]
 function peakTxt(id){const h=F.mh[id];if(!h)return "";const tot=h.reduce((a,b)=>a+b,0);if(tot<4)return "";const idx=h.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]).sort((a,b)=>a-b);return idx.map(i=>MON[i]).join(", ")}
 /* ---------- behavior and weather ---------- */
 const BUTTER=new Set(["Nymphalidae","Papilionidae","Pieridae","Lycaenidae","Hesperiidae","Riodinidae"]);
-function nightNow(){const w=S.wx;if(w&&w.cur&&w.cur.is_day!=null&&!TEST)return !w.cur.is_day;const d=new Date(tnow());const h=d.getHours()+d.getMinutes()/60;const m=d.getMonth();const rise=[7,6.7,7,6.6,6,5.7,5.9,6.2,6.6,7,6.3,6.8][m],set=[17.2,17.7,19,19.4,19.8,20.1,20.1,19.7,19.1,18.4,17,16.8][m];return h<rise||h>set}
+function sunTimes(){const w=S.wx;if(w&&w.sun&&w.sun.rise&&!TEST){return w.sun}const d=new Date(tnow());const m=d.getMonth();const b=new Date(d);b.setHours(0,0,0,0);const rise=[7,6.7,7,6.6,6,5.7,5.9,6.2,6.6,7,6.3,6.8][m],set=[17.2,17.7,19,19.4,19.8,20.1,20.1,19.7,19.1,18.4,17,16.8][m];return {rise:b.getTime()+rise*36e5,set:b.getTime()+set*36e5}}
+/* light: day, dusk (45 min either side of sunset), dawn, night */
+function lightNow(){const t=tnow(),s=sunTimes();const set=s.set,rise=s.rise;if(Math.abs(t-set)<45*6e4)return "dusk";if(Math.abs(t-rise)<45*6e4)return "dawn";return t>rise&&t<set?"day":"night"}
+function nightNow(){const l=lightNow();return l==="night"}
 function activity(id,why){const k=sK(id),g=sG(id),fl=SP[id][7],fam=SP[id][4];const w=S.wx&&S.wx.cur;const night=nightNow();let f=1;
   if(k==="p")return 1;
   const wet7=S.wx?S.wx.rain7:0;
   if(k==="f"){if(g==="lichen")return 1;if(wet7>=15){f=1.6;why.push(["💧",`${Math.round(wet7)} mm of rain this past week: mushrooms are fruiting`])}else if(wet7>=4){f=1.15;why.push(["💧","A little rain this week helps mushrooms come up"])}else{f=.45;why.push(["☀️","Dry week: fewer mushrooms above ground right now"])}return f}
   const isNight=!!(fl&4),both=!!(fl&8);const fly=["lep","hym","dip","odo"].includes(g);
-  if(night){if(isNight||both){f*=1.3;why.push(["🌙","Night-active, and it's dark now: check lights and use a flashlight"])}else if(g==="spi"||g==="crawl"||g==="mol"){f*=1}else if(g==="lep"&&!BUTTER.has(fam)){f*=1.1}else{f*=.25;why.push(["🌙","Mostly active by day, so it's hiding now"])}}
+  const light=lightNow(),cat=SP[id][5],H=S.lastCalc&&S.lastCalc.C?S.lastCalc.C.H:null;
+  if(light==="dusk"||light==="dawn"){if(g==="lep"&&!BUTTER.has(fam)||isNight||both||g==="odo"||fam==="Culicidae"||fam==="Tipulidae"||fam==="Sphingidae"){f*=1.25;why.push(["🌆",light==="dusk"?"Dusk: moths, mosquitoes and night hunters are coming out":"Dawn: night bugs are still around"])}else if(fly&&!isNight){f*=.7;why.push(["🌆","Low light: most day flyers are settling down"])}}
+  else if(night){if(isNight||both){f*=1.3;why.push(["🌙","Night-active, and it's dark now: check lights and use a flashlight"]);if(cat==="N"&&H&&["res","campus","urban","park"].includes(H.here)){f*=1.2;why.push(["💡","Porch and street lights nearby pull it in"])}}else if(g==="spi"||g==="crawl"||g==="mol"){f*=1}else if(g==="lep"&&!BUTTER.has(fam)){f*=1.1}else{f*=.25;why.push(["🌙","Mostly active by day, so it's hiding now"])}}
   else if(isNight){f*=.4;why.push(["🌙","Mostly comes out at night; by day look under bark and leaves"])}
   if(w){const T=w.temperature_2m;// °F
-    if(g==="mol"||g==="crawl"){if(w.precipitation>0||wet7>=5){f*=1.5;why.push(["💧","Damp ground brings snails, slugs and isopods out"])}else if(T>85){f*=.5;why.push(["🌡️","Hot and dry: they're hiding under logs and mulch"])}}
+    const RH=w.relative_humidity_2m;
+    if(g==="mol"||g==="crawl"){if(w.precipitation>0||wet7>=5){f*=1.5;why.push(["💧","Damp ground brings snails, slugs and isopods out"])}else if(RH>=85){f*=1.25;why.push(["💧",`Humid (${Math.round(RH)}%): good for snails and isopods`])}else if(T>85||RH<25){f*=.5;why.push(["🌡️","Hot and dry: they're hiding under logs and mulch"])}}
+    else if(T>92&&!night&&(g==="spi"||cat==="G")){f*=.7;why.push(["🌡️",`Hot (${Math.round(T)}°F): ground bugs shelter under rocks and bark at midday`])}
     else{if(T<50){f*=.3;why.push(["🌡️",`Cold (${Math.round(T)}°F): most insects are sluggish`])}else if(T<58){f*=.6;why.push(["🌡️",`Cool (${Math.round(T)}°F): fewer insects moving`])}else if(T>98){f*=.7}
       if(fly&&!night){if(w.precipitation>0.2){f*=.3;why.push(["🌧️","Raining: flyers are sheltering"])}else if(w.wind_speed_10m>18){f*=.6;why.push(["💨","Windy: small flyers stay low"])}else if(w.cloud_cover<40&&T>=65){f*=1.15;why.push(["☀️","Warm and sunny: good flying weather"])}}}}
   return f}
@@ -171,8 +225,8 @@ async function fetchNear(){const la=S.la,lo=S.lo;const d1=ymd(tnow()-30*864e5);c
     S.near=all.map(parseObs).filter(Boolean);S.nearAt=[la,lo,rk];S.nearT=tnow();CACHE.near={t:S.nearT,at:S.nearAt,d:S.near};saveCache();setStatus()}
   catch(e){if(CACHE.near){S.near=CACHE.near.d;S.nearAt=CACHE.near.at;S.nearT=CACHE.near.t}setStatus(true)}}
 async function fetchWx(){const la=S.la,lo=S.lo;
-  try{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&current=temperature_2m,precipitation,cloud_cover,wind_speed_10m,is_day,weather_code&daily=precipitation_sum&past_days=7&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles`);
-    const ps=(j.daily&&j.daily.precipitation_sum)||[];S.wx={cur:j.current,rain7:ps.slice(0,7).reduce((a,b)=>a+(b||0),0),t:tnow()};CACHE.wx=S.wx;saveCache()}
+  try{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&current=temperature_2m,precipitation,cloud_cover,wind_speed_10m,is_day,weather_code,relative_humidity_2m&daily=precipitation_sum,sunrise,sunset&past_days=7&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles&timeformat=unixtime`);
+    const ps=(j.daily&&j.daily.precipitation_sum)||[];const sr=(j.daily&&j.daily.sunrise)||[],ss=(j.daily&&j.daily.sunset)||[];const tz=v=>typeof v==="number"?v*1000:v?Date.parse(v):0;S.wx={cur:j.current,rain7:ps.slice(0,7).reduce((a,b)=>a+(b||0),0),t:tnow(),sun:{rise:tz(sr[sr.length-1]),set:tz(ss[ss.length-1])}};CACHE.wx=S.wx;saveCache()}
   catch(e){if(CACHE.wx)S.wx=CACHE.wx}showWx()}
 function wxIcon(c,day){if(c==null)return "·";if(c>=95)return "⛈️";if(c>=61||(c>=51&&c<=57)||c>=80)return "🌧️";if(c===45||c===48)return "🌫️";if(c>=2)return day?"⛅":"☁️";return day?"☀️":"🌙"}
 function showWx(){const w=S.wx&&S.wx.cur;if(!w){$("#wxT").textContent="";return}$("#wxIc").textContent=wxIcon(w.weather_code,w.is_day);$("#wxT").textContent=Math.round(w.temperature_2m)+"°"}
@@ -186,6 +240,8 @@ function score(id,C){const why=[];const s=SP[id];const k=s[2];
   const recs=C.byS.get(id)||[];let ker=0,best=null,nR=0,last=0;
   for(const [i,d] of recs){const m=(OYM[i]%100)-1;const dm=Math.min(Math.abs(m-C.mon),12-Math.abs(m-C.mon));const sw=m<0?.5:dm<=1?1:dm<=2?.55:.25;const yrs=(C.yy-Math.floor(OYM[i]/100));const rw=yrs<=4?1:.7;const sig=k==="p"?60:C.sig;
     const v=Math.exp(-Math.pow(d/sig,2))*sw*rw;ker+=v;if(d<=C.R){nR++;if(OYM[i]>last)last=OYM[i]}if(!best||v>best[1])best=[i,v,d]}
+  const mine=C.mine.get(id)||[];let nMine=0;for(const e of mine){const m=new Date(e.t).getMonth();const dm=Math.min(Math.abs(m-C.mon),12-Math.abs(m-C.mon));const v=2*Math.exp(-Math.pow(e.d/(k==="p"?60:C.sig),2))*(dm<=1?1:dm<=2?.6:.35);ker+=v;if(e.d<=C.R)nMine++}
+  if(nMine)why.push(["⭐",`You found it ${nMine===1?"once":nMine+" times"} within ${C.R>=1000?(C.R/1000).toFixed(1)+" km":C.R+" m"}`]);
   const loc=1-Math.exp(-ker*.9);
   if(nR){why.push(["📍",`Logged ${nR===1?"once":nR+" times"} within ${C.R>=1000?(C.R/1000).toFixed(1)+" km":C.R+" m"} on iNaturalist${last?", most recently "+ymTxt(last):""}`])}
   // 2. area records
@@ -205,36 +261,57 @@ function score(id,C){const why=[];const s=SP[id];const k=s[2];
   const sw=Math.min(1,ms);const pk=peakTxt(id);const ht=F.mh[id]?F.mh[id].reduce((a,b)=>a+b,0):0;
   if(ht>=6&&ms<.35)why.push(["📅",`Off season: ${pk?"most records in "+pk:"rarely seen in "+MON[C.mon]}`]);else if(ht>=6&&ms>=1.2)why.push(["📅",`In season now${pk?" (peaks "+pk+")":""}`]);else if(ht>=6)why.push(["📅",`Some records in ${MON[C.mon]}${pk?"; peaks "+pk:""}`]);
   const act=activity(id,why);
+  // native vs introduced ground, and fire history
+  let natF=1;const N=C.H.nc;if(N&&N.cat!=="unknown"){if(isIntro(id))natF=N.cat==="disturbed"?1.3:N.cat==="cultivated"?1.15:N.cat==="native"?.7:1;else if(k==="p")natF=N.cat==="native"?1.12:N.cat==="disturbed"?.75:N.cat==="cultivated"?.85:1}
+  if(isIntro(id)&&natF>1.1)why.push(["🧭",`Introduced, and the plants logged here are ${ECO.NCL[N.cat]}`]);
+  const [fF,fWhy]=ECO.fireF(id,C.H.burn,C.mon,S.wx?S.wx.rain7:0,k,s[5]);if(fWhy)why.push(["🔥",fWhy]);
   // 6. last 30 days nearby
   const tr=C.trend.get(id)||0;const trF=1+.12*Math.min(4,tr);if(tr)why.push(["📈",`${tr} sighting${tr>1?"s":""} within ${C.trK} km in the last 30 days`]);
   // combine
-  const z=(1.5*loc+1.0*ar*Math.min(1.5,hf)*hostF+.05)*trF;
-  let p=(1-Math.exp(-z))*(ht>=15&&ms<.15?.5:1)*Math.min(1.15,act)*cal(id);
+  const z=(1.5*loc+1.0*ar*Math.min(1.5,hf)*hostF*natF*Math.min(2.5,fF)+.05*Math.min(3,fF))*trF;
+  let p=(1-Math.exp(-z))*(ht>=15&&ms<.15?.5:1)*Math.min(1.25,act)*cal(id)*(fF<1?fF:1);
   if(cal(id)!==1){const n=LOG.filter(e=>e.id===id);why.push(["✅",`Your log: found ${n.filter(e=>!e.miss).length}, missed ${n.filter(e=>e.miss).length}`])}
   p=Math.max(0,Math.min(.97,p));
-  return {id,p,loc,ar,hf,hostF,sw,act,tr,why,best,nR,last}}
+  return {id,p,loc,ar,hf,hostF,sw,act,tr,why,best,nR,last,fF,nMine}}
 /* ---------- recalculation ---------- */
 let lastAt=null,calcT=0;
 function recalc(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S.lo;
   if(!force&&lastAt&&dist(la,lo,lastAt[0],lastAt[1])<25&&tnow()-calcT<45000&&!habDirty)return;
   if(habDirty)buildHab();lastAt=[la,lo];calcT=tnow();
   const R=S.drive?Math.max(S.f.rad,1200):S.f.rad;const d=new Date(tnow());
-  const C={R,mon:d.getMonth(),yy:d.getFullYear()-2000,sig:S.drive?300:Math.max(120,R*.35),W:areaW(la,lo),H:habMix(la,lo,R),byS:new Map(),plantNear:new Map(),hostAt:new Map(),trend:new Map(),trK:S.nearAt?S.nearAt[2]:2};
+  learnMine();if(HABX.length)learnFromView();
+  const C={R,mon:d.getMonth(),yy:d.getFullYear()-2000,sig:S.drive?300:Math.max(120,R*.35),W:areaW(la,lo),H:habMix(la,lo,R),byS:new Map(),plantNear:new Map(),hostAt:new Map(),trend:new Map(),trK:S.nearAt?S.nearAt[2]:2,mine:new Map()};
+  for(const e of myFinds()){const dd=dist(la,lo,e.la,e.lo);if(dd>Math.max(R*1.6,500))continue;let a=C.mine.get(e.id);if(!a)C.mine.set(e.id,a=[]);a.push(Object.assign({d:dd},e))}
   const near=obsNear(la,lo,Math.max(R*1.6,500));for(const [i,dd] of near){const id=OID[i];let a=C.byS.get(id);if(!a)C.byS.set(id,a=[]);a.push([i,dd]);
     if(dd<=R*1.2&&(sK(id)==="p"||sK(id)==="f")){const h=C.plantNear.get(id);if(!h||dd<h.d)C.plantNear.set(id,{d:dd,la:OLA[i],lo:OLO[i]})}}
   for(const o of S.near){if(!o.fid)continue;if(S.nearAt&&dist(o.la,o.lo,S.nearAt[0],S.nearAt[1])>C.trK*1000)continue;C.trend.set(o.fid,(C.trend.get(o.fid)||0)+1);
     if((sK(o.fid)==="p"||sK(o.fid)==="f")){const dd=dist(la,lo,o.la,o.lo);if(dd<=R*1.2){const h=C.plantNear.get(o.fid);if(!h||dd<h.d)C.plantNear.set(o.fid,{d:dd,la:o.la,lo:o.lo})}}}
   // candidates: species with records nearby or in the weighted areas
-  const cand=new Set(C.byS.keys());for(const [a,w] of C.W)if(w>.05)for(const id of Object.keys(F.rec[a.k]))cand.add(+id);
+  const cand=new Set(C.byS.keys());for(const [a,w] of C.W)if(w>.05)for(const id of Object.keys(F.rec[a.k]))cand.add(+id);for(const id of C.mine.keys())cand.add(id);
+  if(C.H.burn&&C.H.burn.ageMo<84)for(const id of Object.keys(ECO.FG))cand.add(+id);
   const res=[];for(const id of cand){if(!SP[id])continue;res.push(score(id,C))}
   res.sort((a,b)=>b.p-a.p);S.lastCalc={C,res,by:new Map(res.map(r=>[r.id,r])),at:[la,lo]};
   $("#whereArea").textContent=inRegion(la,lo)?areaLabel(C.W):"Outside your Field Journal areas";
-  const hh=C.H.here;$("#whereHab").textContent=(hh?HAB[hh][0]:"Streets and buildings")+(C.H.wd<120?" · water "+Math.round(C.H.wd)+" m":"");
+  whereBar(C.H);drawRefined(la,lo,R);
   place(C,res);drawRadius(la,lo,R);renderList();}
+function whereBar(H){const hh=H.here;const X=H.X||{};let t=(HAB[hh]||HAB.res)[0];if(X.inferred)t+=" (from plant records)";if(X.fixed)t+=" (your fix)";
+  const bits=[];if(H.edge)bits.push("Edge: "+H.edge.map(k=>(HAB[k]||[k])[0].replace(/ \(.*\)/,"")).join(" / "));if(H.nc&&H.nc.cat!=="unknown")bits.push(ECO.NCL[H.nc.cat]);if(H.wd<120)bits.push("water "+Math.round(H.wd)+" m");
+  const el=$("#whereHab");el.innerHTML=`<button class="hb" id="habBtn">${esc(t)} ✎</button>${bits.length?" · "+esc(bits.join(" · ")):""}${H.burn?` <button class="burnchip" id="burnBtn">🔥 ${esc(H.burn.name)} ${H.burn.year}</button>`:""}${H.inv?` <button class="invchip" id="invBtn">⚠️ ${esc(ECO.invName(H.inv.top[0][0],H.inv))} patch</button>`:""}`;
+  $("#habBtn").onclick=()=>openHabFix(H);if(H.burn)$("#burnBtn").onclick=()=>openBurn(H.burn,S.la,S.lo);if(H.inv)$("#invBtn").onclick=()=>openInv(H.inv);
+  const lt=lightNow();document.body.dataset.light=lt;const ni=$("#nightTag");if(ni){ni.textContent=lt==="night"?"🌙 Night":lt==="dusk"?"🌆 Sundown":lt==="dawn"?"🌅 Dawn":"";ni.classList.toggle("hidden",lt==="day")}
+  if(map&&map.getLayer("night"))map.setPaintProperty("night","fill-opacity",lt==="night"?.22:lt==="day"?0:.12)}
+/* refined habitat floor: OSM scrub/wood/grass polygons recolored from indicator plants, plus native patches inferred from plant records */
+let refT=0;function drawRefined(la,lo,R){const src=map&&map.getSource("refined");if(!src)return;const feats=[];const seen=new Set();
+  for(const h of HABX){if(!["wood","scrub","grass"].includes(h.cl))continue;const cx=(h.b[0]+h.b[2])/2,cy=(h.b[1]+h.b[3])/2;if(dist(la,lo,cy,cx)>Math.max(2500,R*4))continue;const key=h.b.join(",");if(seen.has(key))continue;seen.add(key);
+    let p=[cx,cy];if(!pip(cy,cx,h.o)){p=h.o[Math.floor(h.o.length/2)]}const k=habAt(p[1],p[0]);if(!["css","chap","oak","rip","grassN","grassA"].includes(k))continue;feats.push({type:"Feature",properties:{k,inf:0},geometry:{type:"Polygon",coordinates:[h.o].concat(h.h)}})}
+  const step=45,n=Math.ceil(Math.max(R*1.6,700)/step);const dla=step/MLAT,dlo=step/mlng(la);const la0=Math.round(la/dla)*dla,lo0=Math.round(lo/dlo)*dlo;
+  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const a=la0+i*dla,b=lo0+j*dlo;const base=baseAt(a,b);if(base&&!["res","park","campus","cemetery","urban"].includes(base))continue;const X=ECO.refine(base,a,b,1e9,1e9);if(!X.inferred)continue;
+    feats.push({type:"Feature",properties:{k:X.k,inf:1},geometry:{type:"Polygon",coordinates:[[[b-dlo/2,a-dla/2],[b+dlo/2,a-dla/2],[b+dlo/2,a+dla/2],[b-dlo/2,a+dla/2],[b-dlo/2,a-dla/2]]]}})}
+  src.setData({type:"FeatureCollection",features:feats})}
 /* ---------- placing bubbles ---------- */
 function freeSpot(taken,la,lo){return [la,lo]}
 /* screen-space declutter: bubbles keep their real anchor but spread on a spiral so none overlap */
-function layout(){if(!map)return;const placed=[];const ord={blue:0,green:1,grey:2};const L=S.bub.slice().sort((a,b)=>(b.live?1:0)-(a.live?1:0)||ord[a.col]-ord[b.col]||(b.r?b.r.p:0)-(a.r?a.r.p:0));
+function layout(){if(!map)return;const placed=[];const ord={blue:0,green:1,grey:2};const L=S.bub.slice().sort((a,b)=>(b.live?1:0)-(a.live?1:0)||(ord[a.col]||1)-(ord[b.col]||1)||(b.r?b.r.p:0)-(a.r?a.r.p:0));
   const W=map.getContainer().clientWidth,Hh=map.getContainer().clientHeight;const sp=S.drive?50:42;
   for(const b of L){const a=map.project([b.lo,b.la]);let p=a;if(a.x>-80&&a.x<W+80&&a.y>-80&&a.y<Hh+80){for(let t=0;t<60;t++){const r=t?sp*.55*Math.sqrt(t):0,ang=t*2.4+(h32(b.key)%7);const q={x:a.x+r*Math.cos(ang),y:a.y+r*Math.sin(ang)};if(!placed.some(o=>(o.x-q.x)**2+(o.y-q.y)**2<sp*sp)){p=q;break}}placed.push(p)}
     const ll=p===a?{lat:b.la,lng:b.lo}:map.unproject([p.x,p.y]);b.dla=ll.lat;b.dlo=ll.lng}
@@ -244,7 +321,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
   // live (last 12 h): blue anywhere in the region
   const cut=tnow()-12*3600e3;const liveIds=new Map();
   for(const o of S.live){if(o.t<cut&&!(o.c>=cut&&ymd(o.t)===ymd(tnow())))continue;const id=o.fid;if(id&&!okF(id))continue;if(!id&&!f.kind[o.ic==="Plantae"?"p":o.ic==="Fungi"?"f":"a"])continue;
-    if(!f.col.blue)continue;const p=freeSpot(taken,o.la,o.lo,o.oid);out.push({key:"L"+o.oid,id,o,la:p[0],lo:p[1],col:"blue",live:1,d:dist(la,lo,o.la,o.lo)});if(id)liveIds.set(id,o)}
+    const red=id&&isIntro(id)&&sK(id)==="a";if(red?!f.col.red:!f.col.blue)continue;const p=freeSpot(taken,o.la,o.lo,o.oid);out.push({key:"L"+o.oid,id,o,la:p[0],lo:p[1],col:red?"red":"blue",live:1,d:dist(la,lo,o.la,o.lo)});if(id)liveIds.set(id,o)}
   const greens=[],greys=[];const nG=drive?10:28,nGrey=drive?0:18;
   for(const r of res){const id=r.id;if(sK(id)==="p")continue;if(!okF(id))continue;if(liveIds.has(id))continue;
     const hb=C.hostAt.get(id);const spec=(SP[id][9]||[]).some(h=>h[1]==="host"||h[1]==="gall");
@@ -258,9 +335,10 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
       else if(hb&&hb.d<=R){pos=offset(hb.la,hb.lo,8+h32(id)%10,h32(id+"a")%628/100)}
       else{const FT=(FIT[sK(id)]||{})[SP[id][5]]||{};const sm=C.H.samp.map(s0=>[s0,FT[s0[2]]||.7]).sort((a,b)=>b[1]-a[1]||((h32(id+""+a[0][0])%7)-(h32(id+""+b[0][0])%7)));const s0=sm[h32(id)%Math.min(4,sm.length)][0];pos=offset(s0[0],s0[1],h32(id+"j")%25,h32(id+"k")%628/100)}
       if(dist(la,lo,pos[0],pos[1])>R)continue;
-      const p=freeSpot(taken,pos[0],pos[1],h32(id));const col=logged?"grey":blue?"blue":"green";
-      if(col==="grey"&&!f.col.grey&&!(blue?f.col.blue:f.col.green))continue;if(col!=="grey"&&!f.col[col])continue;
-      greens.push({key:"S"+id,id,r,la:p[0],lo:p[1],col,ring:logged?(blue?"blue":"green"):null,mine,d:dist(la,lo,p[0],p[1])})}
+      const p=freeSpot(taken,pos[0],pos[1],h32(id));const inv=isIntro(id)&&sK(id)==="a";const col=logged?"grey":inv?"red":blue?"blue":"green";
+      if(inv&&!f.col.red)continue;
+      if(col==="grey"&&!f.col.grey&&!(blue?f.col.blue:f.col.green))continue;if(col!=="grey"&&col!=="red"&&!f.col[col])continue;
+      greens.push({key:"S"+id,id,r,la:p[0],lo:p[1],col,ring:logged?(inv?"red":blue?"blue":"green"):null,mine,d:dist(la,lo,p[0],p[1]),blue})}
     else if(rec&&f.col.grey&&greys.length<nGrey){const p=freeSpot(taken,OLA[rec[0]],OLO[rec[0]],h32(id));greys.push({key:"S"+id,id,r,la:p[0],lo:p[1],col:"grey",ring:null,d:dist(la,lo,p[0],p[1])})}}
   // your own finds
   for(const e of LOG){if(e.miss||!SP[e.id]||!okF(e.id)||!f.col.grey)continue;if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
@@ -275,14 +353,16 @@ function plantMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=S.drive?.0012:.0
   const out=[];for(const [key,c] of cl){c.la/=c.n;c.lo/=c.n;const tw={};for(const [id,e] of c.sp){const t=ptype(id);tw[t]=(tw[t]||0)+e.n*(t==="tree"?2:t==="shrub"?1.4:1)}
     const type=Object.entries(tw).sort((a,b)=>b[1]-a[1])[0][0];out.push({key:"P"+key,la:c.la,lo:c.lo,type,sp:c.sp,n:c.n,f:c.f,d:dist(la,lo,c.la,c.lo)})}
   // habitat patches without records
-  const HT={wood:"tree",scrub:"shrub",grass:"brome",wet:"reed",water:"aquatic",sand:"flower",park:"grass",farm:"brome"};const seen=new Set();
+  const HT={css:"shrub",chap:"shrub",oak:"tree",rip:"tree",grassN:"grass",grassA:"brome",wet:"reed",water:"aquatic",sand:"flower",rock:"lichen",park:"grass",golf:"grass",farm:"brome",garden:"flower",nursery:"shrub",cemetery:"grass"};const seen=new Set();
   if(S.f.kind.p)for(const s0 of C.H.samp){const t=HT[s0[2]];if(!t)continue;if(out.some(o=>dist(o.la,o.lo,s0[0],s0[1])<70))continue;const k2=s0[2]+Math.round(s0[0]/.0015)+"_"+Math.round(s0[1]/.0015);if(seen.has(k2))continue;seen.add(k2);
     out.push({key:"H"+k2,la:s0[0],lo:s0[1],type:t,hab:s0[2],sp:new Map(),n:0,d:dist(la,lo,s0[0],s0[1])})}
+  for(const o of out){const pl=PLOG.filter(e=>dist(o.la,o.lo,e.la,e.lo)<35);if(pl.length){const miss=pl.filter(e=>e.miss).length,ok=pl.length-miss;o.conf=ok-miss}}
+  for(let i=out.length-1;i>=0;i--)if(out[i].conf<0)out.splice(i,1);
   const rc=out.filter(o=>o.n).sort((a,b)=>b.sp.size-a.sp.size||a.d-b.d).slice(0,S.drive?10:26),hb=out.filter(o=>!o.n).sort((a,b)=>a.d-b.d).slice(0,S.drive?4:10);return rc.concat(hb)}
 /* ---------- drawing ---------- */
 const MK=new Map();let meM=null;
 function bubEl(b){const el=document.createElement("div");const id=b.id;
-  const cls=["bub",b.col];if(b.ring)cls.push(b.ring==="blue"?"rb":"rg");if(b.live)cls.push("live");if(S.drive)cls.push("lg");else if(b.col==="grey"&&!b.ring)cls.push("sm");el.className=cls.join(" ");
+  const cls=["bub",b.col];if(b.ring)cls.push(b.ring==="blue"?"rb":b.ring==="red"?"rr":"rg");if(b.live)cls.push("live");if(S.drive)cls.push("lg");else if(b.col==="grey"&&!b.ring)cls.push("sm");el.className=cls.join(" ");
   if(id&&thumbCss(id))el.setAttribute("style",thumbCss(id));else if(b.o&&b.o.ph)el.style.backgroundImage=`url("${b.o.ph.replace(/"/g,"")}")`;else el.innerHTML=`<span class="em">${id?gEm(id):"❔"}</span>`;
   el.title=id?sN(id):(b.o?b.o.n:"");el.addEventListener("click",e=>{e.stopPropagation();openBubble(b)});return el}
 function plantEl(p){const el=document.createElement("div");el.className="plantm"+(p.n?"":" dim");const img=document.createElement("img");img.alt=PTN[p.type]||"";img.src=window.FM3D.icon(p.type);el.appendChild(img);
@@ -298,7 +378,8 @@ function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset
 function oddsTxt(p){return p>=.75?"Very likely":p>=.5?"Likely":p>=.28?"Possible":"Unlikely now"}
 function closeCard(){$("#card").classList.add("hidden");$("#card").innerHTML=""}
 function openBubble(b){const id=b.id;const r=b.r||(id&&S.lastCalc?S.lastCalc.by.get(id):null);const card=$("#card");
-  let pill="";if(b.live)pill=`<span class="pill blue">● Active now · seen ${ago(b.o.t)}</span>`;
+  let pill="";if(b.live)pill=`<span class="pill ${b.col==="red"?"red":"blue"}">● ${b.col==="red"?"Invasive · ":""}Active now · seen ${ago(b.o.t)}</span>`;
+  else if(b.col==="red")pill=`<span class="pill red">● Invasive · ${oddsTxt(r.p)} · ${Math.round(r.p*100)}%</span>`;
   else if(b.col==="blue")pill=`<span class="pill blue">● Very likely here now · ${Math.round(r.p*100)}%</span>`;
   else if(b.col==="green")pill=`<span class="pill green">● ${oddsTxt(r.p)} · ${Math.round(r.p*100)}%</span>`;
   else pill=`<span class="pill grey">● Logged here${b.mine?" by you":""}${b.ring?" · "+(b.ring==="blue"?"very likely now":"likely now"):" · "+(r?oddsTxt(r.p).toLowerCase():"")}</span>`;
@@ -320,30 +401,67 @@ function openPlant(p){const card=$("#card");const rows=[...p.sp.entries()].sort(
   let html=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph"><img src="${window.FM3D.icon(p.type)}" alt=""></div><div class="nm"><h3>${esc(PTN[p.type]||"Plants")}</h3><i>${p.n?`${p.n} research-grade record${p.n>1?"s":""} in this patch`:esc((HAB[p.hab]||["Habitat"])[0])+" patch (no records yet)"}</i></div></div>`;
   if(rows.length)html+=`<ul class="plist">${rows.slice(0,12).map(([id,e])=>`<li><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b>${isIntro(id)?" <span class='pill intro'>Intro</span>":""}<small>${e.n}× · ${ymTxt(e.last)}</small></li>`).join("")}</ul>`;
   else{// likely plants for this habitat in the nearest area
-    const pc={wood:"W",scrub:"S",grass:"O",wet:"R",water:"R",sand:"O",park:"O",farm:"O"}[p.hab];const a=areaW(p.la,p.lo)[0][0];const L=Object.entries(F.rec[a.k]).filter(([id,r])=>sK(+id)==="p"&&SP[id]&&SP[id][5]===pc&&(!S.f.native||!isIntro(+id))).sort((x,y)=>y[1][0]-x[1][0]).slice(0,8);
+    const pc={oak:"W",rip:"R",css:"S",chap:"S",grassN:"O",grassA:"O",wet:"R",water:"R",sand:"O",park:"O",golf:"O",farm:"O",garden:"O",nursery:"O",cemetery:"O",rock:"S"}[p.hab]||"O";const a=areaW(p.la,p.lo)[0][0];
+    const L=Object.entries(F.rec[a.k]).filter(([id,r])=>sK(+id)==="p"&&SP[id]&&SP[id][5]===pc&&(!S.f.native||!isIntro(+id))).map(([id,r])=>[id,r,r[0]*(INDK[id]===p.hab?4:INDK[id]?.4:1)]).sort((x,y)=>y[2]-x[2]).slice(0,8);
     html+=`<p class="tip">Nobody has logged plants on this exact patch yet. Common ${esc((F.cats.p||{})[pc]||"")} plants in ${esc(a.name)}:</p><ul class="plist">${L.map(([id,r])=>`<li><span class="th" style="${thumbCss(+id)}"></span><b>${esc(sN(+id))}</b><small>${r[0]} records</small></li>`).join("")}</ul>`}
   // bugs that use these plants
   if(S.lastCalc&&rows.length){const ids=new Set(rows.map(r=>r[0]));const bugs=S.lastCalc.res.filter(r=>sK(r.id)!=="p"&&(SP[r.id][9]||[]).some(h=>ids.has(h[0]))).slice(0,6);
     if(bugs.length)html+=`<h4 style="margin:12px 0 4px">Look on these for</h4><ul class="plist">${bugs.map(r=>`<li><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b><small>${oddsTxt(r.p)}</small></li>`).join("")}</ul>`}
-  card.innerHTML=html;card.classList.remove("hidden");$("#cX").onclick=closeCard}
+  html+=`<div class="cact"><button class="btn" id="pYes">✓ Plants are here</button><button class="btn ghost" id="pNo">Not here</button></div>`;
+  card.innerHTML=html;card.classList.remove("hidden");$("#cX").onclick=closeCard;
+  const plog=miss=>{const ids=rows.length?rows.slice(0,3).map(r=>r[0]):[];PLOG.push({la:p.la,lo:p.lo,t:tnow(),type:p.type,hab:p.hab||null,ids,miss:miss?1:0});LS.set("fm_plog",PLOG);toast(miss?"Noted: this patch will show less.":"Thanks: this patch is confirmed.");closeCard();recalc(true);renderAcc()};
+  $("#pYes").onclick=()=>plog(false);$("#pNo").onclick=()=>plog(true)}
+const PLOG=LS.get("fm_plog",[]);
+/* invasive plant patch */
+function openInv(p){if(!p)return;const card=$("#card");const tot=p.top.reduce((a,b)=>a+b[1],0);const main=p.top[0];
+  const nat=[];for(const [i,d] of obsNear(p.c[0],p.c[1],Math.max(60,p.r))){const id=OID[i];if(sK(id)==="p"&&!isIntro(id)&&!nat.includes(id))nat.push(id)}
+  const bugs=S.lastCalc?S.lastCalc.res.filter(r=>sK(r.id)==="a"&&r.p>=.2).slice(0,8):[];
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph" style="${thumbCss(main[0])||""}">${thumbCss(main[0])?"":"⚠️"}</div><div class="nm"><h3>${esc(ECO.invName(main[0],p))} patch</h3><i>${p.mine?"Marked by you":`Invasive growth · ${p.n} introduced-plant records${p.nat?`, ${p.nat} native`:""}`}</i><div><span class="pill red">Mostly ${esc(ECO.invName(main[0]))} (${Math.round(main[1]/tot*100)}%)</span></div></div></div>
+   <ul class="plist">${p.top.map(([tx,n])=>`<li><span class="th" style="${thumbCss(tx)}"></span><b>${esc(ECO.invName(tx))}</b><small>${n} records</small></li>`).join("")}</ul>
+   ${nat.length?`<h4 style="margin:12px 0 4px">Native plants still holding on here</h4><ul class="plist">${nat.slice(0,6).map(id=>`<li><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b></li>`).join("")}</ul>`:""}
+   ${bugs.length?`<h4 style="margin:12px 0 4px">Bugs still likely here</h4><ul class="plist">${bugs.map(r=>`<li><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b>${isIntro(r.id)?" <span class='pill red'>Invasive</span>":""}<small>${oddsTxt(r.p)}</small></li>`).join("")}</ul>`:""}
+   <p class="fine">${p.mine?"You marked this patch. ":"Drawn from research-grade iNaturalist records of introduced plants clustered in one spot. "}Bubbles inside the patch stay on, because many bugs still use these plants.</p>
+   <div class="cact"><button class="btn" id="ivYes">✓ Still invasive here</button><button class="btn ghost" id="ivNo">✗ ${p.mine?"Remove my patch":"Not here"}</button></div>`;
+  card.classList.remove("hidden");$("#cX").onclick=closeCard;$("#ivYes").onclick=()=>fixInv(p,true);$("#ivNo").onclick=()=>fixInv(p,false)}
+/* burn card: what is sprouting and what is drawn to it right now */
+function openBurn(b,la,lo){const card=$("#card");const mon=new Date(tnow()).getMonth();const rows=[];
+  for(const [id,g] of Object.entries(ECO.FG)){if(!SP[id])continue;const [f,why]=ECO.fireF(+id,b,mon,S.wx?S.wx.rain7:0,sK(+id),SP[id][5]);if(f>1.05&&why)rows.push([+id,f,why])}
+  rows.sort((a,b)=>b[1]-a[1]);const st=ECO.burnStage(b);
+  const stTxt={smoke:"Freshly burned: smoke and ash. Fire beetles and smoke flies arrive within days.",fresh:"Recently burned: bare ground, resprouting shrubs, and fire-follower wildflowers each spring.",regrow:"Regrowing: shrubs are filling back in and fire followers are fading.",young:"Young regrowth: shrubs are back but the canopy is still open.",mature:"Long recovered: this fire is mostly history now."}[st];
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph">🔥</div><div class="nm"><h3>${esc(b.name)} Fire (${b.year})</h3><i>${esc(ECO.burnTxt(b))}${b.acres?` · ${b.acres.toLocaleString()} acres`:""}</i></div></div>
+   <p class="tip">${esc(stTxt)}${b.prev.length?` Earlier fires here: ${esc(b.prev.join(", "))}.`:""}</p>
+   ${rows.length?`<h4 style="margin:12px 0 4px">Sprouting or drawn to the burn now</h4><ul class="plist">${rows.slice(0,12).map(([id,f,why])=>`<li><span class="th" style="${thumbCss(id)}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(why)}</small></li>`).join("")}</ul>`:`<p class="fine">No fire followers are expected this month at this burn age.</p>`}
+   <p class="fine">Fire line from CAL FIRE's official perimeters. Small fires under about 10 acres may be missing, and unburned islands inside the line aren't mapped.</p>`;
+  card.classList.remove("hidden");$("#cX").onclick=closeCard}
+/* habitat check: confirm or correct the habitat here */
+function openHabFix(H){const card=$("#card");const cur=H.here;const keys=Object.keys(ECO.HABS);
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 4px">Is this habitat right?</h3><p class="fine">The map says <b>${esc(HAB[cur][0])}</b>. Tap the right one; your answer covers about 40 m around you and teaches the map.</p>
+   <div class="habgrid">${keys.map(k=>`<button class="ft${k===cur?" on":""}" data-k="${k}"><span class="d" style="background:${HAB[k][1]}"></span>${esc(HAB[k][0])}</button>`).join("")}</div>
+   <div class="cact"><button class="btn" id="hfYes">✓ It's right</button></div>
+   <h4 style="margin:14px 0 4px">Invasive patch here?</h4><p class="fine">Tap the plant that makes up most of it. This marks about 55 m around you in red.</p>
+   <div class="habgrid">${INVPICK.filter(id=>SP[id]).map(id=>`<button class="ft" data-iv="${id}"><span class="th" style="${thumbCss(id)||""}"></span>${esc(sN(id))}</button>`).join("")}</div>`;
+  card.classList.remove("hidden");$("#cX").onclick=closeCard;
+  const save=(k,ok)=>{HFIX.push({la:S.la,lo:S.lo,k,t:tnow(),was:cur,ok:ok?1:0});LS.set("fm_habfix",HFIX);toast(ok?"Thanks, habitat confirmed":"Saved: "+HAB[k][0]+" here");closeCard();habDirty=true;recalc(true);renderAcc()};
+  $("#hfYes").onclick=()=>save(cur,true);card.querySelectorAll(".habgrid .ft[data-k]").forEach(b=>b.onclick=()=>save(b.dataset.k,b.dataset.k===cur));card.querySelectorAll(".habgrid .ft[data-iv]").forEach(b=>b.onclick=()=>markInv(+b.dataset.iv))}
 /* ---------- panel ---------- */
 function chips(el,items,get,set){el.innerHTML=items.map(([k,l,dot])=>`<button class="ft${get(k)?" on":""}" data-k="${k}">${dot?`<span class="d" style="background:${dot}"></span>`:""}${esc(l)}</button>`).join("");
   el.querySelectorAll(".ft").forEach(b=>b.onclick=()=>{set(b.dataset.k,!get(b.dataset.k));saveF();buildPanel();recalc(true)})}
 function buildPanel(){const f=S.f;
-  chips($("#fColors"),[["blue","Active now","#1c7ed6"],["green","Likely","#2f9e44"],["grey","Logged","#a5abb0"]],k=>f.col[k],(k,v)=>f.col[k]=v?1:0);
+  if(f.col.red==null)f.col.red=1;chips($("#fColors"),[["blue","Active now","#1c7ed6"],["green","Likely","#2f9e44"],["red","Invasive bugs","#e03131"],["grey","Logged","#a5abb0"]],k=>f.col[k],(k,v)=>f.col[k]=v?1:0);
   chips($("#fKinds"),[["a","Bugs"],["p","Plants"],["f","Fungi"]],k=>f.kind[k],(k,v)=>f.kind[k]=v?1:0);
   chips($("#fGroups"),Object.entries(GROUPS).filter(([k])=>!["plant","fungus","lichen"].includes(k)).map(([k,v])=>[k,v[1]+" "+v[0]]),k=>f.grp[k]!==0,(k,v)=>f.grp[k]=v?1:0);
   $("#fRad").value=f.rad;$("#fRadV").textContent=f.rad>=1000?(f.rad/1000).toFixed(1)+" km":f.rad+" m";$("#fNative").checked=!!f.native;$("#fPlants").checked=!!f.plants}
 let listN=30;
-function renderList(){const el=$("#nlist");if(!el)return;const RR=(S.drive?Math.max(S.f.rad,1200):S.f.rad);const items=S.bub.filter(b=>!b.live||b.d<=Math.max(3000,RR*2)).sort((a,b)=>a.live&&b.live?a.d-b.d:0).sort((a,b)=>({blue:0,green:1,grey:2}[a.col]-{blue:0,green:1,grey:2}[b.col])||((b.r?b.r.p:1)-(a.r?a.r.p:1)));
+function renderList(){const el=$("#nlist");if(!el)return;const RR=(S.drive?Math.max(S.f.rad,1200):S.f.rad);const OR={blue:0,red:1,green:1,grey:2};const items=S.bub.filter(b=>!b.live||b.d<=Math.max(3000,RR*2)).sort((a,b)=>a.live&&b.live?a.d-b.d:0).sort((a,b)=>(OR[a.col]-OR[b.col])||((b.r?b.r.p:1)-(a.r?a.r.p:1)));
   if(!items.length){el.innerHTML=`<p class="fine">Nothing matches your filters within this radius yet.</p>`;return}
   el.innerHTML=items.slice(0,listN).map((b,i)=>{const id=b.id;const nm=id?sN(id):b.o.n;const sub=b.live?"Seen "+ago(b.o.t):b.col==="grey"?(b.mine?"You found it here":"Logged "+(b.r&&b.r.last?ymTxt(b.r.last):"here before")):oddsTxt(b.r.p);
-    return `<button class="nrow" data-i="${i}"><span class="th" style="${id?thumbCss(id):b.o&&b.o.ph?`background-image:url('${esc(b.o.ph)}')`:""}">${id&&thumbCss(id)?"":id?gEm(id):"❔"}</span><span class="tx"><b>${esc(nm)}</b><span>${esc(sub)} · ${Math.round(b.d)} m</span></span><span class="od"><span class="dot ${b.ring||b.col}"></span>${b.r&&!b.live?Math.round(b.r.p*100)+"%":""}</span></button>`}).join("")+(items.length>listN?`<button class="more" id="lMore">Show ${items.length-listN} more</button>`:"");
+    return `<button class="nrow" data-i="${i}"><span class="th" style="${id?thumbCss(id):b.o&&b.o.ph?`background-image:url('${esc(b.o.ph)}')`:""}">${id&&thumbCss(id)?"":id?gEm(id):"❔"}</span><span class="tx"><b>${esc(nm)}</b><span>${esc(sub)} · ${Math.round(b.d)} m</span></span><span class="od"><span class="dot ${b.col==="grey"&&b.ring?b.ring:b.col}"></span>${b.r&&!b.live?Math.round(b.r.p*100)+"%":""}</span></button>`}).join("")+(items.length>listN?`<button class="more" id="lMore">Show ${items.length-listN} more</button>`:"");
   el.querySelectorAll(".nrow").forEach(r=>r.onclick=()=>{const b=items[+r.dataset.i];closePanel();map.easeTo({center:[b.lo,b.la],zoom:Math.max(map.getZoom(),16.5)});openBubble(b)});
   const m=$("#lMore");if(m)m.onclick=()=>{listN+=40;renderList()}}
 function renderAcc(){const el=$("#acc");const by=c=>LOG.filter(e=>e.st===c);const pct=a=>{const f=a.filter(e=>!e.miss).length;return a.length?Math.round(f/a.length*100)+"%":"–"};
-  el.innerHTML=`<div class="accg"><div><b>${pct(by("blue").concat(by("live")))}</b><span>blue found (${by("blue").length+by("live").length})</span></div><div><b>${pct(by("green"))}</b><span>green found (${by("green").length})</span></div><div><b>${LOG.filter(e=>!e.miss).length}</b><span>finds logged</span></div></div>
-   <p class="fine">Every Found it and Not here nudges that species' odds at that spot, so the map learns from you.${LOG.length?` <button class="ft" id="exLog" style="display:inline-flex;margin-top:6px">Copy log as CSV</button>`:""}</p>`;
+  el.innerHTML=`<div class="accg"><div><b>${pct(by("blue").concat(by("live")))}</b><span>blue found (${by("blue").length+by("live").length})</span></div><div><b>${pct(by("green").concat(by("red")))}</b><span>green/red found (${by("green").length+by("red").length})</span></div><div><b>${LOG.filter(e=>!e.miss).length}</b><span>finds logged</span></div></div>
+   <div class="accg"><div><b>${HFIX.length?Math.round(HFIX.filter(e=>e.ok).length/HFIX.length*100)+"%":"–"}</b><span>habitats right (${HFIX.length})</span></div><div><b>${PLOG.length?Math.round(PLOG.filter(e=>!e.miss).length/PLOG.length*100)+"%":"–"}</b><span>plant patches right (${PLOG.length})</span></div><div><b>${(()=>{try{return JSON.parse(localStorage.getItem("fj-geo-finds")||"[]").length}catch(e){return 0}})()}</b><span>species-list finds with GPS</span></div></div>
+   <p class="fine">Every Found it and Not here nudges that species' odds at that spot, and each find (here or checked off in your species list) teaches the map which habitats that species uses.${LOG.length?` <button class="ft" id="exLog" style="display:inline-flex;margin-top:6px">Copy log as CSV</button>`:""}</p>`;
   const ex=$("#exLog");if(ex)ex.onclick=()=>{const csv="species,scientific,lat,lng,time,shown_as,odds,result\n"+LOG.map(e=>[`"${sN(e.id)}"`,`"${sS(e.id)}"`,e.la.toFixed(5),e.lo.toFixed(5),new Date(e.t).toISOString(),e.st,e.p==null?"":e.p,e.miss?"not here":"found"].join(",")).join("\n");
     (navigator.clipboard?navigator.clipboard.writeText(csv):Promise.reject()).then(()=>toast("Copied your log")).catch(()=>toast("Couldn't copy on this browser"))}}
 function renderOffline(){const el=$("#offl");const saved=LS.get("fm_tiles_saved",null);
@@ -361,8 +479,9 @@ async function saveRegion(){if(!("caches" in window)){toast("This browser can't 
   catch(e){toast("Couldn't save the map right now");bar.classList.add("hidden")}}
 function openPanel(){$("#panel").classList.add("open");$("#scrim").classList.remove("hidden");renderList();renderAcc();renderOffline()}
 function closePanel(){$("#panel").classList.remove("open");$("#scrim").classList.add("hidden")}
-function legend(){const el=$("#legend");el.innerHTML=`<h4>Bubbles</h4><div class="bl"><span class="dot blue"></span>Active now: seen in the last 12 h, or near-certain here</div><div class="bl"><span class="dot green"></span>Likely around you now</div><div class="bl"><span class="dot grey"></span>Logged here before (ring = also likely now)</div>
-  <h4>Habitat floor</h4>${Object.entries(HAB).map(([k,v])=>`<div class="lr"><i style="background:${v[1]}"></i>${v[0]}</div>`).join("")}<div class="lr"><i style="background:#7fbf98;opacity:.6"></i>Riparian corridor along creeks</div><div class="lr"><i style="background:transparent;border:2px dashed #3f7a3a"></i>Nature reserve or park edge</div>
+function legend(){const el=$("#legend");el.innerHTML=`<h4>Bubbles</h4><div class="bl"><span class="dot blue"></span>Active now: seen in the last 12 h, or near-certain here</div><div class="bl"><span class="dot green"></span>Likely around you now</div><div class="bl"><span class="dot red"></span>Invasive bug, likely or seen here</div><div class="bl"><span class="dot grey"></span>Logged here before (ring = also likely now)</div>
+  <h4>Habitat floor</h4>${Object.entries(ECO.HABS).map(([k,v])=>`<div class="lr"><i style="background:${v[1]}"></i>${v[0]}</div>`).join("")}<div class="lr"><i style="background:${HAB.chap[1]};opacity:.55"></i>Lighter patch = habitat read from plant records</div>
+  <h4>Overlays</h4><div class="lr"><i style="background:#6e3420;opacity:.5"></i>Burned in the last 2½ years</div><div class="lr"><i style="background:#a8572e;opacity:.35"></i>Burned 2½ to 7 years ago</div><div class="lr"><i style="background:#c08a5a;opacity:.25"></i>Burned 7 to 20 years ago</div><div class="lr"><i style="background:rgba(217,72,15,.25);border:2px dashed #c92a2a"></i>Invasive plant patch (tap it)</div><div class="lr"><i style="background:#b9c1c7"></i>Concrete flood channel</div><div class="lr"><i style="background:#0d1a3a;opacity:.3"></i>Blue tint = sundown or night</div><div class="lr"><i style="background:#7fbf98;opacity:.6"></i>Riparian corridor along creeks</div><div class="lr"><i style="background:transparent;border:2px dashed #3f7a3a"></i>Nature reserve or park edge</div>
   <h4>Plant markers</h4>${Object.entries(PTN).map(([k,v])=>`<div class="lr"><img src="${window.FM3D.icon(k)}" style="width:26px;height:26px">${v}</div>`).join("")}`}
 let toastT=0;function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),2600)}
 /* ---------- position ---------- */

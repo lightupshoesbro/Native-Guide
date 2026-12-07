@@ -14,7 +14,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .chip.small{font-size:12px;padding:6px 10px}
 #where{flex:1;min-width:0;background:var(--chip);border-radius:14px;box-shadow:var(--sh);padding:5px 11px;display:flex;flex-direction:column;line-height:1.2}
 #where b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#whereHab{font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#whereHab{font-size:12px;color:var(--ink2);white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 #btnWx{height:42px}
 #status{position:fixed;top:calc(env(safe-area-inset-top) + 58px);left:50%;transform:translateX(-50%);z-index:4;background:var(--chip);box-shadow:var(--sh);border-radius:999px;padding:4px 10px;font-size:11.5px;display:flex;gap:6px;align-items:center;color:var(--ink2);max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stDot{width:8px;height:8px;border-radius:50%;background:#adb5bd;flex:none}
@@ -122,3 +122,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 
 .maplibregl-ctrl-top-right{top:calc(env(safe-area-inset-top) + 86px)!important}
 .maplibregl-ctrl-attrib.maplibregl-compact{background:var(--chip)}
+
+/* v2: invasive, burns, habitats, night */
+.bub.red{border-color:#e03131}.dot.red{background:#e03131}.pill.red{background:#e03131}
+.bub.grey.rr{box-shadow:0 0 0 3px #e03131,0 2px 6px rgba(0,0,0,.3)}
+#whereHab .hb{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.burnchip,.invchip{all:unset;cursor:pointer;display:inline-block;margin:2px 0 0 4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;color:#fff;background:#a0522d}
+.invchip{background:#c92a2a}
+.nighttag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;background:#1d2b55;color:#dfe6ff}
+.nighttag.hidden{display:none}
+.habgrid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+body[data-light="night"] #top,body[data-light="dusk"] #top,body[data-light="dawn"] #top{box-shadow:inset 0 -3px 0 #3b4f9a}
+.ft .th{width:20px;height:20px;border-radius:50%;background:#ccc center/cover;display:inline-block;flex:none}

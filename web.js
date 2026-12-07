@@ -208,13 +208,27 @@ async function tileFor(z,x,y){const k=z+"/"+x+"/"+y;if(TCACHE.has(k))return TCAC
   const u=TPL.replace("{z}",z).replace("{x}",x).replace("{y}",y);let r=null;try{r=await caches.match(u)}catch(e){}
   if(!r){r=await fetch(u);if(!r.ok)throw new Error("tile "+r.status);try{const c=await caches.open("fm-tiles");c.put(u,r.clone())}catch(e){}}
   const L=readTile(new Uint8Array(await r.arrayBuffer()),["landcover","landuse","water","waterway","park"]);TCACHE.set(k,L);if(TCACHE.size>12)TCACHE.delete(TCACHE.keys().next().value);return L}
-async function habitatAt(la,lo){const z=14,n=2**z;const xf=(lo+180)/360*n,yr=la*Math.PI/180,yf=(1-Math.log(Math.tan(yr)+1/Math.cos(yr))/Math.PI)/2*n;const x=Math.floor(xf),y=Math.floor(yf);
-  const T=await tileFor(z,x,y);let best=null,bp=0;
+/* the map's ecology core (habitat split, burns, invasive patches), loaded on first use */
+let ECOP=null;function ecoLoad(){if(window.FMECO)return Promise.resolve(window.FMECO);if(ECOP)return ECOP;
+  const add=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  ECOP=(window.FM?Promise.resolve():add("map/fm_data.js?v=3")).then(()=>window.FE?0:add("map/fm_eco.js?v=3")).then(()=>add("map/eco_core.js?v=3")).then(()=>window.FMECO||null).catch(()=>{ECOP=null;return null});return ECOP}
+function baseAtTile(T,xf,yf,x,y,E){let best=null,bp=0;const P=E?E.PRI:PRI,C=E?E.classOf:classOf;
   for(const name of ["landcover","landuse","water","park"]){const L=T[name];if(!L)continue;const px=(xf-x)*L.ext,py=(yf-y)*L.ext;
-    for(const se of L.feats){const f=feat(L,se);if(f.type!==3)continue;const cl=name==="park"?"park":classOf(name,f.props);if(!cl||PRI[cl]<=bp)continue;if(inRings(px,py,f.rings)){best=cl;bp=PRI[cl]}}}
-  let creek=false;const W=T.waterway;if(W&&best!=="water"){const mPer=40075016*Math.cos(yr)/n/W.ext;const px=(xf-x)*W.ext,py=(yf-y)*W.ext;for(const se of W.feats){const f=feat(W,se);if(f.type!==2)continue;if(f.rings.some(r=>segD(px,py,r)*mPer<30)){creek=true;break}}}
-  const cl=best||"res";let [bg,lab]=HABN[cl];if(creek&&!["res","urban","campus"].includes(cl)){bg="creek";lab=cl==="wood"?"Creekside woodland":"Creekside"}else if(creek)lab+=" near a channel";
-  return {cl,bg,lab}}
+    for(const se of L.feats){const f=feat(L,se);if(f.type!==3)continue;const cl=name==="park"?"park":C(name,f.props);if(!cl||(P[cl]||0)<=bp)continue;if(inRings(px,py,f.rings)){best=cl;bp=P[cl]}}}return best}
+async function habitatAt(la,lo){const z=14,n=2**z;const xf=(lo+180)/360*n,yr=la*Math.PI/180,yf=(1-Math.log(Math.tan(yr)+1/Math.cos(yr))/Math.PI)/2*n;const x=Math.floor(xf),y=Math.floor(yf);
+  const T=await tileFor(z,x,y);let E=null;try{E=await ecoLoad()}catch(e){}
+  const best=baseAtTile(T,xf,yf,x,y,E);
+  let wd=1e9,dd=1e9;const W=T.waterway;if(W){const mPer=40075016*Math.cos(yr)/n/W.ext;const px=(xf-x)*W.ext,py=(yf-y)*W.ext;for(const se of W.feats){const f=feat(W,se);if(f.type!==2||f.props.brunnel==="tunnel")continue;const d=Math.min(...f.rings.map(r=>segD(px,py,r)))*mPer;if(["drain","ditch","canal"].includes(f.props.class))dd=Math.min(dd,d);else wd=Math.min(wd,d)}}
+  if(best==="water"||best==="wet")wd=0;
+  if(!E){const cl=best&&HABN[best]?best:"res";let [bg,lab]=HABN[cl];const creek=wd<30;if(creek&&!["res","urban","campus"].includes(cl)){bg="creek";lab=cl==="wood"?"Creekside woodland":"Creekside"}else if(creek)lab+=" near a channel";return {cl,bg,lab}}
+  const R=E.refine(best,la,lo,wd,dd);const k=R.k,H=E.HABS[k]||E.HABS.res;let bg=H[2],lab=H[0];if(R.inferred)lab+=" (from plant records)";
+  // edge: a different native/non-native habitat within about 40 m
+  const off=40/(40075016*Math.cos(yr)/n);let edge=null;
+  for(const [ax,ay] of [[off,0],[-off,0],[0,off],[0,-off]]){const xx=xf+ax,yy=yf+ay;if(Math.floor(xx)!==x||Math.floor(yy)!==y)continue;const b2=baseAtTile(T,xx,yy,x,y,E);if(b2&&b2!==best){const r2=E.HABS[b2]?b2:null;const nk=b2==="wood"?"oak":b2==="scrub"?"css":b2==="grass"?"grassA":r2;if(nk&&E.HABS[nk]&&E.HABS[nk][3]!==H[3]){edge=E.HABS[nk][0];break}}}
+  if(edge)lab+=" · edge with "+edge.toLowerCase().replace(/ \(.*\)/,"");
+  const b=E.burnAt(la,lo);const st=E.burnStage(b);if(st==="smoke"||st==="fresh"){bg="burn";lab="Burned ground ("+b.name+" Fire, "+b.year+")"}else if(st==="regrow"){bg="regrow";lab=H[0]+", regrowing after the "+b.name+" Fire"}
+  const iv=E.invAt(la,lo);if(iv&&!(st==="smoke"||st==="fresh")){bg="weedy";lab="Invasive patch: mostly "+E.invName(iv.top&&iv.top[0]&&iv.top[0][0],iv)}
+  return {cl:k,bg,lab,edge,burn:b,inv:iv?1:0}}
 window.fjHabitatAt=habitatAt;
 let habQ={at:0,ll:null,busy:false};
 window.fjWalkPos=function(c){const F=window.__FJ,W=F&&F.WALK;if(!W||habQ.busy)return;const now=Date.now();
@@ -227,3 +241,9 @@ function wire(){if(!document.getElementById("vMap")){const b=document.createElem
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
+
+/* ---------- species-list finds remember where you were, and the Field Map learns from them */
+window.fjGeoFind=function(id){if(!navigator.geolocation||id==null)return;
+  const save=p=>{try{const k="fj-geo-finds";let a=[];try{a=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}
+    a.push({id:String(id),la:+p.coords.latitude.toFixed(6),lo:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy||0),t:Date.now()});if(a.length>3000)a=a.slice(-3000);localStorage.setItem(k,JSON.stringify(a))}catch(e){}};
+  try{navigator.geolocation.getCurrentPosition(p=>{if((p.coords.accuracy||0)<=150)save(p)},()=>{},{enableHighAccuracy:true,maximumAge:60000,timeout:15000})}catch(e){}};
