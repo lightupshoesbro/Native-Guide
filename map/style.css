@@ -206,3 +206,8 @@ small.up{color:#2f9e44;font-size:12px}small.dn{color:#c92a2a;font-size:12px}
 .bub.tgt::after,.bub.tgc::after{position:absolute;right:-8px;top:-8px;font-size:13px;background:#fff;border-radius:50%;width:19px;height:19px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .bub.tgt::after{content:"🏹"}.bub.tgc::after{content:"🏆"}
 .alertbar.hunt{border-color:#1c7ed6}.alertbar.hunt .ath{border-color:#1c7ed6}.alertbar.hunt .atime{background:#1c7ed6}.alertbar.hunt .atx small{color:#1864ab}
+.phview{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;touch-action:pinch-zoom}
+.phview img{max-width:100%;max-height:100%;object-fit:contain;touch-action:pinch-zoom}
+.phview .pvx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px}
+.phview .pvcap{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000;padding:0 16px}
+#mPh,.camph{cursor:zoom-in}
