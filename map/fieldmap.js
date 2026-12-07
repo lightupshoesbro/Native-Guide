@@ -938,6 +938,9 @@ function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset
 /* ---------- cards ---------- */
 function oddsTxt(p){return p>=.75?"Very likely":p>=.5?"Likely":p>=.28?"Possible":"Unlikely now"}
 function closeCard(){$("#card").classList.add("hidden");$("#card").innerHTML=""}
+/* tap anywhere outside an open card to close it */
+(function(){const c=document.getElementById("card"),bg=document.getElementById("cardBg");if(!c||!bg)return;const sync=()=>bg.classList.toggle("hidden",c.classList.contains("hidden"));new MutationObserver(sync).observe(c,{attributes:true,attributeFilter:["class"]});sync();
+  const shut=e=>{e.preventDefault();e.stopPropagation();closeCard()};bg.addEventListener("click",shut);bg.addEventListener("touchstart",e=>{e.stopPropagation()},{passive:true})})();
 function openBubble(b){const id=b.id;const r=b.r||(id&&S.lastCalc?S.lastCalc.by.get(id):null);const card=$("#card");
   let pill="";if(b.live)pill=`<span class="pill ${b.col==="red"?"red":"blue"}">● ${b.col==="red"?"Invasive · ":""}Active now · seen ${ago(b.o.t)}</span>`;
   else if(b.col==="red")pill=`<span class="pill red">● Invasive · ${oddsTxt(r.p)} · ${Math.round(r.p*100)}%</span>`;
