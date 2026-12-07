@@ -9,6 +9,7 @@ const BASE="https://huggingface.co/jsteinshouer/trail-bingo-bioclip-onnx/resolve
 const IMG=BASE+"image_encoder_fp16.onnx",TXT=BASE+"text_encoder_fp16.onnx";
 const CACHE="fm-model-v1",EMB="cam/label_emb_v1.bin",IDS="cam/label_ids_v1.json",VER="bc1";
 const MEAN=[0.48145466,0.4578275,0.40821073],STD=[0.26862954,0.26130258,0.27577711];
+const SO={executionProviders:["wasm"],enableCpuMemArena:false,enableMemPattern:false,graphOptimizationLevel:"all"};// keep peak memory low on phones
 let ortP=null,imgS=null,emb=null,ids=null;
 function loadOrt(){if(window.ort)return Promise.resolve(window.ort);if(ortP)return ortP;ortP=new Promise((ok,no)=>{const s=document.createElement("script");s.src="lib/ort/ort.wasm.min.js";s.onload=()=>{const o=window.ort;o.env.wasm.wasmPaths=new URL("lib/ort/",location.href).href;o.env.wasm.numThreads=1;ok(o)};s.onerror=()=>{ortP=null;no(new Error("ort"))};document.head.appendChild(s)});return ortP}
 const ready=()=>{try{return localStorage.getItem("fm_cam_ready")===VER}catch(e){return false}};
@@ -20,7 +21,7 @@ async function setup(onP){const ort=await loadOrt();const c=await caches.open(CA
   // 1. label vectors from the text encoder
   const T=await (await fetch("cam/label_tokens.json")).json();
   let tb=await fetchBytes(TXT,onP,"Downloading the label model");
-  onP&&onP("Loading the label model (1-3 min, keep the screen on)",1);let ts=await ort.InferenceSession.create(tb,{executionProviders:["wasm"]});tb=null;
+  onP&&onP("Loading the label model (1-3 min, keep the screen on)",1);let ts=await ort.InferenceSession.create(tb,SO);tb=null;
   const N=T.tok.length,D=512,E=new Float32Array(N*D);const B=8;
   for(let i=0;i<N;i+=B){const n=Math.min(B,N-i);const a=new BigInt64Array(n*77);for(let j=0;j<n;j++){const t=T.tok[i+j];for(let k=0;k<77;k++)a[j*77+k]=BigInt(k<t.length?t[k]:0)}
     const out=await ts.run({[ts.inputNames[0]]:new ort.Tensor("int64",a,[n,77])});const v=out[ts.outputNames[0]].data;
@@ -32,11 +33,11 @@ async function setup(onP){const ort=await loadOrt();const c=await caches.open(CA
   // 2. image encoder, kept for offline use
   const ib=await fetchBytes(IMG,onP,"Downloading the camera model");
   onP&&onP("Saving the camera model for offline use",1);await c.put(new Request(IMG),new Response(ib));
-  onP&&onP("Loading the camera model (1-3 min, keep the screen on)",1);imgS=await ort.InferenceSession.create(ib,{executionProviders:["wasm"]});
+  onP&&onP("Loading the camera model (1-3 min, keep the screen on)",1);imgS=await ort.InferenceSession.create(ib,SO);
   try{localStorage.setItem("fm_cam_ready",VER)}catch(e){}onP&&onP("Ready",1);return true}
 async function ensure(){if(imgS&&emb)return;const ort=await loadOrt();const c=await caches.open(CACHE);
   if(!emb){const r=await c.match(new Request(new URL(EMB,location.href).href)),q=await c.match(new Request(new URL(IDS,location.href).href));if(!r||!q)throw new Error("not set up");emb=new Float32Array(await r.arrayBuffer());ids=await q.json()}
-  if(!imgS){const r=await c.match(new Request(IMG));if(!r)throw new Error("not set up");imgS=await ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()),{executionProviders:["wasm"]})}}
+  if(!imgS){const r=await c.match(new Request(IMG));if(!r)throw new Error("not set up");imgS=await ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()),SO)}}
 function pixels(src){const S=224;const w=src.width,h=src.height,sc=S/Math.min(w,h);const rw=Math.round(w*sc),rh=Math.round(h*sc);
   const c=document.createElement("canvas");c.width=S;c.height=S;const g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(src,(S-rw)/2,(S-rh)/2,rw,rh);
   const d=g.getImageData(0,0,S,S).data;const f=new Float32Array(3*S*S);for(let i=0;i<S*S;i++)for(let ch=0;ch<3;ch++)f[ch*S*S+i]=(d[i*4+ch]/255-MEAN[ch])/STD[ch];return f}
@@ -51,7 +52,7 @@ let missP=null;
 async function missing(){if(!ready())return [];if(missP)return missP;missP=(async()=>{try{await ensure();const T=await (await fetch("cam/label_tokens.json",{cache:"no-cache"})).json();const have=new Set(ids);const out=[];T.ids.forEach((id,i)=>{if(!have.has(id))out.push([id,T.tok[i]])});return out}catch(e){return []}})();return missP}
 async function update(onP){const miss=await missing();if(!miss.length)return 0;const ort=await loadOrt();const c=await caches.open(CACHE);
   let tb=await fetchBytes(TXT,onP,"Downloading the label model");onP&&onP("Loading the label model (1-3 min, keep the screen on)",1);
-  let ts=await ort.InferenceSession.create(tb,{executionProviders:["wasm"]});tb=null;const D=512,N=miss.length,E2=new Float32Array(N*D);const B=8;
+  let ts=await ort.InferenceSession.create(tb,SO);tb=null;const D=512,N=miss.length,E2=new Float32Array(N*D);const B=8;
   for(let i=0;i<N;i+=B){const n=Math.min(B,N-i);const a=new BigInt64Array(n*77);for(let j=0;j<n;j++){const t=miss[i+j][1];for(let k=0;k<77;k++)a[j*77+k]=BigInt(k<t.length?t[k]:0)}
     const out=await ts.run({[ts.inputNames[0]]:new ort.Tensor("int64",a,[n,77])});const v=out[ts.outputNames[0]].data;
     for(let j=0;j<n;j++){let q=0;for(let k=0;k<D;k++)q+=v[j*D+k]*v[j*D+k];q=Math.sqrt(q)||1;for(let k=0;k<D;k++)E2[(i+j)*D+k]=v[j*D+k]/q}

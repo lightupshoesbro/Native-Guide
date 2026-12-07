@@ -793,6 +793,9 @@ function startGps(){if(!navigator.geolocation){toast("No GPS here, so starting i
     e=>{if(!got){toast("Location is off, so starting in explore mode. Tap the map to move.");startDemo()}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
 function startDemo(){S.demo=true;$("#start").classList.add("hidden");const s=F.areas[0].spots[1]||F.areas[0].spots[0];setPos(s[2],s[3],10,0);toast("Explore mode: tap the map to move your dot")}
 /* ---------- wiring ---------- */
+/* if the page reloaded while the live camera was open, the phone ran out of memory: switch the camera button to photo mode */
+(function(){try{const t=+localStorage.getItem("fm_live_open")||0;localStorage.removeItem("fm_live_open");if(t&&Date.now()-t<15*60e3)LS.set("fm_live_off",1)}catch(e){}})();
+window.addEventListener("pagehide",()=>{try{localStorage.removeItem("fm_live_open")}catch(e){}});
 function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const cp=t.closest(".camph");if(cp&&cp.id!=="mPh"){const m=/url\(["']?(.*?)["']?\)/.exec(cp.style.backgroundImage||"");if(m)viewPhoto(m[1],"Your photo");return}if(t.closest("button,a,input,label"))return;const ch=t.closest(".ch[data-id] .ph,.ch[data-id] h3,.ch[data-id] i,li[data-id]");if(!ch)return;const el=ch.closest("[data-id]");if(el&&+el.dataset.id)openInfo(+el.dataset.id)});$("#goGps").onclick=startGps;$("#goDemo").onclick=startDemo;
   $("#btnPanel").onclick=openPanel;$("#panelX").onclick=closePanel;$("#scrim").onclick=closePanel;
   $("#btnCam").onclick=openLive;$("#btnMe").onclick=()=>{if(S.scout){S.scout=null;recalc(true);scoutBtn()}S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
@@ -833,6 +836,7 @@ async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&l
       // weigh the picture by what is likely at this spot (and season), the way Seek leans on location
       ranked=raw.slice(0,80).map(x=>{const o=near&&near.by.get(+x.id);return {id:+x.id,s:x.score*(o?(.55+.9*o.p):.6),v:x.score}});const z=ranked.reduce((a,b)=>a+b.s,0)||1;ranked.forEach(x=>x.s/=z);ranked.sort((a,b)=>b.s-a.s);ranked=ranked.slice(0,12)}}catch(e){camErr=e}}
   if(!ranked)ranked=near?near.res.slice(0,60).map(r=>({id:r.id,s:r.p})):[];
+  if(LS.get("fm_live_off",0)&&engine){const nb=document.createElement("p");nb.className="fine";nb.innerHTML='Live view is off on this phone because it ran out of memory last time, so the camera uses photos. <button class="ft" id="liveRetry" style="display:inline-flex">Try live view again</button>';$("#camSt").before(nb);$("#liveRetry").onclick=()=>{LS.set("fm_live_off",0);closeCard();openLive()}}
   $("#camSt").textContent=engine?"":camErr?"The camera model couldn't run on this phone, so here are the map's best guesses:":near?"Camera ID isn't set up yet, so these are the map's best guesses for this spot. Tap a group, then what you see:":"Search for what you found:";
   if(!engine&&window.FM_CAM&&!window.FM_CAM.ready){const sb=document.createElement("div");sb.className="camsetup";sb.innerHTML=`<b>Turn on camera ID</b><p class="fine">One-time download of about 300 MB (use Wi-Fi). Your phone then learns all your species and identifies photos offline, like Seek.</p><button class="btn" id="camGo">Set up now</button><div class="camprog hidden" id="camPr"><div></div></div><p class="fine" id="camPt"></p>`;$("#camSt").after(sb);
     $("#camGo").onclick=async()=>{$("#camGo").disabled=true;$("#camPr").classList.remove("hidden");try{await window.FM_CAM.setup((l,f)=>{$("#camPt").textContent=l+" · "+Math.round(f*100)+"%";$("#camPr").firstChild.style.width=Math.round(f*100)+"%"});toast("Camera ID is ready");camResult(P,la,lo)}catch(e){$("#camPt").textContent="Setup stopped: "+(e&&e.message||"error")+". Try again on Wi-Fi.";$("#camGo").disabled=false}}}
@@ -870,7 +874,7 @@ const LRANK=["Kingdom","Phylum","Class","Order","Family","Genus","Species"];
 function linOf(id){const r=LIN&&LIN.r[id];const a=r?r.map(i=>LIN.n[i]):[];while(a.length<6)a.push("");return [...a,sN(id)]}
 let LV=null;
 async function openLive(){
-  if(!(window.FM_CAM&&window.FM_CAM.ready)||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){openCam();return}
+  if(!(window.FM_CAM&&window.FM_CAM.ready)||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||LS.get("fm_live_off",0)){openCam();return}
   await linLoad();
   const ov=document.createElement("div");ov.id="live";ov.innerHTML=`<video id="lvV" playsinline muted autoplay></video><div class="lvframe"></div>
    <div class="lvtop"><button class="lvb" id="lvX">✕</button><div class="lvst" id="lvSt">Starting camera…</div><button class="lvb" id="lvPick" title="Pick a photo">🖼️</button></div>
@@ -879,9 +883,10 @@ async function openLive(){
    <button class="lvshut" id="lvShut" aria-label="Take photo"></button><button class="lvupd hidden" id="lvUpd"></button>`;
   document.body.appendChild(ov);
   const st={on:true,ema:new Map(),top:null,steady:0,busy:false,best:null,stream:null};LV=st;
-  const close=()=>{st.on=false;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());ov.remove();LV=null};
+  const close=()=>{st.on=false;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());ov.remove();LV=null;try{localStorage.removeItem("fm_live_open")}catch(e){}};
+  try{localStorage.setItem("fm_live_open",String(Date.now()))}catch(e){}
   $("#lvX").onclick=close;$("#lvPick").onclick=()=>{close();openCam()};
-  try{st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  try{st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:640},height:{ideal:480}},audio:false})}
   catch(e){close();toast("Camera blocked, so pick or take a photo instead");openCam();return}
   const v=$("#lvV");v.srcObject=st.stream;try{await v.play()}catch(e){}
   $("#lvSt").textContent="Scanning…";
@@ -890,8 +895,8 @@ async function openLive(){
   const grab=(m)=>{const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const sc=m/Math.min(w,h);const c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c};
   const near=()=>S.lastCalc&&S.la!=null&&dist(S.la,S.lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
   const tick=async()=>{if(!st.on)return;if(st.busy||st.paused||!v.videoWidth||document.hidden){setTimeout(tick,250);return}
-    st.busy=true;try{const c=grab(256);const r=c&&await window.FM_ID(c);if(r&&st.on)step(r)}catch(e){$("#lvSt").textContent="The model stopped: "+(e&&e.message||"error")}
-    st.busy=false;if(st.on)setTimeout(tick,120)};
+    st.busy=true;try{const c=grab(224);const r=c&&await window.FM_ID(c);if(r&&st.on)step(r)}catch(e){$("#lvSt").textContent="The model stopped: "+(e&&e.message||"error")}
+    st.busy=false;if(st.on)setTimeout(tick,350)};
   const step=(r)=>{const N=near();const now=new Map();let z=0;
     // picture odds, leaned on what's likely at this spot (like the photo flow)
     for(const x of r){if(!SP[x.id])continue;const o=N&&N.by.get(+x.id);const s=x.score*(o?(.55+.9*o.p):.6);now.set(+x.id,s);z+=s}
