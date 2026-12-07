@@ -158,3 +158,21 @@ dl.obs{display:grid;grid-template-columns:60px 1fr;gap:4px 8px;font-size:13px;ma
 .camsetup{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0 10px}.camsetup p{margin:4px 0 8px}
 .camprog{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 2px}.camprog>div{height:100%;width:0;background:#1c7ed6;transition:width .2s}.camprog.hidden{display:none}
 .lhead{font-size:12.5px;font-weight:700;margin-bottom:4px}.lstep em{margin-left:auto;font-style:normal;font-size:12px;color:var(--ink2)}.lstep{opacity:.6}.lstep.ok{opacity:1}
+/* live camera */
+#live{position:fixed;inset:0;z-index:60;background:#000;color:#fff;overflow:hidden}
+#live video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#live .lvframe{position:absolute;left:50%;top:44%;width:min(72vw,72vh);aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.55);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.18)}
+#live .lvtop{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;align-items:center;gap:10px}
+#live .lvst{flex:1;text-align:center;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000}
+#live .lvb{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:18px}
+#live .lvlad{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 176px);transform:translateX(-50%);display:flex;gap:10px;padding:8px 14px;border-radius:20px;background:rgba(0,0,0,.45)}
+#live .lvlad i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.7);transition:all .3s}
+#live .lvlad i.on{background:#3fbf6f;border-color:#3fbf6f;box-shadow:0 0 8px #3fbf6f}
+#live .lvlad i:last-child{width:20px;height:20px;margin-top:-2px}
+#live .lvname{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 112px);text-align:center;text-shadow:0 1px 4px #000}
+#live .lvname b{display:block;font-size:19px}#live .lvname small{font-size:13px;opacity:.9}
+#live .lvshut{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translateX(-50%);width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25)}
+#live .lvshut.pulse{background:#3fbf6f;animation:lvp 1s infinite}
+@keyframes lvp{50%{box-shadow:0 0 0 12px rgba(63,191,111,.35)}}
+#card .ch[data-id] .ph,#card .ch[data-id] h3,#card li[data-id]{cursor:pointer}
+#card .ch[data-id] h3::after{content:" ›";opacity:.5}

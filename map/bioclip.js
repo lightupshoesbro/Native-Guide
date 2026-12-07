@@ -19,8 +19,8 @@ async function fetchBytes(url,onP,label){const r=await fetch(url);if(!r.ok)throw
 async function setup(onP){const ort=await loadOrt();const c=await caches.open(CACHE);
   // 1. label vectors from the text encoder
   const T=await (await fetch("cam/label_tokens.json")).json();
-  const tb=await fetchBytes(TXT,onP,"Downloading the label model");
-  let ts=await ort.InferenceSession.create(tb,{executionProviders:["wasm"]});
+  let tb=await fetchBytes(TXT,onP,"Downloading the label model");
+  onP&&onP("Loading the label model (1-3 min, keep the screen on)",1);let ts=await ort.InferenceSession.create(tb,{executionProviders:["wasm"]});tb=null;
   const N=T.tok.length,D=512,E=new Float32Array(N*D);const B=8;
   for(let i=0;i<N;i+=B){const n=Math.min(B,N-i);const a=new BigInt64Array(n*77);for(let j=0;j<n;j++){const t=T.tok[i+j];for(let k=0;k<77;k++)a[j*77+k]=BigInt(k<t.length?t[k]:0)}
     const out=await ts.run({[ts.inputNames[0]]:new ort.Tensor("int64",a,[n,77])});const v=out[ts.outputNames[0]].data;
@@ -31,8 +31,8 @@ async function setup(onP){const ort=await loadOrt();const c=await caches.open(CA
   emb=E;ids=T.ids;
   // 2. image encoder, kept for offline use
   const ib=await fetchBytes(IMG,onP,"Downloading the camera model");
-  await c.put(new Request(IMG),new Response(ib));
-  imgS=await ort.InferenceSession.create(ib,{executionProviders:["wasm"]});
+  onP&&onP("Saving the camera model for offline use",1);await c.put(new Request(IMG),new Response(ib));
+  onP&&onP("Loading the camera model (1-3 min, keep the screen on)",1);imgS=await ort.InferenceSession.create(ib,{executionProviders:["wasm"]});
   try{localStorage.setItem("fm_cam_ready",VER)}catch(e){}onP&&onP("Ready",1);return true}
 async function ensure(){if(imgS&&emb)return;const ort=await loadOrt();const c=await caches.open(CACHE);
   if(!emb){const r=await c.match(new Request(new URL(EMB,location.href).href)),q=await c.match(new Request(new URL(IDS,location.href).href));if(!r||!q)throw new Error("not set up");emb=new Float32Array(await r.arrayBuffer());ids=await q.json()}

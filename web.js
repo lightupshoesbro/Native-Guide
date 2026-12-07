@@ -107,7 +107,7 @@ window.fjSugg=function(id){const s=D.sp[id];if(!s)return [];
   return ["What does it grow on?","Which bugs use it?","When does it come up here?","Where should I look?","Look-alikes in the app?","Is it safe to touch or eat?"]};
 /* ---------- Field Map as its own screen ---------- */
 function mapScreen(){let ov=document.getElementById("mapOv");if(!ov){ov=document.createElement("div");ov.id="mapOv";
-    ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation"></iframe>`;
+    ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation; camera; web-share"></iframe>`;
     document.body.appendChild(ov);document.getElementById("mapBack").onclick=()=>{fjDrainMap();ov.classList.remove("on");document.body.classList.remove("mapon");try{history.replaceState(null,"",location.pathname)}catch(e){}}}
   ov.classList.add("on");document.body.classList.add("mapon")}
 window.fjMap=mapScreen;
@@ -249,6 +249,11 @@ window.fjGeoFind=function(id){if(!navigator.geolocation||id==null)return;
   try{navigator.geolocation.getCurrentPosition(p=>{if((p.coords.accuracy||0)<=150)save(p)},()=>{},{enableHighAccuracy:true,maximumAge:60000,timeout:15000})}catch(e){}};
 
 /* finds logged on the Field Map: check them off here so they count for XP, badges, goals and challenges */
+
+/* species info card on top of the map (from a map bubble or the camera's confirm page) */
+window.fjCard=function(id){const F=window.__FJ;if(!F||!F.D.sp[id])return;F.openDetail(id,false);document.body.classList.add("fjcard");const d=document.getElementById("detail");if(d)d.scrollTop=0;
+  if(!window.__fjCardObs&&d){window.__fjCardObs=new MutationObserver(()=>{if(!d.classList.contains("on"))document.body.classList.remove("fjcard")});window.__fjCardObs.observe(d,{attributes:true,attributeFilter:["class"]})}};
+(function(){const st=document.createElement("style");st.textContent="body.fjcard .detail{z-index:9600}";document.head.appendChild(st)})();
 window.fjDrainMap=function(){const F=window.__FJ;if(!F||!F.mapFind)return;let q=[];try{q=JSON.parse(localStorage.getItem("fj-map-queue")||"[]")}catch(e){}if(!q.length)return;
   try{localStorage.setItem("fj-map-queue","[]")}catch(e){}let n=0;for(const x of q){try{n+=F.mapFind(x.id,x.area)||0}catch(e){}}
   if(n){try{F.renderAll()}catch(e){}}};

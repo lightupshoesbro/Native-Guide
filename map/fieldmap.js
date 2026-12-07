@@ -183,19 +183,26 @@ function openLogSheet(la,lo){const card=$("#card");const near=S.lastCalc&&dist(l
   $("#lgQ").oninput=run;kch();run();setTimeout(()=>{try{$("#lgQ").focus()}catch(e){}},50)}
 let pinM=null;
 function confirmLog(id,la,lo,near){const card=$("#card");const r=near&&near.by.get(id);const ak=areaFor(la,lo);const inJ=(()=>{try{const P=window.parent&&window.parent.__FJ;return !!(P&&P.D&&P.D.sp[id])}catch(e){return false}})()||!(SP[id][7]&16);
-  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div>${r?`<span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span>`:""}</div></div></div>
-   <label class="trow"><input type="checkbox" id="lgJ" ${inJ&&ak?"checked":""} ${inJ&&ak?"":"disabled"}> Also check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:" (outside your areas)"}</label>
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div>${r?`<span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span>`:""}</div></div></div>
+   <label class="trow"><input type="checkbox" id="lgJ" ${inJ?"checked":"disabled"}> Also check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:" (as found, outside your areas)"}</label>
    <label class="rrow" style="margin:6px 0">Note <input id="lgN" type="text" maxlength="140" placeholder="optional: doorway web, under a log..."></label>
    <div class="cact"><button class="btn" id="lgSave">📌 Save find</button><button class="btn ghost" id="lgBack">Back</button></div>`;
   $("#cX").onclick=()=>{closeCard();if(pinM){pinM.remove();pinM=null}};$("#lgBack").onclick=()=>openLogSheet(la,lo);
   $("#lgSave").onclick=()=>{const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1};const n=$("#lgN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG);
-    if($("#lgJ").checked&&ak)queueJ({id,area:ak,t:e.t});
+    if($("#lgJ").checked)queueJ({id,area:ak||"all",t:e.t});
     if(pinM){pinM.remove();pinM=null}closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
 function openMine(b){const e=b.mine;const card=$("#card");const id=b.id;
-  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div><span class="pill blue">📌 Your find · ${new Date(e.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span></div></div></div>
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div><span class="pill blue">📌 Your find · ${new Date(e.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span></div></div></div>
    ${e.ph?`<div class="camph sm" id="mPh"></div>`:""}${e.note?`<p>${esc(e.note)}</p>`:""}<p class="fine">${esc((HAB[habAt(e.la,e.lo)]||HAB.res)[0])}${e.p!=null?` · the map gave it ${Math.round(e.p*100)}% here`:""}</p>
    <div class="cact"><button class="btn ghost" id="mDel">Delete pin</button></div>`;
   card.classList.remove("hidden");if(e.ph)photoURL(new URL(e.ph,location.href).href).then(u=>{const el=$("#mPh");if(u&&el)el.style.backgroundImage=`url('${u}')`;else if(el)el.remove()});$("#cX").onclick=closeCard;$("#mDel").onclick=()=>{const i=LOG.indexOf(e);if(i>=0)LOG.splice(i,1);LS.set("fm_log",LOG);closeCard();toast("Pin deleted");recalc(true);renderAcc()}}
+/* open the Field Journal's species card on top of the map (the map runs inside the journal) */
+function hasInfo(){try{return !!(window.parent&&window.parent!==window&&window.parent.fjCard)}catch(e){return false}}
+function inJ(id){try{const P=window.parent&&window.parent.__FJ;return !!(P&&P.D&&P.D.sp[id])}catch(e){return false}}
+function openInfo(id){if(hasInfo()&&inJ(id)){window.parent.fjCard(+id);return}window.open("https://www.inaturalist.org/taxa/"+id,"_blank","noopener")}
+/* camera roll: phones only allow saving through the share sheet ("Save Image") */
+function canRoll(){try{return !!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(["x"],{type:"image/jpeg"})],"t.jpg",{type:"image/jpeg"})]}))}catch(e){return false}}
+function toRoll(blob,id,t){try{const f=new File([blob],(sS(id)||"find").replace(/[^A-Za-z]+/g,"_")+"_"+new Date(t).toISOString().slice(0,16).replace(/[:T]/g,"-")+".jpg",{type:"image/jpeg"});navigator.share({files:[f],title:sN(id)}).catch(()=>{})}catch(e){}}
 /* finds go to the Field Journal (check-offs, XP, goals and challenges); queued so they also work when the map is opened on its own */
 function queueJ(x){try{const q=JSON.parse(localStorage.getItem("fj-map-queue")||"[]");q.push(x);localStorage.setItem("fj-map-queue",JSON.stringify(q.slice(-500)))}catch(e){}try{const P=window.parent;if(P&&P!==window&&P.fjDrainMap)P.fjDrainMap()}catch(e){}}
 let map=null,mapReady=false;
@@ -505,23 +512,23 @@ function openBubble(b){const id=b.id;const r=b.r||(id&&S.lastCalc?S.lastCalc.by.
   const ph=id&&thumbCss(id)?`<div class="ph" style="${thumbCss(id)}"></div>`:b.o&&b.o.ph?`<div class="ph" style="background-image:url('${esc(b.o.ph)}')"></div>`:`<div class="ph">${id?gEm(id):"❔"}</div>`;
   const tip=id&&SP[id][8]?`<div class="tip">💡 ${esc(SP[id][8])}</div>`:"";
   const link=b.o?b.o.u:`https://www.inaturalist.org/taxa/${id}`;
-  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch">${ph}<div class="nm"><h3>${esc(name)}</h3><i>${esc(sci)}</i><div>${intro}${pill}</div></div></div>
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"${id?` data-id="${id}"`:""}>${ph}<div class="nm"><h3>${esc(name)}</h3><i>${esc(sci)}</i><div>${intro}${pill}</div></div></div>
    <ul class="why">${why.slice(0,6).map(w=>`<li><span>${w[0]}</span><span>${esc(w[1])}</span></li>`).join("")}</ul>${tip}
    <div class="cact">${id?`<button class="btn" id="cFound">✓ Found it</button><button class="btn ghost" id="cMiss">Not here</button>`:""}<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">iNaturalist ↗</a></div>`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard;
   if(id){$("#cFound").onclick=()=>logIt(id,b,false);$("#cMiss").onclick=()=>logIt(id,b,true)}}
-function logIt(id,b,miss){const st=b.live?"live":b.ring||b.col;LOG.push({id,la:S.la,lo:S.lo,t:tnow(),st,p:b.r?Math.round(b.r.p*100)/100:null,miss:miss?1:0});LS.set("fm_log",LOG);
+function logIt(id,b,miss){const st=b.live?"live":b.ring||b.col;const t0=tnow();LOG.push({id,la:S.la,lo:S.lo,t:t0,st,p:b.r?Math.round(b.r.p*100)/100:null,miss:miss?1:0});LS.set("fm_log",LOG);if(!miss)queueJ({id,area:(S.la!=null&&areaFor(S.la,S.lo))||"all",t:t0});
   toast(miss?"Noted. Odds for "+sN(id)+" will drop a little here.":"Logged "+sN(id)+". It's grey on your map now.");closeCard();recalc(true);renderAcc()}
 function openPlant(p){const card=$("#card");const rows=[...p.sp.entries()].sort((a,b)=>b[1].n-a[1].n);
   let html=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph"><img src="${window.FM3D.icon(p.type)}" alt=""></div><div class="nm"><h3>${esc(PTN[p.type]||"Plants")}</h3><i>${p.n?`${p.n} research-grade record${p.n>1?"s":""} in this patch`:esc((HAB[p.hab]||["Habitat"])[0])+" patch (no records yet)"}</i></div></div>`;
-  if(rows.length)html+=`<ul class="plist">${rows.slice(0,12).map(([id,e])=>`<li><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b>${isIntro(id)?" <span class='pill intro'>Intro</span>":""}<small>${e.n}× · ${ymTxt(e.last)}</small></li>`).join("")}</ul>`;
+  if(rows.length)html+=`<ul class="plist">${rows.slice(0,12).map(([id,e])=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b>${isIntro(id)?" <span class='pill intro'>Intro</span>":""}<small>${e.n}× · ${ymTxt(e.last)}</small></li>`).join("")}</ul>`;
   else{// likely plants for this habitat in the nearest area
     const pc={oak:"W",rip:"R",css:"S",chap:"S",grassN:"O",grassA:"O",wet:"R",water:"R",sand:"O",park:"O",golf:"O",farm:"O",garden:"O",nursery:"O",cemetery:"O",rock:"S"}[p.hab]||"O";const a=areaW(p.la,p.lo)[0][0];
     const L=Object.entries(F.rec[a.k]).filter(([id,r])=>sK(+id)==="p"&&SP[id]&&SP[id][5]===pc&&(!S.f.native||!isIntro(+id))).map(([id,r])=>[id,r,r[0]*(INDK[id]===p.hab?4:INDK[id]?.4:1)]).sort((x,y)=>y[2]-x[2]).slice(0,8);
     html+=`<p class="tip">Nobody has logged plants on this exact patch yet. Common ${esc((F.cats.p||{})[pc]||"")} plants in ${esc(a.name)}:</p><ul class="plist">${L.map(([id,r])=>`<li><span class="th" style="${thumbCss(+id)}"></span><b>${esc(sN(+id))}</b><small>${r[0]} records</small></li>`).join("")}</ul>`}
   // bugs that use these plants
   if(S.lastCalc&&rows.length){const ids=new Set(rows.map(r=>r[0]));const bugs=S.lastCalc.res.filter(r=>sK(r.id)!=="p"&&(SP[r.id][9]||[]).some(h=>ids.has(h[0]))).slice(0,6);
-    if(bugs.length)html+=`<h4 style="margin:12px 0 4px">Look on these for</h4><ul class="plist">${bugs.map(r=>`<li><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b><small>${oddsTxt(r.p)}</small></li>`).join("")}</ul>`}
+    if(bugs.length)html+=`<h4 style="margin:12px 0 4px">Look on these for</h4><ul class="plist">${bugs.map(r=>`<li data-id="${r.id}"><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b><small>${oddsTxt(r.p)}</small></li>`).join("")}</ul>`}
   html+=`<div class="cact"><button class="btn" id="pYes">✓ Plants are here</button><button class="btn ghost" id="pNo">Not here</button></div>`;
   card.innerHTML=html;card.classList.remove("hidden");$("#cX").onclick=closeCard;
   const plog=miss=>{const ids=rows.length?rows.slice(0,3).map(r=>r[0]):[];PLOG.push({la:p.la,lo:p.lo,t:tnow(),type:p.type,hab:p.hab||null,ids,miss:miss?1:0});LS.set("fm_plog",PLOG);toast(miss?"Noted: this patch will show less.":"Thanks: this patch is confirmed.");closeCard();recalc(true);renderAcc()};
@@ -532,9 +539,9 @@ function openInv(p){if(!p)return;const card=$("#card");const tot=p.top.reduce((a
   const nat=[];for(const [i,d] of obsNear(p.c[0],p.c[1],Math.max(60,p.r))){const id=OID[i];if(sK(id)==="p"&&!isIntro(id)&&!nat.includes(id))nat.push(id)}
   const bugs=S.lastCalc?S.lastCalc.res.filter(r=>sK(r.id)==="a"&&r.p>=.2).slice(0,8):[];
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph" style="${thumbCss(main[0])||""}">${thumbCss(main[0])?"":"⚠️"}</div><div class="nm"><h3>${esc(ECO.invName(main[0],p))} patch</h3><i>${p.mine?"Marked by you":`Invasive growth · ${p.n} introduced-plant records${p.nat?`, ${p.nat} native`:""}`}</i><div><span class="pill red">Mostly ${esc(ECO.invName(main[0]))} (${Math.round(main[1]/tot*100)}%)</span></div></div></div>
-   <ul class="plist">${p.top.map(([tx,n])=>`<li><span class="th" style="${thumbCss(tx)}"></span><b>${esc(ECO.invName(tx))}</b><small>${n} records</small></li>`).join("")}</ul>
-   ${nat.length?`<h4 style="margin:12px 0 4px">Native plants still holding on here</h4><ul class="plist">${nat.slice(0,6).map(id=>`<li><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b></li>`).join("")}</ul>`:""}
-   ${bugs.length?`<h4 style="margin:12px 0 4px">Bugs still likely here</h4><ul class="plist">${bugs.map(r=>`<li><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b>${isIntro(r.id)?" <span class='pill red'>Invasive</span>":""}<small>${oddsTxt(r.p)}</small></li>`).join("")}</ul>`:""}
+   <ul class="plist">${p.top.map(([tx,n])=>`<li data-id="${tx}"><span class="th" style="${thumbCss(tx)}"></span><b>${esc(ECO.invName(tx))}</b><small>${n} records</small></li>`).join("")}</ul>
+   ${nat.length?`<h4 style="margin:12px 0 4px">Native plants still holding on here</h4><ul class="plist">${nat.slice(0,6).map(id=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b></li>`).join("")}</ul>`:""}
+   ${bugs.length?`<h4 style="margin:12px 0 4px">Bugs still likely here</h4><ul class="plist">${bugs.map(r=>`<li data-id="${r.id}"><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b>${isIntro(r.id)?" <span class='pill red'>Invasive</span>":""}<small>${oddsTxt(r.p)}</small></li>`).join("")}</ul>`:""}
    <p class="fine">${p.mine?"You marked this patch. ":"Drawn from research-grade iNaturalist records of introduced plants clustered in one spot. "}Bubbles inside the patch stay on, because many bugs still use these plants.</p>
    <div class="cact"><button class="btn" id="ivYes">✓ Still invasive here</button><button class="btn ghost" id="ivNo">✗ ${p.mine?"Remove my patch":"Not here"}</button></div>`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard;$("#ivYes").onclick=()=>fixInv(p,true);$("#ivNo").onclick=()=>fixInv(p,false)}
@@ -545,7 +552,7 @@ function openBurn(b,la,lo){const card=$("#card");const mon=new Date(tnow()).getM
   const stTxt={smoke:"Freshly burned: smoke and ash. Fire beetles and smoke flies arrive within days.",fresh:"Recently burned: bare ground, resprouting shrubs, and fire-follower wildflowers each spring.",regrow:"Regrowing: shrubs are filling back in and fire followers are fading.",young:"Young regrowth: shrubs are back but the canopy is still open.",mature:"Long recovered: this fire is mostly history now."}[st];
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph">🔥</div><div class="nm"><h3>${esc(b.name)} Fire (${b.year})</h3><i>${esc(ECO.burnTxt(b))}${b.acres?` · ${b.acres.toLocaleString()} acres`:""}</i></div></div>
    <p class="tip">${esc(stTxt)}${b.prev.length?` Earlier fires here: ${esc(b.prev.join(", "))}.`:""}</p>
-   ${rows.length?`<h4 style="margin:12px 0 4px">Sprouting or drawn to the burn now</h4><ul class="plist">${rows.slice(0,12).map(([id,f,why])=>`<li><span class="th" style="${thumbCss(id)}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(why)}</small></li>`).join("")}</ul>`:`<p class="fine">No fire followers are expected this month at this burn age.</p>`}
+   ${rows.length?`<h4 style="margin:12px 0 4px">Sprouting or drawn to the burn now</h4><ul class="plist">${rows.slice(0,12).map(([id,f,why])=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(why)}</small></li>`).join("")}</ul>`:`<p class="fine">No fire followers are expected this month at this burn age.</p>`}
    <p class="fine">Fire line from CAL FIRE's official perimeters. Small fires under about 10 acres may be missing, and unburned islands inside the line aren't mapped.</p>`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard}
 /* habitat check: confirm or correct the habitat here */
@@ -615,9 +622,9 @@ function startGps(){if(!navigator.geolocation){toast("No GPS here, so starting i
     e=>{if(!got){toast("Location is off, so starting in explore mode. Tap the map to move.");startDemo()}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
 function startDemo(){S.demo=true;$("#start").classList.add("hidden");const s=F.areas[0].spots[1]||F.areas[0].spots[0];setPos(s[2],s[3],10,0);toast("Explore mode: tap the map to move your dot")}
 /* ---------- wiring ---------- */
-function wire(){$("#goGps").onclick=startGps;$("#goDemo").onclick=startDemo;
+function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;if(t.closest("button,a,input,label"))return;const ch=t.closest(".ch[data-id] .ph,.ch[data-id] h3,.ch[data-id] i,li[data-id]");if(!ch)return;const el=ch.closest("[data-id]");if(el&&+el.dataset.id)openInfo(+el.dataset.id)});$("#goGps").onclick=startGps;$("#goDemo").onclick=startDemo;
   $("#btnPanel").onclick=openPanel;$("#panelX").onclick=closePanel;$("#scrim").onclick=closePanel;
-  $("#btnCam").onclick=openCam;$("#btnMe").onclick=()=>{S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
+  $("#btnCam").onclick=openLive;$("#btnMe").onclick=()=>{S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
   $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);map.easeTo({pitch:S.pitch?50:0});$("#btn3d").textContent=S.pitch?"3D":"2D"};$("#btn3d").textContent=S.pitch?"3D":"2D";
   $("#btnMode").onclick=()=>{S.mode=S.mode==="auto"?"drive":S.mode==="drive"?"walk":S.mode==="walk"?"custom":"auto";LS.set("fm_mode",S.mode);toast(S.mode==="auto"?"Auto: switches to driving above 15 mph":S.mode==="drive"?"Driving view: wider radius, fewer bubbles":S.mode==="custom"?"My finds: only your own pins. Tap the map to log a find":"Walking view");if(S.mode!=="custom"&&S.la==null)recalc(true);trackBar();if(S.la!=null)setPos(S.la,S.lo,S.acc,S.spd);recalc(true)};
   $("#btnLegend").onclick=()=>{const l=$("#legend");if(l.classList.contains("hidden")){legend();l.classList.remove("hidden")}else l.classList.add("hidden")};
@@ -667,18 +674,69 @@ async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&l
   draw()}
 function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&near.by.get(id);const ak=la!=null?areaFor(la,lo):null;const t=tnow();const hab=la!=null?(HAB[habAt(la,lo)]||HAB.res)[0]:"";
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph sm" style="background-image:url('${P.url}')"></div>
-   <div class="ch"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i>${r?`<div><span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span></div>`:""}</div></div>
-   <p class="fine">${LADDER(id).map(x=>esc(x[1])).join(" › ")}</p>
+   <div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i>${r?`<div><span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span></div>`:""}</div></div>
+   <p class="fine">${LADDER(id).map(x=>esc(x[1])).join(" › ")}</p>${hasInfo()&&inJ(id)?`<button class="btn ghost" style="width:100%;margin:4px 0" id="cmInfo">📖 Compare with the info card</button>`:""}
    <dl class="obs"><dt>When</dt><dd>${new Date(t).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</dd><dt>Where</dt><dd>${la!=null?`${la.toFixed(5)}, ${lo.toFixed(5)}${S.acc?` (±${Math.round(S.acc)} m)`:""}<br>${esc(hab)}`:"No GPS fix: the pin can't be placed"}</dd><dt>ID by</dt><dd>${engine?"Camera model, confirmed by you":"You"}</dd></dl>
    <label class="rrow" style="margin:6px 0">Note <input id="cmN" type="text" maxlength="200" placeholder="behavior, host plant, how many..."></label>
    <label class="trow"><input type="checkbox" id="cmPin" ${la!=null?"checked":"disabled"}> Pin it on the map (My finds)</label>
-   <label class="trow"><input type="checkbox" id="cmJ" ${ak?"checked":"disabled"}> Check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:""}</label>
+   <label class="trow"><input type="checkbox" id="cmJ" ${inJ(id)?"checked":"disabled"}> Check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:inJ(id)?" (as found)":" (not in your list)"}</label>
+   ${canRoll()?`<label class="trow"><input type="checkbox" id="cmRoll" ${LS.get("fm_roll",1)?"checked":""}> Save the photo to my camera roll</label>`:""}
    <div class="cact"><button class="btn" id="cmSave">Save observation</button><button class="btn ghost" id="cmNat">Copy for iNaturalist</button></div>`;
-  $("#cX").onclick=closeCard;
+  $("#cX").onclick=closeCard;if($("#cmInfo"))$("#cmInfo").onclick=()=>openInfo(id);
   $("#cmNat").onclick=()=>{const txt=sS(id);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied “"+txt+"”. Paste it as the species in iNaturalist")).catch(()=>toast(txt));window.open("https://www.inaturalist.org/observations/upload","_blank","noopener")};
-  $("#cmSave").onclick=async()=>{const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
+  $("#cmSave").onclick=async()=>{if($("#cmRoll")){LS.set("fm_roll",$("#cmRoll").checked?1:0);if($("#cmRoll").checked)toRoll(P.blob,id,t)}const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
     if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
-    if($("#cmJ").checked&&ak)queueJ({id,area:ak,t});closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
+    if($("#cmJ").checked)queueJ({id,area:ak||"all",t});closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
+
+/* ---------- live camera: Seek-style ladder that climbs while the camera is open ---------- */
+let LIN=null;async function linLoad(){if(LIN)return LIN;try{const j=await (await fetch("cam/lin.json")).json();LIN=j}catch(e){LIN={n:[],r:{}}}return LIN}
+const LRANK=["Kingdom","Phylum","Class","Order","Family","Genus","Species"];
+function linOf(id){const r=LIN&&LIN.r[id];const a=r?r.map(i=>LIN.n[i]):[];while(a.length<6)a.push("");return [...a,sN(id)]}
+let LV=null;
+async function openLive(){
+  if(!(window.FM_CAM&&window.FM_CAM.ready)||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){openCam();return}
+  await linLoad();
+  const ov=document.createElement("div");ov.id="live";ov.innerHTML=`<video id="lvV" playsinline muted autoplay></video><div class="lvframe"></div>
+   <div class="lvtop"><button class="lvb" id="lvX">✕</button><div class="lvst" id="lvSt">Starting camera…</div><button class="lvb" id="lvPick" title="Pick a photo">🖼️</button></div>
+   <div class="lvlad" id="lvLad">${LRANK.map((k,i)=>`<i data-i="${i}"></i>`).join("")}</div>
+   <div class="lvname" id="lvNm"><b>Point at a living thing</b><small>Hold steady, about a hand's length away</small></div>
+   <button class="lvshut" id="lvShut" aria-label="Take photo"></button>`;
+  document.body.appendChild(ov);
+  const st={on:true,ema:new Map(),top:null,steady:0,busy:false,best:null,stream:null};LV=st;
+  const close=()=>{st.on=false;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());ov.remove();LV=null};
+  $("#lvX").onclick=close;$("#lvPick").onclick=()=>{close();openCam()};
+  try{st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){close();toast("Camera blocked, so pick or take a photo instead");openCam();return}
+  const v=$("#lvV");v.srcObject=st.stream;try{await v.play()}catch(e){}
+  $("#lvSt").textContent="Scanning…";
+  const grab=(m)=>{const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const sc=m/Math.min(w,h);const c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c};
+  const near=()=>S.lastCalc&&S.la!=null&&dist(S.la,S.lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
+  const tick=async()=>{if(!st.on)return;if(st.busy||!v.videoWidth||document.hidden){setTimeout(tick,250);return}
+    st.busy=true;try{const c=grab(256);const r=c&&await window.FM_ID(c);if(r&&st.on)step(r)}catch(e){$("#lvSt").textContent="The model stopped: "+(e&&e.message||"error")}
+    st.busy=false;if(st.on)setTimeout(tick,120)};
+  const step=(r)=>{const N=near();const now=new Map();let z=0;
+    // picture odds, leaned on what's likely at this spot (like the photo flow)
+    for(const x of r){if(!SP[x.id])continue;const o=N&&N.by.get(+x.id);const s=x.score*(o?(.55+.9*o.p):.6);now.set(+x.id,s);z+=s}
+    const a=st.ema.size?.45:1;const keys=new Set([...now.keys(),...st.ema.keys()]);
+    for(const k of keys){const nv=(now.get(k)||0)/(z||1);const ov2=st.ema.get(k)||0;const m=ov2*(1-a)+nv*a;if(m<1e-4)st.ema.delete(k);else st.ema.set(k,m)}
+    let top=null,tp=0;for(const [k,p] of st.ema)if(p>tp){tp=p;top=k}
+    if(top===st.top)st.steady++;else{st.top=top;st.steady=0}
+    if(!top)return;const L=linOf(top);const sums=L.map(()=>0);
+    for(const [k,p] of st.ema){const l=linOf(k);for(let i=0;i<7;i++){if(l[i]&&l[i]===L[i])sums[i]+=p;else break}}
+    // a rank lights once it holds at least 60% and the frames agree
+    let deep=-1;for(let i=0;i<7;i++){if(L[i]&&sums[i]>=(i===6?.7:.6)&&(st.steady>=1||i<3))deep=i;else if(L[i])break}
+    st.best={id:top,deep,L,sums};
+    $("#lvLad").querySelectorAll("i").forEach((d,i)=>{d.className=i<=deep?"on":"";d.title=LRANK[i]});
+    const nm=$("#lvNm");
+    if(deep===6){nm.innerHTML=`<b>${esc(sN(top))}</b><small>${esc(sS(top))} · Species found! Take the photo</small>`;$("#lvShut").classList.add("pulse");$("#lvSt").textContent="Species found"}
+    else{$("#lvShut").classList.remove("pulse");
+      if(deep<0){nm.innerHTML=`<b>Scanning…</b><small>Get closer and hold steady</small>`;$("#lvSt").textContent="Scanning…"}
+      else{const k=LRANK[deep];const val=L[deep];nm.innerHTML=`<b>${esc(k)}: ${esc(val)}</b><small>${deep>=3?"Keep steady for a closer ID":"Move closer to see more"}</small>`;$("#lvSt").textContent=k+" found"}}};
+  $("#lvShut").onclick=async()=>{const c=grab(1024);if(!c)return;const best=st.best;const la=S.la,lo=S.lo;
+    const P={canvas:c,url:c.toDataURL("image/jpeg",.8),blob:await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85))};
+    close();
+    if(best&&best.deep>=6)camConfirm(P,best.id,la,lo,near(),true);else camResult(P,la,lo)};
+  tick()}
 
 wire();
 window.__FMT={S,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
