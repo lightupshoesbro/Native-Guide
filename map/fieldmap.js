@@ -628,8 +628,28 @@ const SEEDDEF={wind:[7,8,9,10,11],water:[5,6,7,8,9,10],bird:[8,9,10,11,0,1],cach
 function seedInfo(id){const s=SP[id];if(!s||s[2]!=="p"||isIntro(id))return null;const g=(s[1]||"").split(" ")[0];let m=SEEDG[g]||"drop",fine=0;if(m==="wind2"){m="wind";fine=1}
   const modes=[m];if(s[5]==="R"&&m!=="water")modes.push("water");
   const lag=(g==="Salix"||g==="Populus")?1:SEEDLAG[m]||2;return {m,modes,fine,lag,g}}
-function seedOn(id,info,mon){if(info.m==="cache")return SEEDDEF.cache.includes(mon);const h=F.mh[id];const tot=h?h.reduce((a,b)=>a+b,0):0;
-  if(tot<4)return SEEDDEF[info.m].includes(mon);const mx=Math.max(...h);const a=h[(mon-info.lag+12)%12],b=h[(mon-info.lag+11)%12];return Math.max(a,b)/mx>=.35}
+/* when each native actually holds ripe seed here (months 0 = Jan), from local flora timing; species entries beat genus entries */
+const R_=(a,b)=>{const o=[];for(let m=a;;m=(m+1)%12){o.push(m);if(m===b)break}return o};
+const SEEDMO={"Baccharis":R_(9,0),"Baccharis salicifolia":R_(4,9),"Ericameria":R_(9,11),"Isocoma":R_(9,11),"Lepidospartum":R_(9,11),"Hazardia":R_(9,11),"Solidago":R_(9,10),"Euthamia":R_(9,10),"Erigeron":R_(5,9),"Laennecia":R_(7,10),"Pseudognaphalium":R_(5,9),"Gnaphalium":R_(5,9),"Senecio":R_(4,8),"Brickellia":R_(9,10),"Corethrogyne":R_(9,11),"Lessingia":R_(9,11),"Heterotheca":R_(8,10),"Cirsium":R_(6,8),"Stephanomeria":R_(8,10),"Malacothrix":R_(3,5),"Rafinesquia":R_(3,5),"Uropappus":R_(3,5),"Acourtia":R_(9,10),"Encelia":R_(4,7),"Encelia farinosa":R_(3,5),"Artemisia":R_(9,11),"Artemisia californica":R_(10,0),"Eriogonum":R_(8,11),"Chaenactis":R_(4,6),"Layia":R_(3,5),"Lasthenia":R_(2,4),"Madia":R_(5,7),"Deinandra":R_(7,10),"Grindelia":R_(7,10),"Gutierrezia":R_(8,10),"Ambrosia":R_(8,11),"Xanthium":R_(8,11),"Helianthus":R_(7,10),"Achillea":R_(5,8),"Eriophyllum":R_(5,7),
+ "Typha":R_(8,11),"Salix":R_(2,4),"Populus":R_(2,4),"Platanus":R_(10,1),"Asclepias":R_(7,10),"Epilobium":R_(9,11),"Clematis":R_(5,8),"Cercocarpus":R_(6,8),"Fraxinus":R_(8,10),"Acer":R_(5,7),"Alnus":R_(8,10),"Hesperoyucca":R_(6,8),"Yucca":R_(7,9),"Imperata":R_(8,10),"Muhlenbergia":R_(9,11),
+ "Quercus":R_(8,11),"Juglans":R_(8,10),"Pinus":R_(8,10),"Aesculus":R_(8,10),
+ "Heteromeles":R_(10,1),"Rhus":R_(4,6),"Malosma":R_(6,8),"Toxicodendron":R_(7,10),"Sambucus":R_(6,9),"Rubus":R_(4,6),"Rosa":R_(8,11),"Prunus":R_(8,11),"Frangula":R_(7,10),"Rhamnus":R_(6,8),"Ribes":R_(3,6),"Symphoricarpos":R_(8,11),"Lonicera":R_(6,9),"Vitis":R_(7,9),"Berberis":R_(5,7),"Phoradendron":R_(10,2),"Umbellularia":R_(9,11),"Juniperus":R_(8,11),"Solanum":R_(5,10),"Opuntia":R_(7,10),"Bergerocactus":R_(5,8),"Arctostaphylos":R_(4,7),"Washingtonia":R_(8,0),"Marah":R_(5,7),"Cucurbita":R_(8,10),"Datura":R_(7,10),
+ "Lupinus":R_(3,6),"Eschscholzia":R_(3,6),"Acmispon":R_(4,7),"Lathyrus":R_(4,6),"Ceanothus":R_(4,6),"Geranium":R_(3,5),"Oxalis":R_(3,5),"Euphorbia":R_(5,9),"Croton":R_(6,9),"Dendromecon":R_(4,6),"Ehrendorferia":R_(5,7),"Claytonia":R_(2,4),"Calandrinia":R_(3,5),
+ "Galium":R_(3,5),"Nassella":R_(4,6),"Eriocoma":R_(4,6),"Elymus":R_(5,8),"Leymus":R_(5,8),"Cryptantha":R_(3,5),"Plagiobothrys":R_(3,5),"Amsinckia":R_(3,5),"Sanicula":R_(3,5),"Bowlesia":R_(2,4),
+ "Salvia":R_(5,8),"Phacelia":R_(4,6),"Clarkia":R_(5,7),"Adenostoma":R_(7,10),"Eriodictyon":R_(6,8),"Diplacus":R_(6,9),"Sphaeralcea":R_(4,7),"Malacothamnus":R_(6,9),"Penstemon":R_(6,8),"Keckiella":R_(6,8),"Trichostema":R_(8,10),"Stachys":R_(5,8),"Atriplex":R_(8,11),"Distichlis":R_(7,9),
+ "Juncus":R_(6,9),"Schoenoplectus":R_(6,9),"Carex":R_(5,8),"Cyperus":R_(7,10),"Eleocharis":R_(5,8),"Bolboschoenus":R_(6,9),"Scirpus":R_(6,9),"Persicaria":R_(7,10),"Rumex":R_(5,8),"Anemopsis":R_(6,9),
+ "Pentagramma":R_(1,4),"Adiantum":R_(1,4),"Pellaea":R_(1,4),"Dryopteris":R_(5,8),"Polypodium":R_(1,4),"Pteridium":R_(5,8),"Selaginella":R_(1,4),"Bryum":R_(0,3),"Ptychostomum":R_(0,3),"Syntrichia":R_(0,3),"Hyophila":R_(0,3),"Targionia":R_(0,3),"Equisetum":R_(3,6)};
+/* how much of what's logged is a mature, seeding plant: trees take years to bear and many records are saplings; annuals that made it set seed but don't persist in the same spot */
+const TREES=new Set("Quercus,Platanus,Salix,Populus,Juglans,Fraxinus,Acer,Alnus,Umbellularia,Pinus,Calocedrus,Hesperocyparis,Washingtonia,Aesculus,Sambucus,Prunus,Cercis,Parkinsonia,Chilopsis,Juniperus".split(","));
+const ANNUAL=new Set("Uropappus,Layia,Lasthenia,Matricaria,Madia,Rafinesquia,Deinandra,Malacothrix,Chaenactis,Nemophila,Amsinckia,Pholistoma,Plagiobothrys,Eucrypta,Cryptantha,Emmenanthe,Clarkia,Camissoniopsis,Collinsia,Gilia,Linanthus,Claytonia,Calandrinia,Cordylanthus,Lepidium,Descurainia,Amaranthus,Chenopodium,Trifolium,Xanthium,Phacelia,Lupinus,Helianthus,Bowlesia,Apiastrum,Uropappus,Eriastrum,Lasthenia,Pectocarya,Malacothrix,Ambrosia".split(","));
+function lifeOf(g){return TREES.has(g)?"tree":ANNUAL.has(g)?"annual":"perennial"}
+const MATURE={tree:.55,perennial:.7,annual:.85};
+function seedOn(id,info,mon){const s=SP[id];const sp=(s[1]||"").split(" ").slice(0,2).join(" ");const W=SEEDMO[sp]||SEEDMO[info.g];if(W)return W.includes(mon);
+  const h=F.mh[id];const tot=h?h.reduce((a,b)=>a+b,0):0;if(info.m==="cache")return SEEDDEF.cache.includes(mon);
+  // no local timing: use the record calendar only when it's clearly seasonal (flowers), otherwise the usual season for that seed type
+  if(tot>=8){const mx=Math.max(...h);if(mx/(tot/12)>=2){const a=h[(mon-info.lag+12)%12],b=h[(mon-info.lag+11)%12];return Math.max(a,b)/mx>=.5}}
+  return SEEDDEF[info.m].includes(mon)}
+function seedMonTxt(id){const s=SP[id];const sp=(s[1]||"").split(" ").slice(0,2).join(" ");const info=seedInfo(id);const W=SEEDMO[sp]||(info&&SEEDMO[info.g]);return W?MON[W[0]]+"–"+MON[W[W.length-1]]:""}
 // bugs that follow seeds: granivores to landing zones, seedling eaters to sprouting zones
 const GRANG=new Set("Pogonomyrmex,Veromessor,Messor,Pheidole,Solenopsis,Harpalus,Amara,Notiobia,Dicheirus,Anisodactylus,Stenolophus,Curculio,Penthobruchus,Acanthoscelides,Gryllus".split(","));
 const GRANF=new Set("Lygaeidae,Rhyparochromidae,Oxycarenidae,Rhopalidae,Largidae,Pyrrhocoridae,Cydnidae".split(","));
@@ -652,10 +672,19 @@ function computeSeeds(C,la,lo){const mon=C.mon;const W=Math.max(C.R*1.6,600);con
   const ws=w.wind_speed_10m!=null?w.wind_speed_10m:6,wdir=def?160:w.wind_direction_10m,gust=w.wind_gusts_10m||ws;const rain=S.wx?S.wx.rain7:0;
   const wF=Math.max(.35,Math.min(3.2,ws/8))*(gust>ws*1.5&&gust>15?1.3:1);
   // 1. sources: in-season native plant records, grouped into ~130 m cells per travel mode
-  const cl=new Map();const add=(id,a,b,wt)=>{const info=seedInfo(id);if(!info||!seedOn(id,info,mon))return;for(const m of info.modes){const k=m+"|"+Math.round(a/.0012)+"|"+Math.round(b/.0012);let c=cl.get(k);if(!c)cl.set(k,c={m,fine:0,la:0,lo:0,n:0,ids:new Map()});c.la+=a*wt;c.lo+=b*wt;c.n+=wt;c.fine=Math.max(c.fine,info.fine);c.ids.set(id,(c.ids.get(id)||0)+wt)}};
-  for(const [id,arr] of C.byS){if(sK(id)!=="p")continue;for(const [i,d] of arr)if(d<=W)add(id,OLA[i],OLO[i],1)}
-  for(const [id,a] of C.mine)if(sK(id)==="p")for(const e of a)if(e.d<=W)add(id,e.la,e.lo,1.5);
-  let src=[...cl.values()].map(c=>Object.assign(c,{la:c.la/c.n,lo:c.lo/c.n})).filter(c=>c.n>=1);src.sort((a,b)=>b.n-a.n);src=src.slice(0,36);
+  const cl=new Map();const spotSeen=new Set();const ncC=new Map();const planted=(a,b)=>{const k=Math.round(a/.002)+"|"+Math.round(b/.002);if(!ncC.has(k)){let c="unknown";try{c=ECO.nc(a,b).cat}catch(e){}ncC.set(k,c)}return ncC.get(k)};
+  const add=(id,a,b,yrs,own)=>{const info=seedInfo(id);if(!info||!seedOn(id,info,mon))return;
+    // one plant logged many times counts once (records within ~15 m)
+    const sk=id+"|"+Math.round(a/.00014)+"|"+Math.round(b/.00014);if(spotSeen.has(sk))return;spotSeen.add(sk);
+    const life=lifeOf(info.g);let wt=own?1:MATURE[life];
+    // annuals have to come back from seed each year, so old records say less; shrubs and trees stay put
+    if(!own)wt*=life==="annual"?Math.max(.2,Math.pow(.6,yrs)):Math.max(.45,Math.pow(.92,yrs));
+    // yard and street plantings are pruned, mowed and deadheaded, so fewer seeds get out
+    const nc=planted(a,b);if(nc==="cultivated")wt*=.55;else if(nc==="disturbed")wt*=.75;
+    for(const m of info.modes){const k=m+"|"+Math.round(a/.0012)+"|"+Math.round(b/.0012);let c=cl.get(k);if(!c)cl.set(k,c={m,fine:0,la:0,lo:0,n:0,pl:0,ids:new Map()});c.la+=a*wt;c.lo+=b*wt;c.n+=wt;c.pl++;c.fine=Math.max(c.fine,info.fine);c.ids.set(id,(c.ids.get(id)||0)+wt)}};
+  for(const [id,arr] of C.byS){if(sK(id)!=="p")continue;for(const [i,d] of arr)if(d<=W)add(id,OLA[i],OLO[i],Math.max(0,C.yy-Math.floor(OYM[i]/100)),false)}
+  for(const [id,a] of C.mine)if(sK(id)==="p")for(const e of a)if(e.d<=W)add(id,e.la,e.lo,0,true);
+  let src=[...cl.values()].filter(c=>c.n>=.5).map(c=>Object.assign(c,{la:c.la/c.n,lo:c.lo/c.n}));src.sort((a,b)=>b.n-a.n);src=src.slice(0,36);
   const zones=[],feats=[];const zone=(a,b,r,m,c,extra)=>{for(const z of zones)if(dist(z.la,z.lo,a,b)<Math.max(35,(z.r+r)*.5)){z.amt+=c.n;z.modes.add(m);for(const [id,v] of c.ids)z.ids.set(id,(z.ids.get(id)||0)+v);z.r=Math.max(z.r,r);if(extra)Object.assign(z,extra);return}
     zones.push(Object.assign({la:a,lo:b,r,amt:c.n,modes:new Set([m]),ids:new Map(c.ids)},extra||{}))};
   src.forEach((c,ci)=>{c.ci=ci;const m=c.m;
@@ -690,20 +719,20 @@ function seedWhy(m,c,Z){const W=Z.wind;
   if(m==="ant")return "Ants carry these seeds home for their oily tips and leave them in rich nest soil.";
   if(m==="pop")return "Dry pods snap open and fling seeds a few meters from the plant.";
   return "Seeds fall close to the plant and build up a seed bank in the soil."}
-function seedSpList(ids){return `<ul class="plist">${[...ids.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([id,n])=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(sS(id))} · ${Math.round(n)} nearby record${n>=1.5?"s":""} feeding this spot</small></li>`).join("")}</ul>`}
+function seedSpList(ids){return `<ul class="plist">${[...ids.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([id,n])=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(sS(id))} · ${n>=1.5?"about "+Math.round(n)+" seeding plants":"a seeding plant or two"}${seedMonTxt(id)?" · in seed "+seedMonTxt(id):""}</small></li>`).join("")}</ul>`}
 function seedBugs(z,C){const M=S.lastCalc;if(!M)return "";const L=[];for(const r of M.res){const role=seedRole(r.id);if(!role||(role===2&&z.st!=="sprout"))continue;if(r.p<.12)continue;L.push(r);if(L.length>=8)break}
   return L.length?`<h4 style="margin:12px 0 4px">Bugs drawn here</h4><ul class="plist">${L.map(r=>`<li data-id="${r.id}"><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b><small>${seedRole(r.id)===1?"Eats seeds":"Eats seedlings"} · ${oddsTxt(r.p).toLowerCase()}</small></li>`).join("")}</ul>`:""}
 function openSeedZone(z){const Z=SEEDS;if(!Z)return;const card=$("#card");const mods=[...z.modes];
   const t=z.st==="sprout"?"Native seedlings sprouting":[...z.modes].every(m=>["drop","ant","pop"].includes(m))?"Native seed bank":z.basin?"Seeds settling in the basin":"Native seeds landing here";
   const st=z.st==="sprout"?`${Math.round(Z.rain)} mm of rain this week: native seeds are germinating now. Look for tiny paired seed leaves.`:z.st==="wait"?"It's germination season (November to March), but dry: they'll sprout after the next good rain.":"The seeds rest in the soil until the winter rains.";
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph migph" style="background:${z.st==="sprout"?"#e6f4e6":"#f6ecd9"}">${z.st==="sprout"?"🌱":"🌰"}</div><div class="nm"><h3>${esc(t)}</h3><i>${mods.map(m=>SEEDM[m][0]+" "+SEEDM[m][1]).join(" · ")} · ${Math.round(z.d)} m away</i><div><span class="pill" style="background:${z.st==="sprout"?"#2f9e44":"#b07d2b"};color:#fff">Seed flow</span></div></div></div>
-   <ul class="why">${mods.map(m=>`<li><span>${SEEDM[m][0]}</span><span>${esc(seedWhy(m,null,Z))}</span></li>`).join("")}<li><span>${z.st==="sprout"?"💧":"📅"}</span><span>${esc(st)}</span></li>${z.burn?`<li><span>🔥</span><span>${esc(`Inside the ${z.burn.name} Fire (${z.burn.year}) burn: native seed banks and fire-followers are coming back here`)}</span></li>`:""}<li><span>〰️</span><span>A best guess from where native plants are logged, today's wind, creek flow and nearby trees, not measured seed counts.</span></li></ul>
+   <ul class="why">${mods.map(m=>`<li><span>${SEEDM[m][0]}</span><span>${esc(seedWhy(m,null,Z))}</span></li>`).join("")}<li><span>${z.st==="sprout"?"💧":"📅"}</span><span>${esc(st)}</span></li>${z.burn?`<li><span>🔥</span><span>${esc(`Inside the ${z.burn.name} Fire (${z.burn.year}) burn: native seed banks and fire-followers are coming back here`)}</span></li>`:""}<li><span>〰️</span><span>A best guess from where native plants in seed this month are logged, how many are likely mature, today's wind, creek flow and nearby trees. Not measured seed counts.</span></li></ul>
    <div class="tip">💡 ${z.st==="sprout"?"Check bare soil and the drip line under shrubs for seedlings, and watch for snails, slugs and cutworms eating them at night.":"Look for harvester ant trails, seed bugs and ground beetles picking through the seeds on the ground."}</div>
    <h4 style="margin:12px 0 4px">Seeds coming from</h4>${seedSpList(z.ids)}${seedBugs(z)}`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard}
 function openSeedSrc(c){const Z=SEEDS;if(!Z)return;const card=$("#card");const m=c.m;
-  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph migph">${SEEDM[m][0]}</div><div class="nm"><h3>${esc(SEEDM[m][1])}: native seeds on the move</h3><i>${Math.round(c.n)} in-season record${c.n>=1.5?"s":""} here · ${MON[new Date(tnow()).getMonth()]}</i><div><span class="pill" style="background:${SEEDM[m][2]};color:#fff">Seed flow</span></div></div></div>
-   <ul class="why"><li><span>${SEEDM[m][0]}</span><span>${esc(seedWhy(m,c,Z))}</span></li><li><span>📅</span><span>These plants are dropping seed now, judged from when they flower here.</span></li></ul>
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph migph">${SEEDM[m][0]}</div><div class="nm"><h3>${esc(SEEDM[m][1])}: native seeds on the move</h3><i>About ${Math.max(1,Math.round(c.n))} seeding plant${c.n>=1.5?"s":""} (from ${c.pl} logged spot${c.pl>1?"s":""}) · ${MON[new Date(tnow()).getMonth()]}</i><div><span class="pill" style="background:${SEEDM[m][2]};color:#fff">Seed flow</span></div></div></div>
+   <ul class="why"><li><span>${SEEDM[m][0]}</span><span>${esc(seedWhy(m,c,Z))}</span></li><li><span>📅</span><span>These plants hold ripe seed this month in our area. Saplings, young plants and pruned yard plantings count for less, and one plant logged many times counts once.</span></li></ul>
    <h4 style="margin:12px 0 4px">Plants</h4>${seedSpList(c.ids)}`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard}
 
