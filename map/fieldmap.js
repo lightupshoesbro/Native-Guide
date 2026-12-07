@@ -45,7 +45,8 @@ const CACHE=LS.get("fm_cache",{});const saveCache=()=>LS.set("fm_cache",CACHE);
 /* ---------- map ---------- */
 const ECO=window.FMECO;const HAB={};for(const [k,v] of Object.entries(ECO.HABS))HAB[k]=[v[0],v[1]];HAB.wood=["Woodland","#6f9a5a"];HAB.scrub=["Scrub","#a7b277"];HAB.grass=["Grassland","#dccf8f"];
 const OFM="https://tiles.openfreemap.org/planet";
-function style(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(sub?[["in",["get","subclass"],["literal",sub]]]:[]);
+function style(){const st=style0();st.layers=addPat(st.layers);return st}
+function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(sub?[["in",["get","subclass"],["literal",sub]]]:[]);
   const SCRUB=["scrub","heath","shrubbery"],GRASS=["grassland","meadow","fell","tundra"];
   return {version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
   sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
@@ -91,6 +92,52 @@ function style(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(s
    {id:"water-names",type:"symbol",source:"ofm","source-layer":"water_name",layout:{"text-field":["get","name"],"text-font":["Noto Sans Italic"],"text-size":11},paint:{"text-color":"#3a7a9a","text-halo-color":"#fff","text-halo-width":1}},
    {id:"burn-names",type:"symbol",source:"burnpts",minzoom:12,layout:{"text-field":["get","n"],"text-font":["Noto Sans Italic"],"text-size":11,"text-optional":true},paint:{"text-color":"#7a2e12","text-halo-color":"#fff8f0","text-halo-width":1.4}},
    {id:"spot-names",type:"symbol",source:"spots",layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":12,"text-offset":[0,1.2],"text-anchor":"top","text-optional":true},paint:{"text-color":"#1f3a2b","text-halo-color":"#fffdf7","text-halo-width":1.6}}]}}
+
+/* ---------- habitat textures: a small repeating pattern per habitat so zones read apart at a glance */
+const LHAB={"lu-res":"res","lu-urban":"urban","lu-campus":"campus","lu-park":"park","lc-farm":"farm","lu-cem":"cemetery","lc-park":"park","lc-garden":"garden","lc-golf":"golf","lc-nursery":"nursery","lc-grass":"grassA","lc-sand":"sand","lc-rock":"rock","lc-scrub":"css","lc-wet":"wet","lc-wood":"oak","water":"water"};
+function addPat(L){const out=[];for(const l of L){out.push(l);const k=LHAB[l.id];
+  if(k){const pl={id:"pt-"+l.id,type:"fill",source:l.source,"source-layer":l["source-layer"],minzoom:13,paint:{"fill-pattern":"pat-"+k,"fill-opacity":["interpolate",["linear"],["zoom"],13,0,14.5,.9]}};if(l.filter)pl.filter=l.filter;out.push(pl)}
+  else if(l.id==="refined")out.push({id:"pt-refined",type:"fill",source:"refined",minzoom:13,paint:{"fill-pattern":["concat","pat-",["get","k"]],"fill-opacity":["interpolate",["linear"],["zoom"],13,0,14.5,.9]}})}
+  return out}
+function shadeHex(h,f){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=x=>Math.max(0,Math.min(255,Math.round(f<0?x*(1+f):x+(255-x)*f)));return `rgb(${m(r)},${m(g)},${m(b)})`}
+function makePat(k){const S2=2,W=40;const c=document.createElement("canvas");c.width=c.height=W*S2;const g=c.getContext("2d");g.scale(S2,S2);
+  const col=(HAB[k]||HAB.res)[1];const dk=shadeHex(col,-.32),dk2=shadeHex(col,-.5),lt=shadeHex(col,.45);g.lineCap="round";
+  const dot=(x,y,r,f)=>{g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,7);g.fill()};const line=(a,b,c2,d,w,f)=>{g.strokeStyle=f;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke()};
+  const tuft=(x,y,h,f)=>{for(const t of [-.5,0,.5])line(x,y,x+t*h*.6,y-h,1.1,f)};
+  const R=[[6,8],[26,5],[16,20],[34,24],[8,32],[24,35]];
+  switch(k){
+   case "css":for(const [x,y] of R){dot(x,y,3.2,dk);dot(x-1,y-1,1.4,lt)}break;
+   case "chap":for(const [x,y] of R.concat([[15,9],[33,13],[2,20],[16,30]])){dot(x,y,3.4,dk2)}break;
+   case "oak":for(const [x,y] of [[10,10],[30,18],[14,31]]){dot(x+1.5,y+1.5,6,dk2);dot(x,y,6,dk);dot(x-2,y-2,2.4,lt)}break;
+   case "rip":for(const [x,y] of [[10,10],[30,22]]){dot(x,y,5.5,dk);dot(x-2,y-2,2,lt)}g.strokeStyle="#4f8fb0";g.lineWidth=1.3;g.beginPath();g.moveTo(0,34);g.bezierCurveTo(10,30,20,38,40,33);g.stroke();break;
+   case "grassN":for(const [x,y] of R)tuft(x,y+3,6,dk);break;
+   case "grassA":for(const [x,y] of R){line(x-3,y,x+3,y-3,1.3,dk);line(x,y+3,x+4,y+1,1,dk)}break;
+   case "wet":for(const [x,y] of R){line(x,y+4,x,y-4,1.2,dk2);line(x+2,y+4,x+3,y-2,1.1,dk)}break;
+   case "water":g.strokeStyle=lt;g.lineWidth=1.3;for(const y of [10,28]){g.beginPath();g.moveTo(4,y);g.quadraticCurveTo(10,y-4,16,y);g.quadraticCurveTo(22,y+4,28,y);g.stroke()}break;
+   case "sand":for(let i=0;i<22;i++)dot((i*17)%40,(i*29)%40,.9,dk);break;
+   case "rock":for(const [x,y] of [[8,12],[28,8],[20,30]]){g.fillStyle=dk;g.beginPath();g.moveTo(x-5,y+4);g.lineTo(x,y-4);g.lineTo(x+5,y+4);g.fill()}break;
+   case "farm":for(const y of [6,16,26,36])line(0,y,40,y,1.4,dk);break;
+   case "nursery":for(let x=5;x<40;x+=10)for(let y=5;y<40;y+=10)dot(x,y,2,dk);break;
+   case "garden":for(const [x,y] of [[8,8],[28,14],[14,28],[34,34]]){for(let a=0;a<5;a++)dot(x+Math.cos(a*1.26)*2.4,y+Math.sin(a*1.26)*2.4,1.6,a%2?"#e8a0b8":"#f2c94c");dot(x,y,1.2,"#fff")}break;
+   case "golf":g.fillStyle=lt;g.fillRect(0,0,40,10);g.fillRect(0,20,40,10);break;
+   case "park":for(const [x,y] of [[10,10],[30,30]]){dot(x,y,1.6,dk)}line(0,20,40,20,.8,lt);break;
+   case "cemetery":for(const [x,y] of [[8,10],[24,10],[16,26],[32,26]]){g.fillStyle=lt;g.fillRect(x-2,y-3,4,6);g.strokeStyle=dk;g.lineWidth=.6;g.strokeRect(x-2,y-3,4,6)}break;
+   case "campus":g.strokeStyle=dk;g.lineWidth=.7;for(let y=0;y<40;y+=10){g.beginPath();g.moveTo(0,y);g.lineTo(40,y);g.stroke();for(let x=(y/10%2)*10;x<40;x+=20){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+10);g.stroke()}}break;
+   case "res":for(const [x,y] of [[10,12],[30,30]]){g.fillStyle=dk;g.fillRect(x-4,y-1,8,6);g.beginPath();g.moveTo(x-5,y-1);g.lineTo(x,y-5);g.lineTo(x+5,y-1);g.fill()}break;
+   case "urban":for(let i=-40;i<40;i+=10)line(i,40,i+40,0,1,dk);break;
+   case "channel":for(const y of [8,20,32])line(0,y,40,y,1.6,dk);break;
+   default:dot(20,20,1.5,dk)}
+  return g.getImageData(0,0,W*S2,W*S2)}
+const PURL={};function patURL(k){if(PURL[k])return PURL[k];try{const d=makePat(k);const c=document.createElement('canvas');c.width=d.width;c.height=d.height;c.getContext('2d').putImageData(d,0,0);PURL[k]=c.toDataURL()}catch(e){PURL[k]=''}return PURL[k]}
+/* ---------- tap empty ground: which habitat is this? */
+const HDESC={css:"Soft gray-green shrubs like California sagebrush, black sage and buckwheat on sunny slopes.",chap:"Dense, stiff evergreen shrubs like chamise, ceanothus and scrub oak.",oak:"Coast live oak and walnut woods with shade and leaf litter.",rip:"Willows, sycamores and cottonwoods along creeks and the river.",grassN:"Grassland with native bunchgrasses and wildflowers logged nearby.",grassA:"Open grassland, mostly non-native annual grasses, mustard and filaree.",wet:"Cattails, rushes and sedges in wet ground.",water:"Lakes, ponds and the river.",sand:"Sandy washes and bare ground.",rock:"Exposed rock and outcrops.",farm:"Fields, orchards and farmland.",nursery:"Plant nursery: rows of potted and planted stock.",garden:"Gardens and allotments, mostly planted flowers and vegetables.",golf:"Golf course turf, with scattered planted trees.",park:"Mowed lawns and sports fields.",cemetery:"Cemetery lawns and planted trees.",campus:"School and campus grounds with planted landscaping.",res:"Neighborhood houses and yards.",urban:"Streets, parking lots, shops and industry.",channel:"Concrete flood channel."};
+let habPop=null;
+function tapHab(e){const fs=map.queryRenderedFeatures(e.point);let k=null;
+  for(const f of fs){const id=f.layer.id;if(id==="refined"&&f.properties.k){k=f.properties.k;break}if(LHAB[id]){k=LHAB[id];if(id==="lc-scrub"||id==="lc-wood"||id==="lc-grass"){const la=e.lngLat.lat,lo=e.lngLat.lng;k=ECO.refine(id==="lc-scrub"?"scrub":id==="lc-wood"?"wood":"grass",la,lo,waterDist(la,lo),drainDist(la,lo)).k}break}}
+  if(!k){const h=habAt(e.lngLat.lat,e.lngLat.lng);k=h||"res"}
+  const N=ECO.nc(e.lngLat.lat,e.lngLat.lng);const b=ECO.burnAt(e.lngLat.lat,e.lngLat.lng,tnow());
+  const html=`<div class="hpop"><b><span class="d" style="background:${HAB[k][1]}"></span>${esc(HAB[k][0])}</b><p>${esc(HDESC[k]||"")}</p>${N.cat!=="unknown"?`<p class="fine">Plants logged here: ${esc(ECO.NCL[N.cat])}</p>`:""}${b?`<p class="fine">🔥 ${esc(ECO.burnTxt(b))}</p>`:""}</div>`;
+  if(habPop)habPop.remove();habPop=new maplibregl.Popup({closeButton:false,maxWidth:"240px",offset:6}).setLngLat(e.lngLat).setHTML(html).addTo(map)}
 let map=null,mapReady=false;
 function initMap(la,lo){
   map=new maplibregl.Map({container:"map",style:style(),center:[lo,la],zoom:16,pitch:S.pitch?50:0,bearing:0,maxPitch:65,attributionControl:false,
@@ -101,7 +148,8 @@ function initMap(la,lo){
     map.getSource("spots").setData({type:"FeatureCollection",features:F.areas.flatMap(a=>a.spots.map(s=>({type:"Feature",properties:{n:s[1]},geometry:{type:"Point",coordinates:[s[3],s[2]]}})))});
     loadEcoLayers();mapReady=true;habDirty=true;recalc(true)});
   map.on("sourcedata",e=>{if(e.sourceId==="ofm"&&e.isSourceLoaded){habDirty=true;clearTimeout(habT);habT=setTimeout(()=>{if(S.la!=null)recalc()},700)}});
-  map.on("click",e=>{if(S.demo&&!e.originalEvent.__fm){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}});
+  map.on("styleimagemissing",e=>{const id=e.id||"";if(id.startsWith("pat-")&&!map.hasImage(id)){try{map.addImage(id,makePat(id.slice(4)),{pixelRatio:2})}catch(x){}}});
+  map.on("click",e=>{const oe=e.originalEvent;if(oe&&oe.target&&oe.target.closest&&oe.target.closest(".bub,.plant,.maplibregl-marker"))return;setTimeout(()=>{if(oe.__fm)return;if(S.demo){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}tapHab(e)},0)});
   map.on("zoomend",()=>{if(S.bub.length)drawMarkers()});map.on("pitchend",()=>{if(S.bub.length)drawMarkers()});
   map.on("dragstart",()=>{S.follow=false;$("#btnMe").classList.remove("on")});
 }
@@ -316,17 +364,21 @@ function layout(){if(!map)return;const placed=[];const ord={blue:0,green:1,grey:
   for(const b of L){const a=map.project([b.lo,b.la]);let p=a;if(a.x>-80&&a.x<W+80&&a.y>-80&&a.y<Hh+80){for(let t=0;t<60;t++){const r=t?sp*.55*Math.sqrt(t):0,ang=t*2.4+(h32(b.key)%7);const q={x:a.x+r*Math.cos(ang),y:a.y+r*Math.sin(ang)};if(!placed.some(o=>(o.x-q.x)**2+(o.y-q.y)**2<sp*sp)){p=q;break}}placed.push(p)}
     const ll=p===a?{lat:b.la,lng:b.lo}:map.unproject([p.x,p.y]);b.dla=ll.lat;b.dlo=ll.lng}
   const pp=[];const ps=S.drive?60:44;for(const q of S.plants.slice().sort((x,y)=>y.sp.size-x.sp.size||x.d-y.d)){const a=map.project([q.lo,q.la]);q.hide=pp.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps);if(!q.hide)pp.push(a)}}
+/* keep the best bubbles in each ~150 m block: seen in the last 12 h first, then near-certain, then by odds */
+function blockCap(arr,cap){const rank=b=>(b.live?3:0)+(b.blue?1.5:0)+(b.col==="blue"?1:0)+(b.r?b.r.p:0)+(b.mine?.5:0);
+  const blk=new Map();for(const b of arr.slice().sort((x,y)=>rank(y)-rank(x))){const k=Math.floor(b.la/.0014)+"_"+Math.floor(b.lo/.0017);const L=blk.get(k)||[];if(L.length<cap){b.small=L.length>=8;L.push(b);blk.set(k,L)}}
+  const keep=new Set();for(const L of blk.values())for(const b of L)keep.add(b);return arr.filter(b=>keep.has(b))}
 function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];const f=S.f;const drive=S.drive;
   const okF=id=>{const k=sK(id);if(!f.kind[k==="a"?"a":k])return false;if(f.native&&isIntro(id))return false;const g=sG(id);if(f.grp[g]===0)return false;return true};
   // live (last 12 h): blue anywhere in the region
   const cut=tnow()-12*3600e3;const liveIds=new Map();
   for(const o of S.live){if(o.t<cut&&!(o.c>=cut&&ymd(o.t)===ymd(tnow())))continue;const id=o.fid;if(id&&!okF(id))continue;if(!id&&!f.kind[o.ic==="Plantae"?"p":o.ic==="Fungi"?"f":"a"])continue;
     const red=id&&isIntro(id)&&sK(id)==="a";if(red?!f.col.red:!f.col.blue)continue;const p=freeSpot(taken,o.la,o.lo,o.oid);out.push({key:"L"+o.oid,id,o,la:p[0],lo:p[1],col:red?"red":"blue",live:1,d:dist(la,lo,o.la,o.lo)});if(id)liveIds.set(id,o)}
-  const greens=[],greys=[];const nG=drive?10:28,nGrey=drive?0:18;
+  const greens=[],greys=[];const nG=drive?14:160,nGrey=drive?0:90;
   for(const r of res){const id=r.id;if(sK(id)==="p")continue;if(!okF(id))continue;if(liveIds.has(id))continue;
     const hb=C.hostAt.get(id);const spec=(SP[id][9]||[]).some(h=>h[1]==="host"||h[1]==="gall");
     const blue=r.p>=.78&&(r.loc>=.5||(spec&&hb&&hb.d<=60&&r.sw>=.8));
-    const green=r.p>=(drive?.45:.28);
+    const green=r.p>=(drive?.45:.2);
     const rec=r.best&&r.best[2]<=R?r.best:null;
     const mine=LOG.find(e=>!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R);
     if(blue||green){if(greens.length>=nG&&!blue&&!mine)continue;let pos,logged=false;
@@ -343,7 +395,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
   // your own finds
   for(const e of LOG){if(e.miss||!SP[e.id]||!okF(e.id)||!f.col.grey)continue;if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
     const r=S.lastCalc.by.get(e.id);const p=freeSpot(taken,e.la,e.lo,h32(e.id));greys.push({key:"Y"+e.id,id:e.id,r,la:p[0],lo:p[1],col:"grey",ring:r&&r.p>=.28?"green":null,mine:e,d:dist(la,lo,p[0],p[1])})}
-  S.bub=out.concat(greens,greys);
+  S.bub=blockCap(out.concat(greens,greys),drive?6:20);
   S.plants=f.plants?plantMarkers(C):[];
   drawMarkers()}
 /* plant and fungus markers: one per real-life patch, from research-grade records, plus habitat patches with no records */
@@ -362,13 +414,13 @@ function plantMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=S.drive?.0012:.0
 /* ---------- drawing ---------- */
 const MK=new Map();let meM=null;
 function bubEl(b){const el=document.createElement("div");const id=b.id;
-  const cls=["bub",b.col];if(b.ring)cls.push(b.ring==="blue"?"rb":b.ring==="red"?"rr":"rg");if(b.live)cls.push("live");if(S.drive)cls.push("lg");else if(b.col==="grey"&&!b.ring)cls.push("sm");el.className=cls.join(" ");
+  const cls=["bub",b.col];if(b.ring)cls.push(b.ring==="blue"?"rb":b.ring==="red"?"rr":"rg");if(b.live)cls.push("live");if(S.drive)cls.push("lg");else if(b.small||(b.col==="grey"&&!b.ring))cls.push("sm");el.className=cls.join(" ");
   if(id&&thumbCss(id))el.setAttribute("style",thumbCss(id));else if(b.o&&b.o.ph)el.style.backgroundImage=`url("${b.o.ph.replace(/"/g,"")}")`;else el.innerHTML=`<span class="em">${id?gEm(id):"❔"}</span>`;
   el.title=id?sN(id):(b.o?b.o.n:"");el.addEventListener("click",e=>{e.stopPropagation();openBubble(b)});return el}
 function plantEl(p){const el=document.createElement("div");el.className="plantm"+(p.n?"":" dim");const img=document.createElement("img");img.alt=PTN[p.type]||"";img.src=window.FM3D.icon(p.type);el.appendChild(img);
   if(p.sp.size>1){const n=document.createElement("span");n.className="n";n.textContent=p.sp.size;el.appendChild(n)}
   const sz=p.n?Math.min(64,40+p.sp.size*3):36;el.style.width=el.style.height=sz+"px";el.addEventListener("click",e=>{e.stopPropagation();openPlant(p)});return el}
-function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);
+function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);
   for(const [k,m] of MK)if(!want.has(k)){m.remove();MK.delete(k)}
   for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){old.setLngLat(ll);continue}
     const el=o.type?plantEl(o):bubEl(o);const m=new maplibregl.Marker({element:el,anchor:o.type?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);MK.set(k,m)}}
@@ -480,7 +532,7 @@ async function saveRegion(){if(!("caches" in window)){toast("This browser can't 
 function openPanel(){$("#panel").classList.add("open");$("#scrim").classList.remove("hidden");renderList();renderAcc();renderOffline()}
 function closePanel(){$("#panel").classList.remove("open");$("#scrim").classList.add("hidden")}
 function legend(){const el=$("#legend");el.innerHTML=`<h4>Bubbles</h4><div class="bl"><span class="dot blue"></span>Active now: seen in the last 12 h, or near-certain here</div><div class="bl"><span class="dot green"></span>Likely around you now</div><div class="bl"><span class="dot red"></span>Invasive bug, likely or seen here</div><div class="bl"><span class="dot grey"></span>Logged here before (ring = also likely now)</div>
-  <h4>Habitat floor</h4>${Object.entries(ECO.HABS).map(([k,v])=>`<div class="lr"><i style="background:${v[1]}"></i>${v[0]}</div>`).join("")}<div class="lr"><i style="background:${HAB.chap[1]};opacity:.55"></i>Lighter patch = habitat read from plant records</div>
+  <h4>Habitat floor</h4><p class="fine" style="margin:0 0 4px">Tap any open ground on the map to see its habitat.</p>${Object.entries(ECO.HABS).map(([k,v])=>`<div class="lr"><i style="background:${v[1]} url(${patURL(k)}) 0 0/20px 20px"></i>${v[0]}</div>`).join("")}<div class="lr"><i style="background:${HAB.chap[1]};opacity:.55"></i>Lighter patch = habitat read from plant records</div>
   <h4>Overlays</h4><div class="lr"><i style="background:#6e3420;opacity:.5"></i>Burned in the last 2½ years</div><div class="lr"><i style="background:#a8572e;opacity:.35"></i>Burned 2½ to 7 years ago</div><div class="lr"><i style="background:#c08a5a;opacity:.25"></i>Burned 7 to 20 years ago</div><div class="lr"><i style="background:rgba(217,72,15,.25);border:2px dashed #c92a2a"></i>Invasive plant patch (tap it)</div><div class="lr"><i style="background:#b9c1c7"></i>Concrete flood channel</div><div class="lr"><i style="background:#0d1a3a;opacity:.3"></i>Blue tint = sundown or night</div><div class="lr"><i style="background:#7fbf98;opacity:.6"></i>Riparian corridor along creeks</div><div class="lr"><i style="background:transparent;border:2px dashed #3f7a3a"></i>Nature reserve or park edge</div>
   <h4>Plant markers</h4>${Object.entries(PTN).map(([k,v])=>`<div class="lr"><img src="${window.FM3D.icon(k)}" style="width:26px;height:26px">${v}</div>`).join("")}`}
 let toastT=0;function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),2600)}

@@ -1,6 +1,6 @@
 /* Field Map service worker: app files network-first, map tiles/fonts cache-first (plus the saved-region cache), photos cache-first. */
-const V="fm-v3";
-const APP=["./","index.html","style.css?v=3","fieldmap.js?v=3","fm3d.js?v=3","fm_data.js?v=3","fm_eco.js?v=3","eco_core.js?v=3","lib/maplibre-gl.js","lib/maplibre-gl.css","lib/three.min.js","manifest.webmanifest","icons/icon-192.png"];
+const V="fm-v4";
+const APP=["./","index.html","style.css?v=4","fieldmap.js?v=4","fm3d.js?v=4","fm_data.js?v=4","fm_eco.js?v=4","eco_core.js?v=4","lib/maplibre-gl.js","lib/maplibre-gl.css","lib/three.min.js","manifest.webmanifest","icons/icon-192.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=="fm-tiles"&&k!=="fm-img").map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET")return;

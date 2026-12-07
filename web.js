@@ -211,7 +211,7 @@ async function tileFor(z,x,y){const k=z+"/"+x+"/"+y;if(TCACHE.has(k))return TCAC
 /* the map's ecology core (habitat split, burns, invasive patches), loaded on first use */
 let ECOP=null;function ecoLoad(){if(window.FMECO)return Promise.resolve(window.FMECO);if(ECOP)return ECOP;
   const add=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-  ECOP=(window.FM?Promise.resolve():add("map/fm_data.js?v=3")).then(()=>window.FE?0:add("map/fm_eco.js?v=3")).then(()=>add("map/eco_core.js?v=3")).then(()=>window.FMECO||null).catch(()=>{ECOP=null;return null});return ECOP}
+  ECOP=(window.FM?Promise.resolve():add("map/fm_data.js?v=4")).then(()=>window.FE?0:add("map/fm_eco.js?v=4")).then(()=>add("map/eco_core.js?v=4")).then(()=>window.FMECO||null).catch(()=>{ECOP=null;return null});return ECOP}
 function baseAtTile(T,xf,yf,x,y,E){let best=null,bp=0;const P=E?E.PRI:PRI,C=E?E.classOf:classOf;
   for(const name of ["landcover","landuse","water","park"]){const L=T[name];if(!L)continue;const px=(xf-x)*L.ext,py=(yf-y)*L.ext;
     for(const se of L.feats){const f=feat(L,se);if(f.type!==3)continue;const cl=name==="park"?"park":C(name,f.props);if(!cl||(P[cl]||0)<=bp)continue;if(inRings(px,py,f.rings)){best=cl;bp=P[cl]}}}return best}
