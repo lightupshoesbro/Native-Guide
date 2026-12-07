@@ -164,8 +164,14 @@ function renderTrack(){const el=$("#fTrack");if(!el)return;const T=S.f.track||[]
   const q=$("#trkQ"),res=$("#trkRes");q.oninput=()=>{const r=taxSearch(q.value,null,14);res.innerHTML=r.map((x,i)=>`<button class="trow2" data-i="${i}">${x.thumb?`<span class="th" style="${thumbCss(x.thumb)}"></span>`:`<span class="tt">${esc(TLAB[x.t])}</span>`}<b>${esc(x.label)}</b><small>${x.t==="sp"?esc(sS(x.v)):x.n?x.n+" species":""}</small></button>`).join("");
     res.querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const x=r[+b.dataset.i];S.f.track=(S.f.track||[]).concat([{t:x.t,v:x.v,label:x.label}]);saveF();renderTrack();recalc(true);trackBar()})};
   el.querySelectorAll(".ft[data-i]").forEach(b=>b.onclick=()=>{S.f.track.splice(+b.dataset.i,1);saveF();renderTrack();recalc(true);trackBar()});const c=$("#trkClr");if(c)c.onclick=()=>{S.f.track=[];saveF();renderTrack();recalc(true);trackBar()};trackBar()}
+/* hunt targets: today's Daily Hunt for the spot you're nearest, plus species that count toward open challenges */
+let TGT={hunt:new Set(),chal:new Map(),area:null,spot:null,t:0};
+function loadTargets(la,lo){try{const P=window.parent&&window.parent!==window&&window.parent.__FJ;if(!P||!P.mapTargets)return;const r=P.mapTargets(la,lo);TGT={hunt:new Set(r.hunt||[]),chal:new Map(Object.entries(r.chal||{}).map(([k,v])=>[+k,v])),area:r.area,spot:r.spot,t:tnow()}}catch(e){}}
+const isTgt=id=>TGT.hunt.has(id)||TGT.chal.has(id);
+function huntBar(){const el=$("#huntBar");if(!el)return;if(S.mode!=="hunt"){el.classList.add("hidden");return}const inR=S.bub.filter(b=>b.id&&isTgt(b.id));const h=inR.filter(b=>TGT.hunt.has(b.id)).length;
+  el.innerHTML=TGT.area?`🏹 ${h}/${TGT.hunt.size} hunt targets${TGT.chal.size?` · 🏆 ${inR.length-h}`:""}`:"🏹 Open the map from the journal for targets";el.classList.remove("hidden")}
 function trackBar(){const el=$("#trackBar");if(!el)return;const T=S.f.track||[];if(!T.length||S.custom){el.classList.add("hidden");return}
-  el.innerHTML=`🎯 Tracking ${esc(T.length===1?T[0].label:T.length+" picks")} <button id="trkX">✕</button>`;el.classList.remove("hidden");$("#trkX").onclick=e=>{e.stopPropagation();S.f.track=[];saveF();renderTrack();recalc(true)};el.onclick=()=>openPanel()}
+  el.innerHTML=`🔎 Tracking ${esc(T.length===1?T[0].label:T.length+" picks")} <button id="trkX">✕</button>`;el.classList.remove("hidden");$("#trkX").onclick=e=>{e.stopPropagation();S.f.track=[];saveF();renderTrack();recalc(true)};el.onclick=()=>openPanel()}
 /* ---------- My finds: your own pins */
 const AREAK=(F.areas||[]).map(a=>[a.k,a.spots.map(s=>[s[2],s[3]])]);
 function areaFor(la,lo){let best=null,bd=2600;for(const [k,pts] of AREAK)for(const [a,b] of pts){const d=dist(la,lo,a,b);if(d<bd){bd=d;best=k}}return best}
@@ -412,7 +418,7 @@ function recalc0(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S
   if(!force&&lastAt&&dist(la,lo,lastAt[0],lastAt[1])<25&&tnow()-calcT<45000&&!habDirty)return;
   if(habDirty)buildHab();lastAt=[la,lo];calcT=tnow();
   const R=S.drive?Math.max(S.f.rad,1200):S.f.rad;const d=new Date(tnow());
-  learnMine();if(HABX.length)learnFromView();
+  learnMine();if(HABX.length)learnFromView();loadTargets(la,lo);
   const C={R,mon:d.getMonth(),yy:d.getFullYear()-2000,sig:S.drive?300:Math.max(120,R*.35),W:areaW(la,lo),H:habMix(la,lo,R),byS:new Map(),plantNear:new Map(),hostAt:new Map(),trend:new Map(),trK:S.nearAt?S.nearAt[2]:2,mine:new Map()};C.hB=hereBuilt(C.H);
   for(const e of myFinds()){const dd=dist(la,lo,e.la,e.lo);if(dd>Math.max(R*1.6,500))continue;let a=C.mine.get(e.id);if(!a)C.mine.set(e.id,a=[]);a.push(Object.assign({d:dd},e))}
   const plantMine=[];for(const [id,a] of C.mine)if(sK(id)==="p"||sK(id)==="f")for(const e of a)if(e.d<=R*1.2)plantMine.push([id,e]);
@@ -428,7 +434,7 @@ function recalc0(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S
   res.sort((a,b)=>b.p-a.p);S.lastCalc={C,res,by:new Map(res.map(r=>[r.id,r])),at:[la,lo]};
   $("#whereArea").textContent=inRegion(la,lo)?areaLabel(C.W):"Outside your Field Journal areas";
   whereBar(C.H);drawRefined(la,lo,R);
-  place(C,res);drawRadius(la,lo,R);renderList();}
+  place(C,res);drawRadius(la,lo,R);renderList();try{checkAlerts(C)}catch(e){}if(!S.wkN){S.wkN=1;setTimeout(()=>{if(!alertOn)weekNudge()},12000)}}
 function whereBar(H){const hh=H.here;const X=H.X||{};let t=(HAB[hh]||HAB.res)[0];if(X.inferred)t+=" (from plant records)";if(X.fixed)t+=" (your fix)";
   const bits=[];if(H.edge)bits.push("Edge: "+H.edge.map(k=>(HAB[k]||[k])[0].replace(/ \(.*\)/,"")).join(" / "));if(H.nc&&H.nc.cat!=="unknown")bits.push(ECO.NCL[H.nc.cat]);if(H.wd<120)bits.push("water "+Math.round(H.wd)+" m");
   const el=$("#whereHab");el.innerHTML=`<button class="hb" id="habBtn">${esc(t)} ✎</button>${bits.length?" · "+esc(bits.join(" · ")):""}${H.burn?` <button class="burnchip" id="burnBtn">🔥 ${esc(H.burn.name)} ${H.burn.year}</button>`:""}${H.inv?` <button class="invchip" id="invBtn">⚠️ ${esc(ECO.invName(H.inv.top[0][0],H.inv))} patch</button>`:""}`;
@@ -456,10 +462,10 @@ function blockCap(arr,cap){const rank=b=>(b.live?3:0)+(b.blue?1.5:0)+(b.col==="b
   const keep=new Set();for(const L of blk.values())for(const b of L)keep.add(b);return arr.filter(b=>keep.has(b))}
 function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];const f=S.f;const drive=S.drive;
   if(S.custom){S.nests=[];MIGS=[];const ms=map&&map.getSource("mig");if(ms)ms.setData({type:"FeatureCollection",features:[]});placeMine();return}
-  const okF=id=>{const k=sK(id);if(!f.kind[k==="a"?"a":k])return false;if(f.native&&isIntro(id))return false;const g=sG(id);if(f.grp[g]===0)return false;if(!trackOK(id))return false;return true};
+  const okF=id=>{const k=sK(id);if(!f.kind[k==="a"?"a":k])return false;if(f.native&&isIntro(id))return false;const g=sG(id);if(f.grp[g]===0)return false;if(!trackOK(id))return false;if(S.mode==="hunt"&&!isTgt(id))return false;return true};
   // live (last 12 h): blue anywhere in the region
   const cut=tnow()-12*3600e3;const liveIds=new Map();
-  for(const o of S.live){if(o.t<cut&&!(o.c>=cut&&ymd(o.t)===ymd(tnow())))continue;const id=o.fid;if(id&&!okF(id))continue;if(!id&&trackOn())continue;if(!id&&!f.kind[o.ic==="Plantae"?"p":o.ic==="Fungi"?"f":"a"])continue;
+  for(const o of S.live){if(o.t<cut&&!(o.c>=cut&&ymd(o.t)===ymd(tnow())))continue;const id=o.fid;if(id&&!okF(id))continue;if(!id&&(trackOn()||S.mode==="hunt"))continue;if(!id&&!f.kind[o.ic==="Plantae"?"p":o.ic==="Fungi"?"f":"a"])continue;
     const red=id&&isIntro(id)&&sK(id)==="a";if(red?!f.col.red:!f.col.blue)continue;const p=freeSpot(taken,o.la,o.lo,o.oid);out.push({key:"L"+o.oid,id,o,la:p[0],lo:p[1],col:red?"red":"blue",live:1,d:dist(la,lo,o.la,o.lo)});if(id)liveIds.set(id,o)}
   const greens=[],greys=[];const nG=drive?14:160,nGrey=drive?0:90;
   const plB=[];const nPl=drive?2:Math.round(2+8*C.hB);let nFu=0;const capFu=drive?1:Math.max(3,Math.round(nPl*.8));
@@ -488,7 +494,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
   // your own finds
   for(const e of LOG){if(e.miss||!SP[e.id]||!okF(e.id)||!(e.custom||f.col.grey))continue;if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
     const r=S.lastCalc.by.get(e.id);const p=freeSpot(taken,e.la,e.lo,h32(e.id));greys.push({key:"Y"+e.id,id:e.id,r,la:p[0],lo:p[1],col:e.custom?"blue":"grey",ring:e.custom?null:r&&r.p>=.28?"green":null,mine:e,d:dist(la,lo,p[0],p[1])})}
-  S.bub=blockCap(out.concat(greens,plB,greys),drive?6:20);
+  S.bub=blockCap(out.concat(greens,plB,greys),drive?6:20);huntBar();
   S.plants=f.plants?plantMarkers(C):[];S.nests=f.nests!==0?nestMarkers(C):[];drawMig(C);
   drawMarkers()}
 /* plant and fungus markers: one per real-life patch, from research-grade records, plus habitat patches with no records */
@@ -579,16 +585,57 @@ function openMig(m){const card=$("#card");const dir=["north","north-east","east"
    <div class="tip">💡 ${esc(m.tip)}</div>
    <h4 style="margin:12px 0 4px">Species</h4><ul class="plist">${m.ids.map(id=>{const r=M&&M.by.get(id);return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(sS(id))}${r?" · "+oddsTxt(r.p).toLowerCase():""}</small></li>`}).join("")}</ul>`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard}
+
+/* ---------- alerts: a rare species you've never logged is active or near-certain inside your radius ---------- */
+const ALERTED=LS.get("fm_alerted",{});const ARROW=new Set(LS.get("fm_arrow",[]));let alertQ=[],alertOn=null,alertT=0;
+function regionN(id){let n=0;for(const a of F.areas){const r=F.rec[a.k][id];if(r)n+=r[0]}return n}
+function everFound(id){if(LOG.some(e=>e.id===id&&!e.miss))return true;try{const P=window.parent&&window.parent.__FJ;if(P&&P.isFound)return P.isFound(id,"all")}catch(e){}try{return JSON.parse(localStorage.getItem("fj-geo-finds")||"[]").some(g=>g.id===id)}catch(e){return false}}
+function checkAlerts(C){if(S.custom||S.scout||S.f.alerts===0)return;const now=tnow();const R=C.R;
+  for(const b of S.bub){const id=b.id;if(!id||b.d>R||b.mine)continue;if(!(b.live||b.col==="blue"||(b.r&&b.r.p>=.6)))continue;
+    const n=regionN(id);if(n>25&&!(b.live&&n<=60))continue;if(ALERTED[id]&&now-ALERTED[id]<20*3600e3)continue;if(everFound(id))continue;
+    ALERTED[id]=now;ARROW.add(id);alertQ.push({b,n});if(alertQ.length>=3)break}
+  const day=new Date(now).toDateString();const HA=LS.get("fm_huntal",{});if(HA.d!==day){HA.d=day;HA.ids=[]}
+  for(const b of S.bub){const id=b.id;if(!id||b.d>R||!TGT.hunt.has(id)||HA.ids.includes(id))continue;HA.ids.push(id);ARROW.add(id);alertQ.push({b,hunt:1});if(alertQ.length>=3)break}LS.set("fm_huntal",HA);
+  LS.set("fm_alerted",ALERTED);LS.set("fm_arrow",[...ARROW]);if(alertQ.length){drawMarkers();if(!alertOn)nextAlert()}}
+function nextAlert(){const a=alertQ.shift();const el=$("#alertBar");if(!a){alertOn=null;el.classList.remove("show");return}alertOn=a;const b=a.b,id=b.id;
+  const sub=b.live?`Seen ${ago(b.o.t)}, ${Math.round(b.d)} m away`:`${b.r?Math.round(b.r.p*100)+"% likely":"Likely"} here now, ${Math.round(b.d)} m away`;
+  el.classList.toggle("hunt",!!a.hunt);el.innerHTML=`<span class="ath" style="${thumbCss(id)||""}"></span><div class="atx"><small>${a.hunt?"🏹 Daily Hunt target in range":(a.n<=8?"Rare":"Uncommon")+" nearby · new for you"}</small><b>${esc(sN(id))}</b><i>${esc(sub)}</i></div><button class="ax" aria-label="Dismiss">✕</button><div class="atime"></div>`;
+  el.classList.add("show");const tm=el.querySelector(".atime");tm.style.transition="none";tm.style.transform="scaleX(1)";requestAnimationFrame(()=>requestAnimationFrame(()=>{tm.style.transition="transform 10s linear";tm.style.transform="scaleX(0)"}));
+  el.onclick=e=>{if(e.target.closest(".ax")){clearTimeout(alertT);el.classList.remove("show");setTimeout(nextAlert,400);return}clearTimeout(alertT);el.classList.remove("show");S.follow=false;map.easeTo({center:[b.dlo!=null?b.dlo:b.lo,b.dla!=null?b.dla:b.la],zoom:Math.max(map.getZoom(),16.5)});setTimeout(()=>{alertOn=null;alertQ=[]},300)};
+  clearTimeout(alertT);alertT=setTimeout(()=>{el.classList.remove("show");setTimeout(nextAlert,500)},10000)}
+function arrowOff(id){if(ARROW.delete(id)){LS.set("fm_arrow",[...ARROW]);const m=[...MK.entries()].find(([k])=>k.startsWith("S"+id+"|"));if(m)m[1].getElement().classList.remove("alerted")}}
+/* ---------- weekly recap ---------- */
+function weekStats(t0,t1){const L=LOG.filter(e=>e.t>=t0&&e.t<t1);const found=L.filter(e=>!e.miss);const pred=L.filter(e=>!e.custom);const ok=pred.filter(e=>!e.miss).length;
+  const before=new Set(LOG.filter(e=>e.t<t0&&!e.miss).map(e=>e.id));const newS=[...new Set(found.map(e=>e.id))].filter(id=>!before.has(id));
+  const byA={};for(const e of found){const a=areaFor(e.la,e.lo);const k=a?(F.areas.find(x=>x.k===a)||{}).name:"Between your areas";byA[k]=(byA[k]||0)+1}
+  const byD={};for(const e of found){const d=new Date(e.t).toLocaleDateString([], {weekday:"long"});byD[d]=(byD[d]||0)+1}
+  const kinds={a:0,p:0,f:0};for(const e of found)kinds[sK(e.id)==="a"?"a":sK(e.id)]++;
+  return {found,newS,acc:pred.length?Math.round(ok/pred.length*100):null,pred:pred.length,top:Object.entries(byA).sort((a,b)=>b[1]-a[1])[0],day:Object.entries(byD).sort((a,b)=>b[1]-a[1])[0],kinds,photos:found.filter(e=>e.ph).length}}
+function weekStart(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+function openWeek(prev){const card=$("#card");const w0=weekStart(tnow())-(prev?7*864e5:0);const W=weekStats(w0,w0+7*864e5);const P=weekStats(w0-7*864e5,w0);
+  const rng=`${new Date(w0).toLocaleDateString([], {month:"short",day:"numeric"})} to ${new Date(w0+6*864e5).toLocaleDateString([], {month:"short",day:"numeric"})}`;
+  const dlt=(a,b)=>a>b?` <small class="up">▲${a-b}</small>`:a<b?` <small class="dn">▼${b-a}</small>`:"";
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">📅 ${prev?"Last week":"Your week"}</h3><p class="fine" style="margin:0 0 8px">${rng}</p>
+   <div class="accg"><div><b>${W.found.length}${dlt(W.found.length,P.found.length)}</b><span>finds</span></div><div><b>${W.newS.length}</b><span>new species for you</span></div><div><b>${W.acc==null?"–":W.acc+"%"}</b><span>of map bubbles you checked were there (${W.pred})</span></div></div>
+   <div class="accg"><div><b>${W.kinds.a}</b><span>bugs</span></div><div><b>${W.kinds.p}</b><span>plants</span></div><div><b>${W.kinds.f}</b><span>fungi</span></div></div>
+   <ul class="why">${W.top?`<li><span>📍</span><span>Best spot: ${esc(W.top[0])} (${W.top[1]} finds)</span></li>`:""}${W.day?`<li><span>🗓️</span><span>Best day: ${esc(W.day[0])} (${W.day[1]})</span></li>`:""}${W.photos?`<li><span>📷</span><span>${W.photos} camera ID${W.photos>1?"s":""} saved</span></li>`:""}${!W.found.length?`<li><span>🌱</span><span>No map finds yet${prev?" that week":" this week"}. Tap Found it on a bubble or log a pin to start.</span></li>`:""}</ul>
+   ${W.newS.length?`<h4 style="margin:10px 0 4px">New for you</h4><ul class="plist">${W.newS.slice(0,12).map(id=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(sS(id))}</small></li>`).join("")}</ul>`:""}
+   <div class="cact"><button class="btn ghost" id="wkSw">${prev?"This week":"Last week"}</button></div>`;
+  card.classList.remove("hidden");$("#cX").onclick=closeCard;$("#wkSw").onclick=()=>openWeek(!prev)}
+function weekNudge(){const w0=weekStart(tnow());if(LS.get("fm_wk",0)>=w0)return;LS.set("fm_wk",w0);const W=weekStats(w0-7*864e5,w0);if(!W.found.length)return;
+  const el=$("#alertBar");if(alertOn)return;el.innerHTML=`<span class="ath wk">📅</span><div class="atx"><small>Last week on the map</small><b>${W.found.length} finds, ${W.newS.length} new for you</b><i>Tap to see your recap</i></div><button class="ax" aria-label="Dismiss">✕</button><div class="atime"></div>`;
+  el.classList.add("show");const tm=el.querySelector(".atime");requestAnimationFrame(()=>requestAnimationFrame(()=>{tm.style.transition="transform 10s linear";tm.style.transform="scaleX(0)"}));
+  el.onclick=e=>{clearTimeout(alertT);el.classList.remove("show");if(!e.target.closest(".ax"))openWeek(true)};alertT=setTimeout(()=>el.classList.remove("show"),10000)}
 /* ---------- drawing ---------- */
 const MK=new Map();let meM=null;
 function bubEl(b){const el=document.createElement("div");const id=b.id;
-  const cls=["bub",b.col];if(b.ring)cls.push(b.ring==="blue"?"rb":b.ring==="red"?"rr":"rg");if(b.live)cls.push("live");if(b.mine&&b.mine.custom)cls.push("mypin");if(S.drive)cls.push("lg");else if(b.small||(b.col==="grey"&&!b.ring))cls.push("sm");el.className=cls.join(" ");
+  const cls=["bub",b.col];if(b.ring)cls.push(b.ring==="blue"?"rb":b.ring==="red"?"rr":"rg");if(b.live)cls.push("live");if(b.mine&&b.mine.custom)cls.push("mypin");if(id&&ARROW.has(id))cls.push("alerted");if(id&&S.mode==="hunt"&&isTgt(id))cls.push(TGT.hunt.has(id)?"tgt":"tgc");if(S.drive)cls.push("lg");else if(b.small||(b.col==="grey"&&!b.ring))cls.push("sm");el.className=cls.join(" ");
   if(id&&thumbCss(id))el.setAttribute("style",thumbCss(id));else if(b.o&&b.o.ph)el.style.backgroundImage=`url("${b.o.ph.replace(/"/g,"")}")`;else el.innerHTML=`<span class="em">${id?gEm(id):"❔"}</span>`;
-  el.title=id?sN(id):(b.o?b.o.n:"");el.addEventListener("click",e=>{e.stopPropagation();if(b.pin||(b.mine&&b.mine.custom))openMine(b);else openBubble(b)});return el}
+  el.title=id?sN(id):(b.o?b.o.n:"");el.addEventListener("click",e=>{e.stopPropagation();if(id)arrowOff(id);if(b.pin||(b.mine&&b.mine.custom))openMine(b);else openBubble(b)});return el}
 function plantEl(p){const el=document.createElement("div");el.className="plantm"+(p.n?"":" dim");const img=document.createElement("img");img.alt=PTN[p.type]||"";img.src=window.FM3D.icon(p.type);el.appendChild(img);
   if(p.sp.size>1){const n=document.createElement("span");n.className="n";n.textContent=p.sp.size;el.appendChild(n)}
   const sz=p.n?Math.min(64,40+p.sp.size*3):36;el.style.width=el.style.height=sz+"px";el.addEventListener("click",e=>{e.stopPropagation();openPlant(p)});return el}
-function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);for(const q of S.nests||[])if(!q.hide)want.set(q.key+"|"+q.visits,q);
+function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":"")+(S.mode==="hunt"?"h":"")+(ARROW.has(b.id)?"a":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);for(const q of S.nests||[])if(!q.hide)want.set(q.key+"|"+q.visits,q);
   for(const [k,m] of MK)if(!want.has(k)){m.remove();MK.delete(k)}
   for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){old.setLngLat(ll);continue}
     const el=o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);MK.set(k,m)}}
@@ -605,6 +652,7 @@ function openBubble(b){const id=b.id;const r=b.r||(id&&S.lastCalc?S.lastCalc.by.
   else pill=`<span class="pill grey">● Logged here${b.mine?" by you":""}${b.ring?" · "+(b.ring==="blue"?"very likely now":"likely now"):" · "+(r?oddsTxt(r.p).toLowerCase():"")}</span>`;
   const why=[];if(b.live)why.push(["🔵",`Seen ${ago(b.o.t)}, ${Math.round(b.d)} m from you${b.o.q==="research"?" (research grade)":b.o.q==="needs_id"?" (still needs an ID)":""}`]);
   if(b.mine)why.push(["✅",`You found it here on ${new Date(b.mine.t).toLocaleDateString()}`]);
+  if(id&&TGT.hunt.has(id))why.push(["🏹",`On today’s Daily Hunt${TGT.spot?" for this spot":""}`]);if(id&&TGT.chal.has(id))for(const t of TGT.chal.get(id).slice(0,2))why.push(["🏆",`Counts toward: ${t.replace(/^\S+ /,"")}`]);
   if(r)for(const w of r.why)why.push(w);
   const name=id?sN(id):b.o.n,sci=id?sS(id):b.o.s;const intro=id&&isIntro(id)?`<span class="pill intro">Introduced</span> `:"";
   const ph=id&&thumbCss(id)?`<div class="ph" style="${thumbCss(id)}"></div>`:b.o&&b.o.ph?`<div class="ph" style="background-image:url('${esc(b.o.ph)}')"></div>`:`<div class="ph">${id?gEm(id):"❔"}</div>`;
@@ -670,7 +718,7 @@ function buildPanel(){const f=S.f;
   if(f.col.red==null)f.col.red=1;chips($("#fColors"),[["blue","Active now","#1c7ed6"],["green","Likely","#2f9e44"],["red","Invasive bugs","#e03131"],["grey","Logged","#a5abb0"]],k=>f.col[k],(k,v)=>f.col[k]=v?1:0);
   renderTrack();chips($("#fKinds"),[["a","Bugs"],["p","Plants"],["f","Fungi"]],k=>f.kind[k],(k,v)=>f.kind[k]=v?1:0);
   chips($("#fGroups"),Object.entries(GROUPS).filter(([k])=>!["plant","fungus","lichen"].includes(k)).map(([k,v])=>[k,v[1]+" "+v[0]]),k=>f.grp[k]!==0,(k,v)=>f.grp[k]=v?1:0);
-  $("#fRad").value=f.rad;$("#fRadV").textContent=f.rad>=1000?(f.rad/1000).toFixed(1)+" km":f.rad+" m";$("#fNative").checked=!!f.native;$("#fPlants").checked=!!f.plants;$("#fNests").checked=f.nests!==0;$("#fMig").checked=f.mig!==0}
+  $("#fRad").value=f.rad;$("#fRadV").textContent=f.rad>=1000?(f.rad/1000).toFixed(1)+" km":f.rad+" m";$("#fNative").checked=!!f.native;$("#fPlants").checked=!!f.plants;$("#fNests").checked=f.nests!==0;$("#fMig").checked=f.mig!==0;$("#fAlerts").checked=f.alerts!==0}
 let listN=30;
 function renderList(){const el=$("#nlist");if(!el)return;const RR=(S.drive?Math.max(S.f.rad,1200):S.f.rad);const OR={blue:0,red:1,green:1,grey:2};const items=S.bub.filter(b=>!b.live||b.d<=Math.max(3000,RR*2)).sort((a,b)=>a.live&&b.live?a.d-b.d:0).sort((a,b)=>(OR[a.col]-OR[b.col])||((b.r?b.r.p:1)-(a.r?a.r.p:1)));
   if(!items.length){el.innerHTML=`<p class="fine">Nothing matches your filters within this radius yet.</p>`;return}
@@ -679,11 +727,11 @@ function renderList(){const el=$("#nlist");if(!el)return;const RR=(S.drive?Math.
   el.querySelectorAll(".nrow").forEach(r=>r.onclick=()=>{const b=items[+r.dataset.i];closePanel();map.easeTo({center:[b.lo,b.la],zoom:Math.max(map.getZoom(),16.5)});if(b.pin||(b.mine&&b.mine.custom))openMine(b);else openBubble(b)});
   const m=$("#lMore");if(m)m.onclick=()=>{listN+=40;renderList()}}
 function renderAcc(){const el=$("#acc");const by=c=>LOG.filter(e=>e.st===c);const pct=a=>{const f=a.filter(e=>!e.miss).length;return a.length?Math.round(f/a.length*100)+"%":"–"};
-  el.innerHTML=`<div class="accg"><div><b>${pct(by("blue").concat(by("live")))}</b><span>blue found (${by("blue").length+by("live").length})</span></div><div><b>${pct(by("green").concat(by("red")))}</b><span>green/red found (${by("green").length+by("red").length})</span></div><div><b>${LOG.filter(e=>!e.miss).length}</b><span>finds logged</span></div></div>
+  el.innerHTML=`<button class="btn ghost" id="wkBtn" style="width:100%;margin-bottom:8px">📅 Your week on the map</button><div class="accg"><div><b>${pct(by("blue").concat(by("live")))}</b><span>blue found (${by("blue").length+by("live").length})</span></div><div><b>${pct(by("green").concat(by("red")))}</b><span>green/red found (${by("green").length+by("red").length})</span></div><div><b>${LOG.filter(e=>!e.miss).length}</b><span>finds logged</span></div></div>
    ${(()=>{const c=LOG.filter(e=>e.custom&&e.p!=null);return c.length?`<div class="accg"><div><b>${Math.round(c.filter(e=>e.p>=.28).length/c.length*100)}%</b><span>of your own pins the map already expected (${c.length})</span></div><div><b>${LOG.filter(e=>e.custom).length}</b><span>pins in My finds</span></div></div>`:""})()}
    <div class="accg"><div><b>${HFIX.length?Math.round(HFIX.filter(e=>e.ok).length/HFIX.length*100)+"%":"–"}</b><span>habitats right (${HFIX.length})</span></div><div><b>${PLOG.length?Math.round(PLOG.filter(e=>!e.miss).length/PLOG.length*100)+"%":"–"}</b><span>plant patches right (${PLOG.length})</span></div><div><b>${(()=>{try{return JSON.parse(localStorage.getItem("fj-geo-finds")||"[]").length}catch(e){return 0}})()}</b><span>species-list finds with GPS</span></div></div>
    <p class="fine">Every Found it and Not here nudges that species' odds at that spot, and each find (here or checked off in your species list) teaches the map which habitats that species uses.${LOG.length?` <button class="ft" id="exLog" style="display:inline-flex;margin-top:6px">Copy log as CSV</button>`:""}</p>`;
-  const ex=$("#exLog");if(ex)ex.onclick=()=>{const csv="species,scientific,lat,lng,time,shown_as,odds,result\n"+LOG.map(e=>[`"${sN(e.id)}"`,`"${sS(e.id)}"`,e.la.toFixed(5),e.lo.toFixed(5),new Date(e.t).toISOString(),e.st,e.p==null?"":e.p,e.miss?"not here":"found"].join(",")).join("\n");
+  $("#wkBtn").onclick=()=>openWeek(false);const ex=$("#exLog");if(ex)ex.onclick=()=>{const csv="species,scientific,lat,lng,time,shown_as,odds,result\n"+LOG.map(e=>[`"${sN(e.id)}"`,`"${sS(e.id)}"`,e.la.toFixed(5),e.lo.toFixed(5),new Date(e.t).toISOString(),e.st,e.p==null?"":e.p,e.miss?"not here":"found"].join(",")).join("\n");
     (navigator.clipboard?navigator.clipboard.writeText(csv):Promise.reject()).then(()=>toast("Copied your log")).catch(()=>toast("Couldn't copy on this browser"))}}
 function renderOffline(){const el=$("#offl");const saved=LS.get("fm_tiles_saved",null);
   el.innerHTML=`<label class="trow"><input type="checkbox" id="offT"${S.offline?" checked":""}> Offline mode (use saved data, no network)</label>
@@ -707,7 +755,7 @@ function legend(){const el=$("#legend");el.innerHTML=`<h4>Bubbles</h4><div class
 let toastT=0;function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),2600)}
 /* ---------- position ---------- */
 function setPos(la,lo,acc,spd){const first=S.la==null;S.la=la;S.lo=lo;S.acc=acc;S.spd=spd||0;
-  S.custom=S.mode==="custom";S.drive=!S.custom&&(S.mode==="drive"||(S.mode==="auto"&&S.spd>6.5));$("#btnMode").textContent=S.custom?"📌":S.drive?"🚗":"🚶";document.body.classList.toggle("custom",!!S.custom);$("#btnMode").classList.toggle("on",S.mode!=="auto");
+  S.custom=S.mode==="custom";S.drive=!S.custom&&(S.mode==="drive"||((S.mode==="auto"||S.mode==="hunt")&&S.spd>6.5));$("#btnMode").textContent=S.custom?"📌":S.mode==="hunt"?"🏹":S.drive?"🚗":"🚶";document.body.classList.toggle("custom",!!S.custom);$("#btnMode").classList.toggle("on",S.mode!=="auto");
   if(!map){initMap(la,lo)}drawMe();if(S.follow!==false&&!first)map.easeTo({center:[lo,la],duration:600});
   refreshData();recalc()}
 let dataT=0;
@@ -724,11 +772,15 @@ function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;if(t.
   $("#btnPanel").onclick=openPanel;$("#panelX").onclick=closePanel;$("#scrim").onclick=closePanel;
   $("#btnCam").onclick=openLive;$("#btnMe").onclick=()=>{if(S.scout){S.scout=null;recalc(true);scoutBtn()}S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
   $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);map.easeTo({pitch:S.pitch?50:0});$("#btn3d").textContent=S.pitch?"3D":"2D"};$("#btn3d").textContent=S.pitch?"3D":"2D";
-  $("#btnMode").onclick=()=>{S.mode=S.mode==="auto"?"drive":S.mode==="drive"?"walk":S.mode==="walk"?"custom":"auto";LS.set("fm_mode",S.mode);toast(S.mode==="auto"?"Auto: switches to driving above 15 mph":S.mode==="drive"?"Driving view: wider radius, fewer bubbles":S.mode==="custom"?"My finds: only your own pins. Tap the map to log a find":"Walking view");if(S.mode!=="custom"&&S.la==null)recalc(true);trackBar();if(S.la!=null)setPos(S.la,S.lo,S.acc,S.spd);recalc(true)};
+  const MODES=[["auto","🔄","Auto","Walking, switches to driving above 15 mph"],["walk","🚶","Walking","Everything within your radius"],["drive","🚗","Driving","Wider radius, fewer, bigger bubbles"],["hunt","🏹","Hunt","Only today’s Daily Hunt targets and species your challenges need"],["custom","📌","My finds","Only your own pins. Tap the map to log a find"]];
+  const mm=$("#modeMenu");const drawMM=()=>{mm.innerHTML=MODES.map(([k,e,t,d])=>`<button data-m="${k}" class="${S.mode===k?"on":""}"><span>${e}</span><b>${t}</b><small>${d}</small></button>`).join("");mm.querySelectorAll("button").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");setMode(b.dataset.m)})};
+  document.addEventListener("click",e=>{if(!mm.classList.contains("hidden")&&!e.target.closest("#modeMenu,#btnMode"))mm.classList.add("hidden")});
+  $("#btnMode").onclick=()=>{drawMM();mm.classList.toggle("hidden")};
+  function setMode(m){if(m===S.mode)return;S.mode=m;LS.set("fm_mode",S.mode);toast((MODES.find(x=>x[0]===m)||[])[2]+" view");if(S.mode!=="custom"&&S.la==null)recalc(true);trackBar();if(S.la!=null)setPos(S.la,S.lo,S.acc,S.spd);recalc(true)};
   $("#btnLegend").onclick=()=>{const l=$("#legend");if(l.classList.contains("hidden")){legend();l.classList.remove("hidden")}else l.classList.add("hidden")};
   $("#btnWx").onclick=()=>{const w=S.wx&&S.wx.cur;toast(w?`${Math.round(w.temperature_2m)}°F, wind ${Math.round(w.wind_speed_10m)} mph, ${Math.round(S.wx.rain7)} mm rain this week`:"Weather unavailable")};
   $("#fRad").oninput=e=>{S.f.rad=+e.target.value;$("#fRadV").textContent=S.f.rad>=1000?(S.f.rad/1000).toFixed(1)+" km":S.f.rad+" m"};$("#fRad").onchange=()=>{saveF();recalc(true)};
-  $("#fNative").onchange=e=>{S.f.native=e.target.checked;saveF();recalc(true)};$("#fPlants").onchange=e=>{S.f.plants=e.target.checked;saveF();recalc(true)};$("#fNests").onchange=e=>{S.f.nests=e.target.checked?1:0;saveF();recalc(true)};$("#fMig").onchange=e=>{S.f.mig=e.target.checked?1:0;saveF();recalc(true)};
+  $("#fNative").onchange=e=>{S.f.native=e.target.checked;saveF();recalc(true)};$("#fPlants").onchange=e=>{S.f.plants=e.target.checked;saveF();recalc(true)};$("#fNests").onchange=e=>{S.f.nests=e.target.checked?1:0;saveF();recalc(true)};$("#fMig").onchange=e=>{S.f.mig=e.target.checked?1:0;saveF();recalc(true)};$("#fAlerts").onchange=e=>{S.f.alerts=e.target.checked?1:0;saveF()};
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshData()});
   setInterval(()=>{if(!document.hidden&&S.la!=null){refreshData();recalc(true)}},60000);
   setInterval(()=>{if(S.liveAt)setStatus(S.offline)},30000);
@@ -799,7 +851,7 @@ async function openLive(){
    <div class="lvtop"><button class="lvb" id="lvX">✕</button><div class="lvst" id="lvSt">Starting camera…</div><button class="lvb" id="lvPick" title="Pick a photo">🖼️</button></div>
    <div class="lvlad" id="lvLad">${LRANK.map((k,i)=>`<i data-i="${i}"></i>`).join("")}</div>
    <div class="lvname" id="lvNm"><b>Point at a living thing</b><small>Hold steady, about a hand's length away</small></div>
-   <button class="lvshut" id="lvShut" aria-label="Take photo"></button>`;
+   <button class="lvshut" id="lvShut" aria-label="Take photo"></button><button class="lvupd hidden" id="lvUpd"></button>`;
   document.body.appendChild(ov);
   const st={on:true,ema:new Map(),top:null,steady:0,busy:false,best:null,stream:null};LV=st;
   const close=()=>{st.on=false;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());ov.remove();LV=null};
@@ -808,9 +860,11 @@ async function openLive(){
   catch(e){close();toast("Camera blocked, so pick or take a photo instead");openCam();return}
   const v=$("#lvV");v.srcObject=st.stream;try{await v.play()}catch(e){}
   $("#lvSt").textContent="Scanning…";
+  window.FM_CAM.missing&&window.FM_CAM.missing().then(m=>{const b=$("#lvUpd");if(!b||!m.length)return;b.textContent=`📥 Teach the camera ${m.length} new species (128 MB, Wi-Fi)`;b.classList.remove("hidden");
+    b.onclick=async()=>{b.disabled=true;st.paused=true;try{const n=await window.FM_CAM.update((l,f)=>{b.textContent=l+" · "+Math.round(f*100)+"%"});b.textContent=`✓ Learned ${n} new species`;setTimeout(()=>b.classList.add("hidden"),2500)}catch(e){b.textContent="Update stopped: "+(e&&e.message||"error")+". Tap to retry";b.disabled=false}st.paused=false}});
   const grab=(m)=>{const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const sc=m/Math.min(w,h);const c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c};
   const near=()=>S.lastCalc&&S.la!=null&&dist(S.la,S.lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
-  const tick=async()=>{if(!st.on)return;if(st.busy||!v.videoWidth||document.hidden){setTimeout(tick,250);return}
+  const tick=async()=>{if(!st.on)return;if(st.busy||st.paused||!v.videoWidth||document.hidden){setTimeout(tick,250);return}
     st.busy=true;try{const c=grab(256);const r=c&&await window.FM_ID(c);if(r&&st.on)step(r)}catch(e){$("#lvSt").textContent="The model stopped: "+(e&&e.message||"error")}
     st.busy=false;if(st.on)setTimeout(tick,120)};
   const step=(r)=>{const N=near();const now=new Map();let z=0;
@@ -838,5 +892,5 @@ async function openLive(){
   tick()}
 
 wire();
-window.__FMT={S,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();

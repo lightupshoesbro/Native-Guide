@@ -46,6 +46,20 @@ async function identify(canvas){await ensure();const ort=window.ort;const x=pixe
   for(let i=0;i<N;i++){let d=0;const o=i*D;for(let k=0;k<D;k++)d+=emb[o+k]*v[k];lg[i]=100*d/s;if(lg[i]>mx)mx=lg[i]}
   let z=0;for(let i=0;i<N;i++){lg[i]=Math.exp(lg[i]-mx);z+=lg[i]}
   const res=[];for(let i=0;i<N;i++)res.push({id:ids[i],score:lg[i]/z});res.sort((a,b)=>b.score-a.score);return res}
-window.FM_CAM={get ready(){return ready()},setup,async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
+/* later species-list updates: embed only the labels this phone doesn't have yet (one text-model download, ~128 MB) */
+let missP=null;
+async function missing(){if(!ready())return [];if(missP)return missP;missP=(async()=>{try{await ensure();const T=await (await fetch("cam/label_tokens.json",{cache:"no-cache"})).json();const have=new Set(ids);const out=[];T.ids.forEach((id,i)=>{if(!have.has(id))out.push([id,T.tok[i]])});return out}catch(e){return []}})();return missP}
+async function update(onP){const miss=await missing();if(!miss.length)return 0;const ort=await loadOrt();const c=await caches.open(CACHE);
+  let tb=await fetchBytes(TXT,onP,"Downloading the label model");onP&&onP("Loading the label model (1-3 min, keep the screen on)",1);
+  let ts=await ort.InferenceSession.create(tb,{executionProviders:["wasm"]});tb=null;const D=512,N=miss.length,E2=new Float32Array(N*D);const B=8;
+  for(let i=0;i<N;i+=B){const n=Math.min(B,N-i);const a=new BigInt64Array(n*77);for(let j=0;j<n;j++){const t=miss[i+j][1];for(let k=0;k<77;k++)a[j*77+k]=BigInt(k<t.length?t[k]:0)}
+    const out=await ts.run({[ts.inputNames[0]]:new ort.Tensor("int64",a,[n,77])});const v=out[ts.outputNames[0]].data;
+    for(let j=0;j<n;j++){let q=0;for(let k=0;k<D;k++)q+=v[j*D+k]*v[j*D+k];q=Math.sqrt(q)||1;for(let k=0;k<D;k++)E2[(i+j)*D+k]=v[j*D+k]/q}
+    onP&&onP("Learning "+N+" new species",Math.min(1,(i+n)/N))}
+  try{await ts.release()}catch(e){}
+  const all=new Float32Array(emb.length+E2.length);all.set(emb,0);all.set(E2,emb.length);const nids=ids.concat(miss.map(m=>m[0]));
+  await c.put(new Request(new URL(EMB,location.href).href),new Response(all.buffer));await c.put(new Request(new URL(IDS,location.href).href),new Response(JSON.stringify(nids)));
+  emb=all;ids=nids;missP=null;onP&&onP("Ready",1);return N}
+window.FM_CAM={get ready(){return ready()},setup,missing,update,async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
 window.FM_ID=async function(canvas){if(!ready())return null;return identify(canvas)};
 })();
