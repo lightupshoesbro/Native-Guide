@@ -1,6 +1,6 @@
 /* Field Map service worker: app files network-first, map tiles/fonts cache-first (plus the saved-region cache), photos cache-first. */
-const V="fm-v7";
-const APP=["./","index.html","style.css?v=7","fieldmap.js?v=7","fm3d.js?v=7","fm_data.js?v=7","fm_eco.js?v=7","eco_core.js?v=7","lib/maplibre-gl.js","lib/maplibre-gl.css","lib/three.min.js","manifest.webmanifest","icons/icon-192.png","bioclip.js?v=7","cam/label_tokens.json","lib/ort/ort.wasm.min.js","lib/ort/ort-wasm-simd-threaded.mjs","lib/ort/ort-wasm-simd-threaded.wasm"];
+const V="fm-v8";
+const APP=["./","index.html","style.css?v=7","fieldmap.js?v=8","fm3d.js?v=7","fm_data.js?v=7","fm_eco.js?v=7","eco_core.js?v=7","lib/maplibre-gl.js","lib/maplibre-gl.css","lib/three.min.js","manifest.webmanifest","icons/icon-192.png","bioclip.js?v=7","cam/label_tokens.json","lib/ort/ort.wasm.min.js","lib/ort/ort-wasm-simd-threaded.mjs","lib/ort/ort-wasm-simd-threaded.wasm"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>/^fm-v\d/.test(k)&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET")return;

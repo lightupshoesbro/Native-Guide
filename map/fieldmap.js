@@ -132,12 +132,15 @@ const PURL={};function patURL(k){if(PURL[k])return PURL[k];try{const d=makePat(k
 /* ---------- tap empty ground: which habitat is this? */
 const HDESC={css:"Soft gray-green shrubs like California sagebrush, black sage and buckwheat on sunny slopes.",chap:"Dense, stiff evergreen shrubs like chamise, ceanothus and scrub oak.",oak:"Coast live oak and walnut woods with shade and leaf litter.",rip:"Willows, sycamores and cottonwoods along creeks and the river.",grassN:"Grassland with native bunchgrasses and wildflowers logged nearby.",grassA:"Open grassland, mostly non-native annual grasses, mustard and filaree.",wet:"Cattails, rushes and sedges in wet ground.",water:"Lakes, ponds and the river.",sand:"Sandy washes and bare ground.",rock:"Exposed rock and outcrops.",farm:"Fields, orchards and farmland.",nursery:"Plant nursery: rows of potted and planted stock.",garden:"Gardens and allotments, mostly planted flowers and vegetables.",golf:"Golf course turf, with scattered planted trees.",park:"Mowed lawns and sports fields.",cemetery:"Cemetery lawns and planted trees.",campus:"School and campus grounds with planted landscaping.",res:"Neighborhood houses and yards.",urban:"Streets, parking lots, shops and industry.",channel:"Concrete flood channel."};
 let habPop=null;
-function tapHab(e){const fs=map.queryRenderedFeatures(e.point);let k=null;
+let habPopT=0;
+function tapHab(e){// a tap while the habitat popup is open just closes it
+  if((habPop&&habPop.isOpen())||Date.now()-habPopT<400){if(habPop)habPop.remove();habPopT=0;return}
+  const fs=map.queryRenderedFeatures(e.point);let k=null;
   for(const f of fs){const id=f.layer.id;if(id==="refined"&&f.properties.k){k=f.properties.k;break}if(LHAB[id]){k=LHAB[id];if(id==="lc-scrub"||id==="lc-wood"||id==="lc-grass"){const la=e.lngLat.lat,lo=e.lngLat.lng;k=ECO.refine(id==="lc-scrub"?"scrub":id==="lc-wood"?"wood":"grass",la,lo,waterDist(la,lo),drainDist(la,lo)).k}break}}
   if(!k){const h=habAt(e.lngLat.lat,e.lngLat.lng);k=h||"res"}
   const N=ECO.nc(e.lngLat.lat,e.lngLat.lng);const b=ECO.burnAt(e.lngLat.lat,e.lngLat.lng,tnow());
   const html=`<div class="hpop"><b><span class="d" style="background:${HAB[k][1]}"></span>${esc(HAB[k][0])}</b><p>${esc(HDESC[k]||"")}</p>${N.cat!=="unknown"?`<p class="fine">Plants logged here: ${esc(ECO.NCL[N.cat])}</p>`:""}${b?`<p class="fine">🔥 ${esc(ECO.burnTxt(b))}</p>`:""}<button class="ft" id="popLog" style="margin-top:6px">📌 Log a find here</button></div>`;
-  if(habPop)habPop.remove();habPop=new maplibregl.Popup({closeButton:false,maxWidth:"240px",offset:6}).setLngLat(e.lngLat).setHTML(html).addTo(map);const pb=document.getElementById("popLog");if(pb)pb.onclick=()=>{habPop.remove();openLogSheet(e.lngLat.lat,e.lngLat.lng)}}
+  if(habPop)habPop.remove();habPop=new maplibregl.Popup({closeButton:false,maxWidth:"240px",offset:6}).setLngLat(e.lngLat).setHTML(html).addTo(map);habPop.on("close",()=>{habPopT=Date.now()});const pb=document.getElementById("popLog");if(pb)pb.onclick=()=>{habPop.remove();openLogSheet(e.lngLat.lat,e.lngLat.lng)}}
 /* ---------- taxonomy helpers: order names come from the Field Journal when the map runs inside it */
 const ORD=(()=>{try{const P=window.parent&&window.parent.__FJ;if(P&&P.D&&P.D.sp){const o={};for(const [id,v] of Object.entries(P.D.sp))if(v.o)o[id]=v.o;return o}}catch(e){}return {}})();
 const sGen=id=>(sS(id)||"").split(" ")[0],sFam=id=>SP[id]?SP[id][4]||"":"",sOrd=id=>ORD[id]||"";
