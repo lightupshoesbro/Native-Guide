@@ -3007,7 +3007,7 @@ function wNewClue(quiet){if(WALK.clue&&WALK.clue.st==="open")WALK.clue.st="passe
 function walkMove(c){if(!WALK)return;wInit();const L=WALK.path[WALK.path.length-1];if(!L||hav(L,c)>=8)WALK.path.push(c);if(WALK.path.length>1500)WALK.path=WALK.path.filter((_,i)=>i%2===0);wProgress()}
 function wProgress(){const n=wSteps();
   while(n>=(WALK.marks+1)*MARK_STEPS){WALK.marks++;WALK.xp+=5;buddyXP(5,true);hist("🪧",`Trail marker ${WALK.marks} (${(WALK.marks*MARK_STEPS).toLocaleString()} steps)`);fjWR("🪧",`Marker ${WALK.marks}`);toast("🪧",`Trail marker ${WALK.marks}`,"+5 buddy XP. Keep going!")}
-  while(n>=(WALK.caches+1)*CACHE_STEPS){WALK.caches++;const it=drop("a trail cache",[80,20,0,0],.15);if(it)WALK.eggs++;else{WALK.xp+=10;bonusXP(10,"Trail cache")}fjWR(it?"🥚":"🎁",it?"Egg!":"Cache");toast("🎁",`Trail cache ${WALK.caches}`,it?`You found ${aRar(it.r)} ${kindWord(it.k)}!`:"+10 XP inside.")}
+  while(n>=(WALK.caches+1)*CACHE_STEPS){WALK.caches++;const it=drop("a trail cache",[80,20,0,0],.15);if(it)WALK.eggs++;else{WALK.xp+=10;bonusXP(10,"Trail cache")}fjWR(it?(it.k==="a"?"🥚":"🌱"):"🎁",it?(it.k==="a"?"Egg!":"Seed!"):"Cache");toast("🎁",`Trail cache ${WALK.caches}`,it?`You found ${aRar(it.r)} ${kindWord(it.k)}!`:"+10 XP inside.")}
   if(n>=WALK.nextClue)wNewClue();updWalk()}
 function wSpot(){const c=WALK&&WALK.clue;if(!c||c.st!=="open")return;c.st="got";const area=WALK.area;WALK.xp+=15;bonusXP(15,"Trail clue");
   if(!isFound(c.id,area))toggleFound(c.id,area);else logEvent(c.id,area);metaInit();META.tclue=(META.tclue||0)+1;saveMeta();checkRewards();
