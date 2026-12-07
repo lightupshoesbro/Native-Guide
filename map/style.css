@@ -211,3 +211,6 @@ small.up{color:#2f9e44;font-size:12px}small.dn{color:#c92a2a;font-size:12px}
 .phview .pvx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px}
 .phview .pvcap{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000;padding:0 16px}
 #mPh,.camph{cursor:zoom-in}
+
+.windchip{position:fixed;top:calc(env(safe-area-inset-top) + 82px);right:8px;z-index:5;height:32px;padding:4px 9px;gap:5px;font-size:13px;border:2px solid var(--wc,#1c7ed6);cursor:pointer}.windchip b{font-size:13px;color:var(--wc)}.windchip .wbars{display:inline-flex;align-items:flex-end;gap:2px;height:14px}.windchip .wbars i{width:4px;border-radius:1px;background:#ccc;display:block}.windchip .wbars i.on{background:var(--wc)}
+.wscale{display:flex;gap:3px;margin-top:5px}.wscale span{font-size:10.5px;padding:2px 6px;border-radius:8px;background:#eee;color:#555}.wscale span.on{background:var(--wc);color:#fff;font-weight:700}

@@ -382,7 +382,7 @@ async function fetchWx(){const la=S.la,lo=S.lo;
     const ps=(j.daily&&j.daily.precipitation_sum)||[];const sr=(j.daily&&j.daily.sunrise)||[],ss=(j.daily&&j.daily.sunset)||[];const tz=v=>typeof v==="number"?v*1000:v?Date.parse(v):0;S.wx={cur:j.current,rain7:ps.slice(0,7).reduce((a,b)=>a+(b||0),0),t:tnow(),sun:{rise:tz(sr[sr.length-1]),set:tz(ss[ss.length-1])}};CACHE.wx=S.wx;saveCache()}
   catch(e){if(CACHE.wx)S.wx=CACHE.wx}showWx()}
 function wxIcon(c,day){if(c==null)return "·";if(c>=95)return "⛈️";if(c>=61||(c>=51&&c<=57)||c>=80)return "🌧️";if(c===45||c===48)return "🌫️";if(c>=2)return day?"⛅":"☁️";return day?"☀️":"🌙"}
-function showWx(){const w=S.wx&&S.wx.cur;if(!w){$("#wxT").textContent="";return}$("#wxIc").textContent=wxIcon(w.weather_code,w.is_day);$("#wxT").textContent=Math.round(w.temperature_2m)+"°"}
+function showWx(){const w=S.wx&&S.wx.cur;if(!w){$("#wxT").textContent="";return}$("#wxIc").textContent=wxIcon(w.weather_code,w.is_day);$("#wxT").textContent=Math.round(w.temperature_2m)+"°";showWind()}
 const ago=t=>{const m=Math.round((tnow()-t)/60000);if(m<1)return "just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<48)return h+" h ago";return Math.round(h/24)+" days ago"};
 function setStatus(failed){const el=$("#stText"),dot=$("#stDot");if(S.offline||failed){dot.className="off";el.textContent=S.liveAt?"Offline · using data saved "+ago(S.liveAt):"Offline · showing saved records only"}
   else{dot.className="live";el.textContent="Live · iNaturalist updated "+(S.liveAt?ago(S.liveAt):"…")+(S.drive?" · driving":"")}}
@@ -736,6 +736,33 @@ function openSeedSrc(c){const Z=SEEDS;if(!Z)return;const card=$("#card");const m
    <h4 style="margin:12px 0 4px">Plants</h4>${seedSpList(c.ids)}`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard}
 
+
+/* ---------- wind: a small chip with the level (calm, breezy, windy, extreme), and a card with what it's doing to bugs and seeds right now */
+function windLvl(w){const ws=w.wind_speed_10m||0,gu=w.wind_gusts_10m||ws;if(ws>=20||gu>=35)return 3;if(ws>=12||gu>=22)return 2;if(ws>=5)return 1;return 0}
+const WLV=[["Calm","🍃","#2f9e44"],["Breezy","🌬️","#1c7ed6"],["Windy","💨","#e67700"],["Extreme","💨","#c92a2a"]];
+function isSantaAna(w){const wd=w.wind_direction_10m;return wd!=null&&wd>=10&&wd<=110&&(w.wind_speed_10m||0)>=12&&(w.relative_humidity_2m||100)<30}
+function showWind(){const el=$("#btnWind");if(!el)return;const w=S.wx&&S.wx.cur;if(!w||w.wind_speed_10m==null){el.classList.add("hidden");return}const L=windLvl(w);
+  el.classList.remove("hidden");el.style.setProperty("--wc",WLV[L][2]);el.innerHTML=`<span>${WLV[L][1]}</span><span class="wbars">${[0,1,2,3].map(i=>`<i class="${i<=L?"on":""}" style="height:${5+i*3}px"></i>`).join("")}</span><b>${Math.round(w.wind_speed_10m)}</b>`}
+function openWind(){const w=S.wx&&S.wx.cur;if(!w)return;const L=windLvl(w);const ws=w.wind_speed_10m||0,gu=w.wind_gusts_10m||ws,wd=w.wind_direction_10m;const sa=isSantaAna(w);const M=S.lastCalc;const card=$("#card");
+  const up=[],down=[];if(M)for(const r of M.res){if(!r.why)continue;for(const [ic,t] of r.why){if(ic==="🍃"){up.push([r,t]);break}if(ic==="💨"||(ic==="🔥"&&/Santa Ana/.test(t))){down.push([r,t]);break}}}
+  const Z=M&&M.C.seed;const wsrc=Z?Z.src.filter(c=>c.m==="wind"):[];const wsp=new Map();for(const c of wsrc)for(const [id,n] of c.ids)wsp.set(id,(wsp.get(id)||0)+n);
+  const eaters=M?M.res.filter(r=>r.seedF>1&&M.C.seedAt.has(r.id)&&M.C.seedAt.get(r.id).modes.has("wind")):[];
+  const PH=[["Small flies, gnats and midges swarm, and mosquitoes are out at dusk","Butterflies, bees and hoverflies fly freely","Young spiders balloon away on silk on warm, still mornings"],
+    ["Fluffy seeds start to drift downwind","Butterflies stay low and stick to the sheltered side of shrubs","Dragonflies hunt along hedges and windbreaks"],
+    ["Seeds travel far: coyote brush, mugwort and willow fluff can cross whole fields","Small flyers are grounded: look on the sheltered side of hedges, walls and buildings","Gusts tear orb webs; the spiders hide and rebuild in the evening"],
+    ["Most flying insects are grounded: check under bark, rocks, leaf litter and lee walls","Seeds and small insects get carried long distances","Branches drop and webs are wrecked"]][L].slice();
+  if(sa)PH.push("Santa Ana: hot, dry air from the north-east. Snails, slugs and isopods go deep into cover, and it's fire weather");
+  const li=(arr)=>arr.slice(0,8).map(([r,t])=>`<li data-id="${r.id}"><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b><small>${esc(t)}</small></li>`).join("");
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph migph" style="background:${WLV[L][2]}22">${WLV[L][1]}</div><div class="nm"><h3>${WLV[L][0]} · ${Math.round(ws)} mph</h3><i>${gu>ws+3?`Gusts ${Math.round(gu)} mph · `:""}${wd!=null?`From the ${cmp(wd)} (${Math.round(wd)}°)`:"Direction unknown"}${sa?" · Santa Ana":""}</i>
+   <div class="wscale">${WLV.map((v,i)=>`<span class="${i===L?"on":""}" style="--wc:${v[2]}">${v[0]}</span>`).join("")}</div></div></div>
+   <ul class="why">${PH.map(t=>`<li><span>${WLV[L][1]}</span><span>${esc(t)}</span></li>`).join("")}<li><span>📏</span><span>Calm under 5 mph · Breezy 5–12 · Windy 12–20 (or gusts over 22) · Extreme over 20 (or gusts over 35). Weather from Open-Meteo, updated every 15 minutes.</span></li></ul>
+   ${wsp.size?`<h4 style="margin:12px 0 4px">💨 Seeds riding the wind now</h4><ul class="plist">${[...wsp.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,n])=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(sS(id))} · drifting ${cmp(Z.wind.wdir+180)}, about ${Math.round(Math.max(...wsrc.filter(c=>c.ids.has(id)).map(c=>c.to?c.to.d:0)))} m</small></li>`).join("")}</ul>`:""}
+   ${eaters.length?`<h4 style="margin:12px 0 4px">🌰 Boosted: seed eaters where wind drops seeds</h4><ul class="plist">${li(eaters.slice(0,6).map(r=>[r,"More likely at the landing zone downwind · "+oddsTxt(r.p).toLowerCase()]))}</ul>`:""}
+   ${up.length?`<h4 style="margin:12px 0 4px">⬆️ Boosted by the calm</h4><ul class="plist">${li(up)}</ul>`:""}
+   ${down.length?`<h4 style="margin:12px 0 4px">⬇️ Held back by the wind</h4><ul class="plist">${li(down)}</ul>${down.length>8?`<p class="fine">…and ${down.length-8} more.</p>`:""}`:""}
+   ${!up.length&&!down.length&&!eaters.length?`<p class="fine">The wind isn't changing any odds around you right now.</p>`:""}`;
+  card.classList.remove("hidden");$("#cX").onclick=closeCard}
+
 /* ---------- alerts: a rare species you've never logged is active or near-certain inside your radius ---------- */
 const ALERTED=LS.get("fm_alerted",{});const ARROW=new Set(LS.get("fm_arrow",[]));let alertQ=[],alertOn=null,alertT=0;
 function regionN(id){let n=0;for(const a of F.areas){const r=F.rec[a.k][id];if(r)n+=r[0]}return n}
@@ -959,7 +986,7 @@ function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const
   $("#btnMode").onclick=()=>{drawMM();mm.classList.toggle("hidden")};
   function setMode(m){if(m===S.mode)return;S.mode=m;LS.set("fm_mode",S.mode);toast((MODES.find(x=>x[0]===m)||[])[2]+" view");if(S.mode!=="custom"&&S.la==null)recalc(true);trackBar();if(S.la!=null)setPos(S.la,S.lo,S.acc,S.spd);recalc(true)};
   $("#btnLegend").onclick=()=>{const l=$("#legend");if(l.classList.contains("hidden")){legend();l.classList.remove("hidden")}else l.classList.add("hidden")};
-  $("#btnWx").onclick=()=>{const w=S.wx&&S.wx.cur;toast(w?`${Math.round(w.temperature_2m)}°F, wind ${Math.round(w.wind_speed_10m)} mph, ${Math.round(S.wx.rain7)} mm rain this week`:"Weather unavailable")};
+  $("#btnWind").onclick=openWind;$("#btnWx").onclick=()=>{const w=S.wx&&S.wx.cur;toast(w?`${Math.round(w.temperature_2m)}°F, wind ${Math.round(w.wind_speed_10m)} mph, ${Math.round(S.wx.rain7)} mm rain this week`:"Weather unavailable")};
   $("#fRad").oninput=e=>{S.f.rad=+e.target.value;$("#fRadV").textContent=S.f.rad>=1000?(S.f.rad/1000).toFixed(1)+" km":S.f.rad+" m"};$("#fRad").onchange=()=>{saveF();recalc(true)};
   $("#fNative").onchange=e=>{S.f.native=e.target.checked;saveF();recalc(true)};$("#fPlants").onchange=e=>{S.f.plants=e.target.checked;saveF();recalc(true)};$("#fNests").onchange=e=>{S.f.nests=e.target.checked?1:0;saveF();recalc(true)};$("#fMig").onchange=e=>{S.f.mig=e.target.checked?1:0;saveF();recalc(true)};$("#fSeeds").onchange=e=>{S.f.seeds=e.target.checked?1:0;saveF();drawSeeds()};$("#fAlerts").onchange=e=>{S.f.alerts=e.target.checked?1:0;saveF()};
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshData()});
