@@ -1,5 +1,5 @@
 /* Native Guide service worker: app files network-first (cached for offline), species photo sprites cache-first, your own photos from the fj-photos cache. */
-const V="ng-v7";
+const V="ng-v8";
 const APP=["./","index.html","web.js","scenes.js","manifest.webmanifest","icons/icon-192.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>/^ng-v/.test(k)&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
