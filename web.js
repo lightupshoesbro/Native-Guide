@@ -7,7 +7,7 @@
 (function(){
 "use strict";
 /* the app keeps its data inside its own closure; it hands these over in window.__FJ */
-for(const k of ["D","AREA","AREA_LL","areaRecs","hLinks"])if(!(k in window))Object.defineProperty(window,k,{get(){return window.__FJ?window.__FJ[k]:undefined},configurable:true});
+for(const k of ["D","AREA","AREA_LL","areaRecs","hLinks","isFound"])if(!(k in window))Object.defineProperty(window,k,{get(){return window.__FJ?window.__FJ[k]:undefined},configurable:true});
 /* ---------- a tiny stand-in for claude.use(): only photo storage; everything else reports "not here" so the app uses its local paths */
 const PHOTOS="fj-photos";
 const assets={async upload(blob){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const c=await caches.open(PHOTOS);
@@ -138,11 +138,14 @@ window.fjMap=mapScreen;
 async function exportAll(){const data={app:"field-journal",v:1,at:new Date().toISOString(),ls:{},photos:{}};
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(fj|fm_)/.test(k))data.ls[k]=localStorage.getItem(k)}
   try{const c=await caches.open(PHOTOS);for(const r of await c.keys()){const b=await (await c.match(r)).blob();data.photos[r.url.split("/_blob/")[1]]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})}}catch(e){}
+  // the map's camera photos live in their own cache (fm-photos), keyed by their full address
+  data.mphotos={};try{const c=await caches.open("fm-photos");for(const r of await c.keys()){const b=await (await c.match(r)).blob();data.mphotos[r.url]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})}}catch(e){}
   const blob=new Blob([JSON.stringify(data)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`field-journal-backup-${new Date().toLocaleDateString("en-CA")}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
-  return {n:Object.keys(data.ls).length,p:Object.keys(data.photos).length}}
+  return {n:Object.keys(data.ls).length,p:Object.keys(data.photos).length+Object.keys(data.mphotos).length}}
 async function importAll(file){const data=JSON.parse(await file.text());if(!data||data.app!=="field-journal"||!data.ls)throw new Error("Not a Field Journal backup");
   for(const [k,v] of Object.entries(data.ls))if(/^(fj|fm_)/.test(k))localStorage.setItem(k,v);
   const c=await caches.open(PHOTOS);for(const [id,url] of Object.entries(data.photos||{})){const b=await (await fetch(url)).blob();await c.put(new Request(new URL("_blob/"+id,location.href).href),new Response(b,{headers:{"Content-Type":b.type}}))}
+  if(data.mphotos){const m=await caches.open("fm-photos");for(const [u,url] of Object.entries(data.mphotos)){let key=u;try{const x=new URL(u);key=new URL(x.pathname.replace(/^.*\/map\//,"map/"),location.href).href}catch(e){}const b=await (await fetch(url)).blob();await m.put(new Request(key),new Response(b,{headers:{"content-type":b.type||"image/jpeg"}}))}}
   return Object.keys(data.ls).length}
 function backupUI(){const h=document.getElementById("help");if(!h||document.getElementById("bkBox"))return;const d=document.createElement("div");d.id="bkBox";d.className="bkbox";
   d.innerHTML=`<h3>Backup</h3><p class="cap">Everything is saved on this phone only. Export a backup file now and then (it includes your photos), and import it on a new phone or after clearing Safari data.</p><div class="bkrow"><button class="primary sm" id="bkEx">Export backup</button><label class="ghost sm bkim">Import backup<input type="file" id="bkIn" accept="application/json,.json" hidden></label></div><p class="cap" id="bkMsg"></p>`;

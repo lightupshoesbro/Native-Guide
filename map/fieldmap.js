@@ -9,7 +9,8 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const NOW=()=>Date.now();
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const TEST=window.__FM_TEST||null;// test hooks: {now, offline}
-const tnow=()=>TEST&&TEST.now?TEST.now:NOW();
+let TOV=0;// time override while working out the odds for a later hour
+const tnow=()=>TOV||(TEST&&TEST.now?TEST.now:NOW());
 /* ---------- geometry ---------- */
 const MLAT=110574,mlng=la=>111320*Math.cos(la*Math.PI/180);
 function dist(a,b,c,d){const x=(d-b)*mlng((a+c)/2),y=(c-a)*MLAT;return Math.sqrt(x*x+y*y)}
@@ -29,6 +30,9 @@ const PTN={tree:"Trees",shrub:"Bushes and shrubs",flower:"Wildflowers",grass:"Gr
 const ptype=id=>sK(id)==="f"?(SP[id][7]&2?"lichen":"mushroom"):(F.pt[id]||"flower");
 /* ---------- iNat records: decode into a grid ---------- */
 const GLA=.002,GLO=.0024;const GRID=new Map();
+/* monthly refresh: research-grade records posted after the built-in data, fetched on the phone (LS fm_ref) and merged here */
+const REF=LS.get("fm_ref",null);
+if(REF&&REF.obs){for(const [id,a] of Object.entries(REF.obs)){if(!SP[id])continue;(F.obs[id]||(F.obs[id]=[])).push(...a);const h=F.mh&&(F.mh[id]||(F.mh[id]=new Array(12).fill(0)));if(h)for(let i=1;i<a.length;i+=2){const m=a[i]%100;if(m>=1&&m<=12)h[m-1]++}}}
 let ON=0;for(const a of Object.values(F.obs))ON+=a.length/2;
 const OID=new Int32Array(ON),OLA=new Float64Array(ON),OLO=new Float64Array(ON),OYM=new Int16Array(ON);
 (function(){let i=0;const C=F.cell;for(const [id,a] of Object.entries(F.obs)){for(let q=0;q<a.length;q+=2){const c=a[q];OID[i]=+id;OLA[i]=(Math.floor(c/C.w)+C.la0)/1e4;OLO[i]=(c%C.w+C.lo0)/1e4;OYM[i]=a[q+1];
@@ -49,7 +53,7 @@ function style(){const st=style0();st.layers=addPat(st.layers);return st}
 function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(sub?[["in",["get","subclass"],["literal",sub]]]:[]);
   const SCRUB=["scrub","heath","shrubbery"],GRASS=["grassland","meadow","fell","tundra"];
   return {version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},mig:{type:"geojson",data:{type:"FeatureCollection",features:[]}},trk:{type:"geojson",data:{type:"FeatureCollection",features:[]}},uz:{type:"geojson",data:{type:"FeatureCollection",features:[]}},seeds:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
+  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},mig:{type:"geojson",data:{type:"FeatureCollection",features:[]}},route:{type:"geojson",data:{type:"FeatureCollection",features:[]}},trk:{type:"geojson",data:{type:"FeatureCollection",features:[]}},uz:{type:"geojson",data:{type:"FeatureCollection",features:[]}},seeds:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
   layers:[{id:"bg",type:"background",paint:{"background-color":"#efe8da"}},
    {id:"lu-res",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["residential","neighbourhood","suburb"]]],paint:{"fill-color":HAB.res[1]}},
    {id:"lu-urban",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["commercial","retail","industrial","railway","garages","military","dam"]]],paint:{"fill-color":HAB.urban[1]}},
@@ -97,6 +101,7 @@ function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(
    {id:"seed-hop",type:"line",source:"seeds",filter:["==",["get","t"],"hop"],layout:{"line-cap":"round"},paint:{"line-color":["match",["get","m"],"fur","#7c5e3c","cache","#8d5524","#c2410c"],"line-width":["interpolate",["linear"],["zoom"],11,1.2,16,2.6],"line-dasharray":[.4,2],"line-opacity":.7}},
    {id:"seed-hit",type:"line",source:"seeds",filter:["in",["get","t"],["literal",["route","hop"]]],paint:{"line-color":"#000","line-width":16,"line-opacity":0}},
    {id:"uz-fill",type:"fill",source:"uz",paint:{"fill-color":"#5c7f3a","fill-opacity":.10}},{id:"uz-line",type:"line",source:"uz",paint:{"line-color":"#5c7f3a","line-width":2,"line-dasharray":[2,1.5],"line-opacity":.8}},
+   {id:"route-line",type:"line",source:"route",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#2b8a3e","line-width":["interpolate",["linear"],["zoom"],12,2,17,5],"line-dasharray":[2,1.2],"line-opacity":.85}},
    {id:"trk-line",type:"line",source:"trk",layout:{"line-cap":"round"},paint:{"line-color":"#f76707","line-width":3,"line-dasharray":[1.5,1.5],"line-opacity":.85}},
    {id:"mig-line",type:"line",source:"mig",layout:{"line-cap":"round"},paint:{"line-color":"#7b3fe4","line-width":["interpolate",["linear"],["zoom"],11,2,16,4],"line-dasharray":[.1,1.8],"line-opacity":.85}},
    {id:"mig-hit",type:"line",source:"mig",paint:{"line-color":"#7b3fe4","line-width":18,"line-opacity":0}},
@@ -233,7 +238,7 @@ function initMap(la,lo){
   map=new maplibregl.Map({container:"map",style:style(),center:[lo,la],zoom:16,pitch:S.pitch?50:0,bearing:0,maxPitch:65,attributionControl:false,
     maxBounds:[[HB[1]-.05,HB[0]-.04],[HB[3]+.05,HB[2]+.04]],minZoom:11,fadeDuration:0});
   map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"© OpenStreetMap contributors · OpenFreeMap · iNaturalist · Open-Meteo"}),"top-right");
-  map.on("load",()=>{const at=document.querySelector(".maplibregl-ctrl-attrib");if(at)at.classList.remove("maplibregl-compact-show");const ring=HULL.map(p=>[p[1],p[0]]);ring.push(ring[0]);
+  map.on("load",()=>{setTimeout(()=>{try{if(RT)drawRoute(false)}catch(e){}},800);const at=document.querySelector(".maplibregl-ctrl-attrib");if(at)at.classList.remove("maplibregl-compact-show");const ring=HULL.map(p=>[p[1],p[0]]);ring.push(ring[0]);
     map.getSource("region").setData({type:"FeatureCollection",features:[{type:"Feature",properties:{k:"mask"},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]],ring.slice().reverse()]}},{type:"Feature",properties:{k:"edge"},geometry:{type:"LineString",coordinates:ring}}]});
     map.getSource("spots").setData({type:"FeatureCollection",features:F.areas.flatMap(a=>a.spots.map(s=>({type:"Feature",properties:{n:s[1]},geometry:{type:"Point",coordinates:[s[3],s[2]]}})))});
     loadEcoLayers();mapReady=true;{const t=LS.get("fm_trk",null);if(t)setTimeout(()=>trackSet(t),500)}habDirty=true;recalc(true)});
@@ -337,18 +342,36 @@ function areaLabel(W){const [a,w,m]=W[0];if(m<1300)return a.name;const b=W[1];if
 function seasonW(id,mon){const h=F.mh[id];if(h){const tot=h.reduce((a,b)=>a+b,0);if(tot>=4){const mx=Math.max(...h);const v=(h[mon]+.5*(h[(mon+11)%12]+h[(mon+1)%12])+.4)/(mx+.4);return Math.min(1,Math.max(.04,v))}}
   let mask=0;for(const a of F.areas){const r=F.rec[a.k][id];if(r)mask|=r[1]}if(!mask)return .6;return (mask>>mon)&1?1:((mask>>((mon+1)%12))&1||(mask>>((mon+11)%12))&1)?.45:.12}
 /* month share: this month's share of a species' records x12 (1 = average month), smoothed; tested on held-out 2025-26 iNat records */
-function mshare(id,mon){const h=F.mh[id];if(!h)return 1;const sm=i=>h[(i+12)%12]+.5*(h[(i+11)%12]+h[(i+13)%12]);let tot=0;for(let i=0;i<12;i++)tot+=sm(i);return 12*(sm(mon)+1/6)/(tot+2)}
+function mshare(id,mon,ns){const h=F.mh[id];if(!h)return 1;const sm=i=>h[(i+12)%12]+.5*(h[(i+11)%12]+h[(i+13)%12]);let tot=0;for(let i=0;i<12;i++)tot+=sm(i);const v=m=>12*(sm(m)+1/6)/(tot+2);
+  const sh=ns||sK(id)==="f"?0:phenShift();if(!sh)return v(mon);const a=Math.abs(sh);return v(mon)*(1-a)+v(mon+(sh>0?1:-1))*a}
 function peakTxt(id){const h=F.mh[id];if(!h)return "";const tot=h.reduce((a,b)=>a+b,0);if(tot<4)return "";const idx=h.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]).sort((a,b)=>a-b);return idx.map(i=>MON[i]).join(", ")}
 /* ---------- behavior and weather ---------- */
 const BUTTER=new Set(["Nymphalidae","Papilionidae","Pieridae","Lycaenidae","Hesperiidae","Riodinidae"]);
 function sunTimes(){const w=S.wx;if(w&&w.sun&&w.sun.rise&&!TEST){return w.sun}const d=new Date(tnow());const m=d.getMonth();const b=new Date(d);b.setHours(0,0,0,0);const rise=[7,6.7,7,6.6,6,5.7,5.9,6.2,6.6,7,6.3,6.8][m],set=[17.2,17.7,19,19.4,19.8,20.1,20.1,19.7,19.1,18.4,17,16.8][m];return {rise:b.getTime()+rise*36e5,set:b.getTime()+set*36e5}}
 /* light: day, dusk (45 min either side of sunset), dawn, night */
+/* best time to go: re-run the weather and daylight part of the odds for each of the next 36 hours (Open-Meteo hourly) */
+function hourAct(id){const W=S.wx;if(!W||!W.hours||W.hours.length<6||!SP[id]||sK(id)==="p")return null;if(sK(id)==="f"&&sG(id)!=="lichen")return null;
+  const cur=W.cur,sun=W.sun;const mid=new Date(tnow());mid.setHours(24,0,0,0);const a0=activity(id,[]);if(!(a0>0))return null;const out=[];
+  try{for(const h of W.hours){TOV=h.t;W.cur=h;W.sun=W.sunT&&W.sunT.rise&&h.t>=+mid?W.sunT:sun;out.push({t:h.t,f:activity(id,[])/a0,pp:h.pp})}}finally{TOV=0;W.cur=cur;W.sun=sun}return out}
+function bestHTML(H,p,label){if(!H||!H.length)return "";const P=H.map(h=>{const q=Math.max(.001,Math.min(.97,p)),o=q/(1-q)*h.f;return Math.min(.97,o/(1+o))});/* scale on the odds, so a slow hour can't jump a low chance to near-certain */const mx=Math.max(...P),mn=Math.min(...P);
+  const hr=t=>new Date(t).toLocaleTimeString([], {hour:"numeric"}).replace(":00","");const day=t=>{const d=new Date(t),n=new Date(tnow());const dd=Math.round((new Date(d).setHours(0,0,0,0)-new Date(n).setHours(0,0,0,0))/864e5);return dd===0?"today":dd===1?"tomorrow":d.toLocaleDateString([], {weekday:"long"})};
+  let txt;if(mx-mn<.04||mx<.02)txt=`${label} stay about the same over the next day and a half (${Math.round(P[0]*100)}%).`;
+  else{let i0=P.indexOf(mx);let a=i0,b=i0;while(a>0&&P[a-1]>=mx*.9)a--;while(b<P.length-1&&P[b+1]>=mx*.9)b++;
+    txt=a===0?`Now is a good time: ${Math.round(P[0]*100)}%, best until about ${hr(H[b].t+36e5)}.`:`Best ${day(H[a].t)} ${hr(H[a].t)} to ${hr(H[b].t+36e5)} (about ${Math.round(mx*100)}%, ${Math.round(P[0]*100)}% now).`;
+    const rain=H.slice(a,b+1).some(h=>h.pp>=50);if(rain)txt+=" Rain is likely then.";}
+  const W=360/P.length;return `<div class="best"><b>🕒 Best time to go</b><span>${esc(txt)}</span><svg viewBox="0 0 360 50" aria-hidden="true">${P.map((v,i)=>{const h=Math.max(2,v/Math.max(.01,mx)*34);return `<rect x="${(i*W+.6).toFixed(1)}" y="${(36-h).toFixed(1)}" width="${(W-1.2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" class="${v>=mx*.9?"hi":""}${H[i].pp>=50?" wet":""}"/>`}).join("")}${H.map((h,i)=>new Date(h.t).getHours()%6===0?`<text x="${(i*W).toFixed(1)}" y="48">${hr(h.t).replace(/ /g,"")}</text>`:"").join("")}</svg></div>`}
 function lightNow(){const t=tnow(),s=sunTimes();const set=s.set,rise=s.rise;if(Math.abs(t-set)<45*6e4)return "dusk";if(Math.abs(t-rise)<45*6e4)return "dawn";return t>rise&&t<set?"day":"night"}
 function nightNow(){const l=lightNow();return l==="night"}
 function activity(id,why){const k=sK(id),g=sG(id),fl=SP[id][7],fam=SP[id][4];const w=S.wx&&S.wx.cur;const night=nightNow();let f=1;
   if(k==="p")return 1;
   const wet7=S.wx?S.wx.rain7:0;
+  const soil=S.wx&&S.wx.soil;
+  if(k==="f"&&g!=="lichen"&&soil!=null){if(soil>=.25){f=1.6;why.push(["💧",`Wet ground (soil moisture ${Math.round(soil*100)}%): mushrooms are fruiting`])}else if(soil>=.15){f=1.15;why.push(["💧",`Damp ground (soil moisture ${Math.round(soil*100)}%)`])}else if(soil>=.08){f=.8;why.push(["🌤️",`Drying ground (soil moisture ${Math.round(soil*100)}%)`])}else{f=.45;why.push(["☀️",`Dry ground (soil moisture ${Math.round(soil*100)}%): few mushrooms above ground`])}
+    if(wet7>=15&&f<1.6){f=Math.max(f,1.3);why.push(["🌧️",`${Math.round(wet7)} mm of rain this past week`])}return f}
   if(k==="f"){if(g==="lichen")return 1;if(wet7>=15){f=1.6;why.push(["💧",`${Math.round(wet7)} mm of rain this past week: mushrooms are fruiting`])}else if(wet7>=4){f=1.15;why.push(["💧","A little rain this week helps mushrooms come up"])}else{f=.45;why.push(["☀️","Dry week: fewer mushrooms above ground right now"])}return f}
+  if(soil!=null&&(g==="mol"||/Porcellionidae|Armadillidiidae|Trichoniscidae|Philosciidae|Julidae|Polydesmidae|Paradoxosomatidae|Spirostreptidae|Geophilidae|Lumbricidae|Megascolecidae|Entomobryidae|Isotomidae|Sminthuridae|Bourletiellidae|Geoplanidae|Agriolimacidae|Limacidae|Helicidae|Oxychilidae/.test(fam||""))){
+    const m=soil>=.25?1.35:soil>=.15?1.1:soil>=.08?.85:.6;f*=m;if(m!==1)why.push([m>1?"💧":"☀️",m>1?`Moist ground (soil ${Math.round(soil*100)}%): ${g==="mol"?"snails and slugs":"moisture lovers"} are out`:`Dry ground (soil ${Math.round(soil*100)}%): ${g==="mol"?"snails and slugs":"moisture lovers"} stay hidden`])}
+  {const a=S.wx&&S.wx.anom;const mo=new Date(tnow()).getMonth();if(a!=null&&Math.abs(a)>=2.5&&F.mh[id]&&Math.abs(mshare(id,mo)/Math.max(1e-6,mshare(id,mo,1))-1)>=.15)why.push(["🌡️",`The last month ran ${a>0?"warmer":"cooler"} than normal (${a>0?"+":""}${a.toFixed(1)}°F), so the season is running ${a>0?"early":"late"}`])}
   const isNight=!!(fl&4),both=!!(fl&8);const fly=["lep","hym","dip","odo"].includes(g);
   const light=lightNow(),cat=SP[id][5],H=S.lastCalc&&S.lastCalc.C?S.lastCalc.C.H:null;
   if(light==="dusk"||light==="dawn"){if(g==="lep"&&!BUTTER.has(fam)||isNight||both||g==="odo"||fam==="Culicidae"||fam==="Tipulidae"||fam==="Sphingidae"){f*=1.25;why.push(["🌆",light==="dusk"?"Dusk: moths, mosquitoes and night hunters are coming out":"Dawn: night bugs are still around"])}else if(fly&&!isNight){f*=.7;why.push(["🌆","Low light: most day flyers are settling down"])}}
@@ -370,6 +393,24 @@ const ICON="Insecta,Arachnida,Plantae,Fungi,Mollusca,Chilopoda,Diplopoda,Malacos
 function fjId(t){if(!t)return 0;if(SP[t.id])return t.id;const an=t.ancestor_ids||[];for(let i=an.length-1;i>=Math.max(0,an.length-3);i--)if(SP[an[i]])return an[i];return 0}
 function parseObs(o){if(!o.taxon||!o.geojson)return null;const t=Date.parse(o.time_observed_at||"")||0,c=Date.parse(o.created_at||"")||0;
   const cn=o.taxon.preferred_common_name;return {oid:o.id,tx:o.taxon.id,fid:fjId(o.taxon),n:cn?cn.charAt(0).toUpperCase()+cn.slice(1):o.taxon.name,s:o.taxon.name,ic:o.taxon.iconic_taxon_name||"",la:o.geojson.coordinates[1],lo:o.geojson.coordinates[0],t:t||Date.parse((o.observed_on||"")+"T12:00:00")||c,c,q:o.quality_grade,ph:o.photos&&o.photos[0]&&o.photos[0].url?o.photos[0].url:null,u:"https://www.inaturalist.org/observations/"+o.id}}
+/* pull new research-grade records for the whole region since the last pull (fungi and snails also "needs ID", like the built-in data).
+   Runs by itself once a month when online, or from the panel. Pages by id so a stopped pull picks up where it left off. */
+let refBusy=false;
+async function refreshRecords(manual){if(refBusy||S.offline)return;refBusy=true;const R=LS.get("fm_ref",null)||{since:F.made,obs:{},n:0,t:0,cur:{}};R.cur=R.cur||{};const seen=new Set(R.ids||[]);
+  /* a new pass looks back 45 days from the last finished one, so records that became research grade late still get in (the seen list skips repeats) */
+  if(R.done){R.done=0;R.cur={};const lb=new Date(Math.max(Date.parse(F.made+"T00:00:00Z"),R.t-45*864e5));R.from=lb.toISOString().slice(0,10)}
+  const qs=[["research",ICON],["needs_id","Fungi,Mollusca"]];let add=0,pages=0;const el=$("#refSt");if(el)el.textContent="Checking iNaturalist…";
+  try{for(const [q,ic] of qs){let above=R.cur[q]||0;for(let p=0;p<25;p++){
+      const j=await getJSON(`https://api.inaturalist.org/v1/observations?swlat=${HB[0]}&swlng=${HB[1]}&nelat=${HB[2]}&nelng=${HB[3]}&created_d1=${R.from||R.since}&quality_grade=${q}&iconic_taxa=${ic}&geoprivacy=open&per_page=200&order_by=id&order=asc&id_above=${above}`);pages++;
+      const rs=j.results||[];for(const o of rs){above=Math.max(above,o.id);if(!o.geojson||!o.taxon||seen.has(o.id))continue;const id=fjId(o.taxon);if(!id)continue;const la=o.geojson.coordinates[1],lo=o.geojson.coordinates[0];if(!inRegion(la,lo))continue;
+        const d=o.observed_on||(o.time_observed_at||"").slice(0,10);const y=+d.slice(2,4),m=+d.slice(5,7);if(!y||!m)continue;
+        const c=(Math.round(la*1e4)-F.cell.la0)*F.cell.w+(Math.round(lo*1e4)-F.cell.lo0);(R.obs[id]||(R.obs[id]=[])).push(c,y*100+m);seen.add(o.id);R.n++;add++}
+      R.cur[q]=above;if(el)el.textContent=`Checking iNaturalist… ${add} new so far`;if(rs.length<200){R.cur[q+"_end"]=1;break}}}
+    R.done=qs.every(([q])=>R.cur[q+"_end"])?1:0;R.t=tnow();R.ids=[...seen].slice(-40000);LS.set("fm_ref",R);
+    const msg=add?`Added ${add} new iNaturalist record${add>1?"s":""}. They are used the next time the map opens.`:"No new research-grade records since the last check.";if(el)el.textContent=msg;if(manual||add)toast(msg)}
+  catch(e){R.ids=[...seen].slice(-40000);LS.set("fm_ref",R);if(el)el.textContent=`Stopped after ${add} new records (${S.offline?"offline":"no connection"}). It will carry on next time.`;if(manual)toast("Couldn't reach iNaturalist. Try again with a signal.")}
+  refBusy=false;renderOffline()}
+function refDue(){const R=LS.get("fm_ref",null);if(R&&!R.done&&R.t&&tnow()-R.t>36e5)return true;const last=R?R.t:Date.parse(F.made+"T12:00:00-08:00");return tnow()-last>30*864e5}
 async function getJSON(u){if(S.offline)throw new Error("offline");const r=await fetch(u);if(!r.ok)throw new Error("http "+r.status);return r.json()}
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 async function fetchLive(){const d1=ymd(tnow()-36*3600e3);
@@ -381,9 +422,17 @@ async function fetchNear(){const la=S.la,lo=S.lo;const d1=ymd(tnow()-30*864e5);c
     S.near=all.map(parseObs).filter(Boolean);S.nearAt=[la,lo,rk];wkNote("near",S.near);S.nearT=tnow();CACHE.near={t:S.nearT,at:S.nearAt,d:S.near};saveCache();setStatus()}
   catch(e){if(CACHE.near){S.near=CACHE.near.d;S.nearAt=CACHE.near.at;S.nearT=CACHE.near.t}setStatus(true)}}
 async function fetchWx(){const la=S.la,lo=S.lo;
-  try{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&current=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,weather_code,relative_humidity_2m&daily=precipitation_sum,sunrise,sunset&past_days=7&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles&timeformat=unixtime`);
-    const ps=(j.daily&&j.daily.precipitation_sum)||[];const sr=(j.daily&&j.daily.sunrise)||[],ss=(j.daily&&j.daily.sunset)||[];const tz=v=>typeof v==="number"?v*1000:v?Date.parse(v):0;S.wx={cur:j.current,rain7:ps.slice(0,7).reduce((a,b)=>a+(b||0),0),t:tnow(),sun:{rise:tz(sr[sr.length-1]),set:tz(ss[ss.length-1])}};CACHE.wx=S.wx;saveCache()}
+  try{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&current=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,weather_code,relative_humidity_2m&hourly=temperature_2m,precipitation_probability,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m,is_day,weather_code,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm&daily=precipitation_sum,sunrise,sunset,temperature_2m_max,temperature_2m_min&past_days=31&forecast_days=2&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles&timeformat=unixtime`);
+    const ps=(j.daily&&j.daily.precipitation_sum)||[];const sr=(j.daily&&j.daily.sunrise)||[],ss=(j.daily&&j.daily.sunset)||[];const tz=v=>typeof v==="number"?v*1000:v?Date.parse(v):0;const ti=Math.max(0,ps.length-2);S.wx={cur:j.current,rain7:ps.slice(Math.max(0,ti-7),ti).reduce((a,b)=>a+(b||0),0),t:tnow(),sun:{rise:tz(sr[ti]),set:tz(ss[ti])},sunT:{rise:tz(sr[ti+1]),set:tz(ss[ti+1])}};
+    try{const H=j.hourly;const now=tnow()/1000;let hi=0;for(let i=0;i<H.time.length;i++)if(H.time[i]<=now)hi=i;
+      const sm=(H.soil_moisture_0_to_1cm||[])[hi],sm2=(H.soil_moisture_1_to_3cm||[])[hi];if(sm!=null)S.wx.soil=sm2!=null?(sm+sm2)/2:sm;
+      S.wx.hours=[];for(let i=hi;i<Math.min(H.time.length,hi+37);i++)S.wx.hours.push({t:H.time[i]*1000,temperature_2m:H.temperature_2m[i],precipitation:H.precipitation[i],pp:H.precipitation_probability[i],cloud_cover:H.cloud_cover[i],wind_speed_10m:H.wind_speed_10m[i],wind_gusts_10m:H.wind_gusts_10m[i],wind_direction_10m:H.wind_direction_10m[i],relative_humidity_2m:H.relative_humidity_2m[i],is_day:H.is_day[i],weather_code:H.weather_code[i]})}catch(e){}
+    try{const mx=j.daily.temperature_2m_max,mn=j.daily.temperature_2m_min,td=j.daily.time;let a=0,n=0;for(let i=Math.max(0,ti-30);i<ti;i++){if(mx[i]==null||mn[i]==null)continue;const d=new Date((typeof td[i]==="number"?td[i]*1000:Date.parse(td[i])));a+=(mx[i]+mn[i])/2-normalF(d);n++}if(n>=14)S.wx.anom=a/n}catch(e){}CACHE.wx=S.wx;saveCache()}
   catch(e){if(CACHE.wx)S.wx=CACHE.wx}showWx()}
+/* normal daily mean temperature (F) for the west San Fernando Valley, by day of year (from monthly normals) */
+const NORMF=[56,57,60,63,67,72,78,79,76,69,61,55];function normalF(d){const m=d.getMonth(),f=(d.getDate()-15)/30;const j=f<0?(m+11)%12:(m+1)%12;return NORMF[m]+(NORMF[j]-NORMF[m])*Math.abs(f)}
+/* a warmer than normal month runs the insect and flower calendar early, a cooler one late (up to half a month either way) */
+function phenShift(){const a=S.wx&&S.wx.anom;if(a==null)return 0;return Math.max(-.5,Math.min(.5,a/6))}
 function wxIcon(c,day){if(c==null)return "·";if(c>=95)return "⛈️";if(c>=61||(c>=51&&c<=57)||c>=80)return "🌧️";if(c===45||c===48)return "🌫️";if(c>=2)return day?"⛅":"☁️";return day?"☀️":"🌙"}
 function showWx(){const w=S.wx&&S.wx.cur;if(!w){$("#wxT").textContent="";return}$("#wxIc").textContent=wxIcon(w.weather_code,w.is_day);$("#wxT").textContent=Math.round(w.temperature_2m)+"°";showWind()}
 const ago=t=>{const m=Math.round((tnow()-t)/60000);if(m<1)return "just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<48)return h+" h ago";return Math.round(h/24)+" days ago"};
@@ -404,7 +453,18 @@ function freshBoost(id,C){const arr=C.mine.get(id);if(!arr)return null;const now
     const tv=age<=H?1:Math.exp(-(age-H)/(H*1.2));const v=Math.min(1,tv*loc);if(!best||v>best.v)best={v,age,d:e.d}}
   if(!best||best.v<.2)return null;const ag=best.age<60?Math.round(best.age)+" min":(best.age/60).toFixed(1)+" h";
   return {v:best.v,txt:best.age<=H?`You logged it ${Math.round(best.d)} m from here ${ag} ago: treated as certain for about ${H>=120?Math.round(H/60)+" h":H+" min"} (how long this kind usually stays put)`:`You logged it ${Math.round(best.d)} m from here ${ag} ago: fading back to the usual odds`}}
-const cal=id=>{let c=1;for(const e of LOG)if(e.id===id)c+=e.miss?-.12:.15;return Math.max(.5,Math.min(1.6,c))};
+/* a "Not here" counts by how long you had been looking around that spot: 30 s counts a quarter, 6 min or more counts fully */
+const missW=e=>e.eff==null?1:Math.min(1,.25+e.eff/8);
+const cal=id=>{let c=1;for(const e of LOG)if(e.id===id)c+=e.miss?-.12*missW(e):.15;return Math.max(.5,Math.min(1.6,c))};
+/* honest percentages: compare what the map said (before this correction) with what you found, in 5 bands, and bend the odds to match.
+   Each band is pulled toward its own prediction until it has enough checks, and the whole correction fades in over your first 60 checks. */
+let CALB=null,CALN=-1;
+function calCurve(){if(CALB&&CALN===LOG.length)return CALB;CALN=LOG.length;const E=[0,.2,.4,.6,.8,1.01];const B=E.slice(0,5).map(()=>({n:0,h:0,ps:0}));let N=0;
+  for(const e of LOG){const p0=e.p0!=null?e.p0:e.p;if(p0==null||e.custom||e.dup||e.st==="live"||e.st==="custom")continue;const i=Math.min(4,Math.floor(p0/.2));const w=e.miss?missW(e):1;B[i].n+=w;B[i].ps+=p0*w;if(!e.miss)B[i].h+=1;N+=w}
+  const k=5;CALB={N,bins:B.map((b,i)=>{const mid=b.n?b.ps/b.n:(E[i]+E[i+1])/2;return {mid,obs:(b.h+k*mid)/(b.n+k),n:b.n,raw:b.n?b.h/b.n:null,lo:E[i],hi:Math.min(1,E[i+1])}})};return CALB}
+function calP(p){const C=calCurve();if(C.N<12)return p;const b=C.bins;let v=p;if(p<=b[0].mid)v=p*(b[0].obs/Math.max(.01,b[0].mid));else if(p>=b[4].mid)v=b[4].obs+(p-b[4].mid)*(1-b[4].obs)/Math.max(.01,1-b[4].mid);
+  else{for(let i=0;i<4;i++)if(p>=b[i].mid&&p<=b[i+1].mid){const t=(p-b[i].mid)/Math.max(1e-6,b[i+1].mid-b[i].mid);v=b[i].obs+t*(b[i+1].obs-b[i].obs);break}}
+  const w=Math.min(1,C.N/60);return Math.max(0,Math.min(.97,p*(1-w)+v*w))}
 function score(id,C){const why=[];const s=SP[id];const k=s[2];
   // 1. records right here
   const recs=C.byS.get(id)||[];let ker=0,best=null,nR=0,last=0;
@@ -445,9 +505,9 @@ function score(id,C){const why=[];const s=SP[id];const k=s[2];
   const z=(1.5*loc*Math.sqrt(bF)+1.0*ar*Math.min(1.5,hf)*bF*hostF*natF*Math.min(2.5,fF)+.05*Math.min(3,fF))*trF*seedF;
   let p=(1-Math.exp(-z))*(ht>=15&&ms<.15?.5:1)*Math.min(1.25,act)*cal(id)*(fF<1?fF:1);
   if(cal(id)!==1){const n=LOG.filter(e=>e.id===id);why.push(["✅",`Your log: found ${n.filter(e=>!e.miss).length}, missed ${n.filter(e=>e.miss).length}`])}
-  p=Math.max(0,Math.min(.97,p));
+  p=Math.max(0,Math.min(.97,p));const p0=p;p=calP(p);
   const fb=freshBoost(id,C);if(fb&&fb.v>p){p=fb.v;why.unshift(["📸",fb.txt])}
-  return {id,p,loc,ar,hf,bF,hostF,sw,act,tr,why,best,nR,last,fF,nMine,seedF}}
+  return {id,p,p0,loc,ar,hf,bF,hostF,sw,act,tr,why,best,nR,last,fF,nMine,seedF}}
 /* ---------- recalculation ---------- */
 let lastAt=null,calcT=0;
 /* scouting: pan somewhere else and see the odds there, without moving your GPS dot */
@@ -869,7 +929,7 @@ const cells=new Map();const cl=(k,a,b)=>{const key=k+"|"+Math.round(a/.00025)+"|
     for(const [i] of near0){const id=OID[i];if(sK(id)!=="p"||isIntro(id))continue;if(dist(u.la,u.lo,OLA[i],OLO[i])<=u.r+8)z.plants.set(id,(z.plants.get(id)||0)+1)}
     for(const [id,arr] of C.mine)if(sK(id)==="p"||sK(id)==="f")for(const e of arr)if(dist(u.la,u.lo,e.la,e.lo)<=u.r+8)z.plants.set(id,(z.plants.get(id)||0)+2);out.push(z)}
   // 3c. learning: your finds and "not here" taps inside a spot count for that spot, and teach the map about every spot of that kind
-  let zlCh=false;for(const z of out){z.mine=new Map();z.miss=new Map();z.added=new Set(z.own&&z.own.sp?z.own.sp.filter(x=>SP[x]):[]);for(const e of LOG){if(!SP[e.id])continue;if(dist(z.la,z.lo,e.la,e.lo)>z.r+12)continue;const m=e.miss?z.miss:z.mine;m.set(e.id,(m.get(e.id)||0)+1);
+  let zlCh=false;for(const z of out){z.mine=new Map();z.miss=new Map();z.added=new Set(z.own&&z.own.sp?z.own.sp.filter(x=>SP[x]):[]);for(const e of LOG){if(!SP[e.id])continue;if(dist(z.la,z.lo,e.la,e.lo)>z.r+12)continue;const m=e.miss?z.miss:z.mine;m.set(e.id,(m.get(e.id)||0)+(e.miss?missW(e):1));
     if(!e.miss){const k=e.t+"|"+e.id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;zlAdd(z,e.id);zlCh=true}}}
     if(z.own)for(const id of z.added){const k="add|"+z.own.id+"|"+id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;zlAdd(z,id);zlCh=true}}}
   if(zlCh)LS.set("fm_zl",ZL);
@@ -903,11 +963,13 @@ function zlCarry(z,id,r,f0){const o=(ZL[z.type]||{})[id];if(!o)return 0;let n=0,
 function addedListHTML(L,id0){if(!L||!L.length)return "";return `<h4 style="margin:12px 0 4px">Species you added</h4><ul class="plist">${L.map(o=>{const id=o.id;return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${o.r?esc(oddsTxt(o.r.p))+" here now · "+Math.round(o.r.p*100)+"%":"out of season or not active now"}${o.mineN?` · found here ${o.mineN===1?"once":o.mineN+" times"}`:""}</small></li>`}).join("")}</ul>`}
 function microEl(z){const el=document.createElement("div");el.className="microm";const img=document.createElement("img");img.alt=MZT[z.type][0];img.src=window.FM3D.icon("mz_"+z.type);el.appendChild(img);
   const n=document.createElement("span");n.className="n";n.textContent=z.sp.length;el.appendChild(n);el.addEventListener("click",e=>{e.stopPropagation();openMicro(z)});return el}
+function spotBest(z){const L=(z.sp||[]).slice(0,8).map(o=>[hourAct(o.r.id),o.r.p]).filter(x=>x[0]);if(L.length<2)return "";
+  const H=L[0][0].map((h,i)=>({t:h.t,pp:h.pp,f:L.reduce((a,x)=>a+(x[0][i]?x[0][i].f*x[1]:0),0)/L.reduce((a,x)=>a+x[1],0)}));const p=L.reduce((a,x)=>a+x[1],0)/L.length;return bestHTML(H,p,"Odds for this spot's species")}
 function openMicro(z){const card=$("#card");const T=MZT[z.type];const night=lightNow()!=="day";
   const ev=[...new Set(z.ev)].slice(0,4);
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph migph" style="background:#eef3e8"><img src="${window.FM3D.icon("mz_"+z.type)}" style="width:62px;height:62px"></div><div class="nm"><h3>${esc(T[0])}</h3><i>${Math.round(z.d)} m away · about ${Math.round(z.r*2)} m across</i><div><span class="pill" style="background:#5c7f3a;color:#fff">Micro spot</span></div></div></div>
    <ul class="why">${ev.map(t=>`<li><span>📍</span><span>${esc(t)}</span></li>`).join("")}${z.plants.size&&z.type!=="rocks"?`<li><span>🌱</span><span>${esc("Plants here: "+[...z.plants.keys()].slice(0,5).map(sN).join(", "))}</span></li>`:""}${z.type==="lamp"&&!night?`<li><span>🌙</span><span>Best after dark: the list leans on night-active species.</span></li>`:""}</ul>
-   <div class="tip">🔎 ${esc(T[1])}</div>
+   <div class="tip">🔎 ${esc(T[1])}</div>${spotBest(z)}
    <h4 style="margin:12px 0 4px">Likely in this spot</h4><ul class="plist">${z.sp.map(o=>{const id=o.r.id;const why=o.added&&!(o.mineN>1)?"you added it to this spot":o.here?`logged ${o.here===1?"once":o.here+" times"} right here`:o.host?`${({host:"feeds on",gall:"galls on",nectar:"visits",seed:"eats seeds of",hunt:"hunts on",near:"lives near",myco:"grows with",decay:"breaks down"})[o.host[1]]||"uses"} ${sN(o.host[0])} here`:MZFS[z.type].has(SP[id][4])?"typical of spots like this":"fits this kind of spot";
      return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(why)} · ${esc(oddsTxt(o.r.p).toLowerCase())}</small></li>`}).join("")}</ul>
    <p class="fine">Spots come from the map (buildings, bridges, culverts, lots, water, lawns, gardens) and from where iNaturalist records cluster (tree groups, flowers in bloom, under-cover bugs). Species lists use the same odds as the bubbles, weighted for this kind of spot.</p>`;
@@ -956,9 +1018,13 @@ function openWeek(prev){const card=$("#card");const w0=weekStart(tnow())-(prev?7
    <div class="accg"><div><b>${W.kinds.a}</b><span>bugs</span></div><div><b>${W.kinds.p}</b><span>plants</span></div><div><b>${W.kinds.f}</b><span>fungi</span></div></div>
    <ul class="why">${W.top?`<li><span>📍</span><span>Best spot: ${esc(W.top[0])} (${W.top[1]} finds)</span></li>`:""}${W.day?`<li><span>🗓️</span><span>Best day: ${esc(W.day[0])} (${W.day[1]})</span></li>`:""}${W.photos?`<li><span>📷</span><span>${W.photos} camera ID${W.photos>1?"s":""} saved</span></li>`:""}${!W.found.length?`<li><span>🌱</span><span>No map finds yet${prev?" that week":" this week"}. Tap Found it on a bubble or log a pin to start.</span></li>`:""}</ul>
    ${W.newS.length?`<h4 style="margin:10px 0 4px">New for you</h4><ul class="plist">${W.newS.slice(0,12).map(id=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(sS(id))}</small></li>`).join("")}</ul>`:""}
-   ${learnHTML(w0,W,P)}
+   ${learnHTML(w0,W,P)}${calHTML()}
    <div class="cact"><button class="btn ghost" id="wkSw">${prev?"This week":"Last week"}</button></div>`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard;$("#wkSw").onclick=()=>openWeek(!prev)}
+function calHTML(){const C=calCurve();const rows=C.bins.filter(b=>b.n>=1);if(!rows.length)return "";
+  const st=C.N<12?`Needs ${Math.ceil(12-C.N)} more Found it / Not here checks before it starts adjusting the odds.`:`Adjusting the odds at ${Math.round(Math.min(1,C.N/60)*100)}% strength (full strength after 60 checks).`;
+  return `<h4 style="margin:12px 0 4px">⚖️ Are the percentages honest?</h4><p class="fine" style="margin:0 0 6px">When the map said a range, how often the species was really there. ${st}</p><div class="calg">${rows.map(b=>{const r=Math.round(b.raw*100),lo=Math.round(b.lo*100),hi=Math.round(b.hi*100);const n=Math.round(b.n*10)/10;
+   return `<div class="calr"><span>Said ${lo}–${hi}%</span><span class="calb"><i style="left:${lo}%;width:${hi-lo}%"></i><b style="left:${Math.min(98,r)}%"></b></span><span>${r}% <small>(${n})</small></span></div>`}).join("")}</div>`}
 function learnHTML(w0,W,P){const t1=w0+7*864e5;const inW=e=>e.t>=w0&&e.t<t1;const rows=[];
   // accuracy trend
   const allPred=LOG.filter(e=>!e.custom&&e.t<t1);const allAcc=allPred.length?Math.round(allPred.filter(e=>!e.miss).length/allPred.length*100):null;
@@ -1015,11 +1081,11 @@ function openBubble(b){const id=b.id;const r=b.r||(id&&S.lastCalc?S.lastCalc.by.
   const tip=id&&SP[id][8]?`<div class="tip">💡 ${esc(SP[id][8])}</div>`:"";
   const link=b.o?b.o.u:`https://www.inaturalist.org/taxa/${id}`;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"${id?` data-id="${id}"`:""}>${ph}<div class="nm"><h3>${esc(name)}</h3><i>${esc(sci)}</i><div>${intro}${pill}</div></div></div>
-   <ul class="why">${why.slice(0,6).map(w=>`<li><span>${w[0]}</span><span>${esc(w[1])}</span></li>`).join("")}</ul>${tip}
+   <ul class="why">${why.slice(0,6).map(w=>`<li><span>${w[0]}</span><span>${esc(w[1])}</span></li>`).join("")}</ul>${tip}${id&&r?bestHTML(hourAct(id),b.live?Math.max(r.p,.5):r.p,"The odds"):""}
    <div class="cact">${id?`<button class="btn" id="cFound">✓ Found it</button><button class="btn ghost" id="cMiss">Not here</button>`:""}<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener">iNaturalist ↗</a></div>`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard;
   if(id){$("#cFound").onclick=()=>logIt(id,b,false);$("#cMiss").onclick=()=>logIt(id,b,true)}}
-function logIt(id,b,miss){const st=b.live?"live":b.ring||b.col;const t0=tnow();LOG.push({id,la:S.la,lo:S.lo,t:t0,st,p:b.r?Math.round(b.r.p*100)/100:null,miss:miss?1:0});LS.set("fm_log",LOG);if(!miss)queueJ({id,area:(S.la!=null&&areaFor(S.la,S.lo))||"all",t:t0});
+function logIt(id,b,miss){const st=b.live?"live":b.ring||b.col;const t0=tnow();const e={id,la:S.la,lo:S.lo,t:t0,st,p:b.r?Math.round(b.r.p*100)/100:null,miss:miss?1:0};if(b.r&&b.r.p0!=null)e.p0=Math.round(b.r.p0*100)/100;if(miss){e.eff=Math.round(dwellMin(S.la,S.lo)*10)/10;if(e.eff<2)setTimeout(()=>toast(`Counted lightly: you had only been here ${e.eff<1?"under a minute":Math.round(e.eff)+" min"}. Look a bit longer for a stronger signal`),1800)}LOG.push(e);LS.set("fm_log",LOG);if(!miss)queueJ({id,area:(S.la!=null&&areaFor(S.la,S.lo))||"all",t:t0});
   toast(miss?"Noted. Odds for "+sN(id)+" will drop a little here.":"Logged "+sN(id)+". It's grey on your map now.");closeCard();recalc(true);renderAcc()}
 function openPlant(p){const card=$("#card");const rows=[...p.sp.entries()].sort((a,b)=>b[1].n-a[1].n);
   let html=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph"><img src="${window.FM3D.icon(p.type)}" alt=""></div><div class="nm"><h3>${esc(PTN[p.type]||"Plants")}</h3><i>${p.n?`${p.n} research-grade record${p.n>1?"s":""} in this patch`:esc((HAB[p.hab]||["Habitat"])[0])+" patch (no records yet)"}</i></div></div>`;
@@ -1093,6 +1159,8 @@ function renderOffline(){const el=$("#offl");const saved=LS.get("fm_tiles_saved"
   el.innerHTML=`<label class="trow"><input type="checkbox" id="offT"${S.offline?" checked":""}> Offline mode (use saved data, no network)</label>
   <p class="fine" style="margin-top:4px">${saved?`Region map saved ${new Date(saved.t).toLocaleDateString()} (${saved.n} tiles).`:"Save the whole region's map so it works with no signal."} Live sightings and weather are kept from your last connection.</p>
   <button class="btn ghost" id="offSave">${saved?"Update saved map":"Save region map for offline"}</button><div class="bar hidden" id="offBar"><i></i></div>`;
+  const R=LS.get("fm_ref",null);el.insertAdjacentHTML("beforeend",`<p class="fine" style="margin-top:10px">📚 Built-in records run to ${esc(F.made)}${R&&R.n?`, plus ${R.n} newer ones you pulled (last check ${new Date(R.t).toLocaleDateString()})`:""}. The map checks for new research-grade records once a month.</p><button class="btn ghost" id="refBtn">Check for new records now</button> <span class="fine" id="refSt"></span>`);
+  $("#refBtn").onclick=()=>refreshRecords(true);
   $("#offT").onchange=e=>{S.offline=e.target.checked;setStatus();if(!S.offline)refreshData(true)};$("#offSave").onclick=saveRegion}
 async function saveRegion(){if(!("caches" in window)){toast("This browser can't save maps");return}const bar=$("#offBar");bar.classList.remove("hidden");
   try{const tj=await (await fetch((TEST&&TEST.tilejson)||OFM)).json();const tpl=tj.tiles[0];const urls=[];
@@ -1110,7 +1178,9 @@ function legend(){const el=$("#legend");el.innerHTML=`<h4>Bubbles</h4><div class
   <h4>Nests and migration</h4><div class="lr"><span class="nestm" style="position:static;display:inline-block;width:30px;height:26px">${NESTSVG("🐜")}</span>Nest or gathering spot: the same nesting bugs logged here on 2+ visits</div><div class="lr"><svg width="30" height="10"><line x1="2" y1="5" x2="28" y2="5" stroke="#7b3fe4" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round"/></svg>Migration in season now, pointing the way they travel</div><h4>Native seed flow</h4><div class="lr"><i style="background:#e0b000;opacity:.35"></i>Wind carrying fluffy seeds downwind (longer on windy days)</div><div class="lr"><svg width="30" height="10"><line x1="2" y1="5" x2="28" y2="5" stroke="#1c7ed6" stroke-width="3" stroke-dasharray="6 4"/></svg>Seeds floating down a creek or channel</div><div class="lr"><svg width="30" height="10"><line x1="2" y1="5" x2="28" y2="5" stroke="#c2410c" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round"/></svg>Carried by birds, jays, squirrels or fur</div><div class="lr"><i style="background:#c8782a;opacity:.6;border-radius:50%"></i>Seeds landing (seed eaters gather)</div><div class="lr"><i style="background:#40c057;opacity:.6;border-radius:50%"></i>Seedlings sprouting after rain</div><h4>Plant markers</h4>${Object.entries(PTN).map(([k,v])=>`<div class="lr"><img src="${window.FM3D.icon(k)}" style="width:26px;height:26px">${v}</div>`).join("")}`}
 let toastT=0;function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),2600)}
 /* ---------- position ---------- */
-function setPos(la,lo,acc,spd){const first=S.la==null;S.la=la;S.lo=lo;S.acc=acc;S.spd=spd||0;
+/* where you have been over the last 40 minutes, for "how long have I been looking here" */
+const TRAIL=[];function dwellMin(la,lo){const now=tnow();let t0=now;for(let i=TRAIL.length-1;i>=0;i--){const q=TRAIL[i];if(dist(la,lo,q[1],q[2])>40)break;t0=q[0]}return (now-t0)/60e3}
+function setPos(la,lo,acc,spd){const first=S.la==null;S.la=la;S.lo=lo;S.acc=acc;S.spd=spd||0;{const now=tnow();TRAIL.push([now,la,lo]);while(TRAIL.length&&now-TRAIL[0][0]>40*60e3)TRAIL.shift()}
   S.custom=S.mode==="custom";S.drive=!S.custom&&(S.mode==="drive"||((S.mode==="auto"||S.mode==="hunt"||S.mode==="seeds"||S.mode==="micro")&&S.spd>6.5));$("#btnMode").textContent=S.custom?"📌":S.mode==="hunt"?"🏹":S.mode==="seeds"?"🌰":S.mode==="micro"?"🔍":S.drive?"🚗":"🚶";document.body.classList.toggle("custom",!!S.custom);$("#btnMode").classList.toggle("on",S.mode!=="auto");
   if(!map){initMap(la,lo)}drawMe();if(S.follow!==false&&!first)map.easeTo({center:[lo,la],duration:600});
   refreshData();recalc()}
@@ -1118,7 +1188,8 @@ let dataT=0;
 function refreshData(force){if(S.la==null)return;const t=tnow();
   if(force||t-S.liveAt>180e3)fetchLive().then(()=>recalc(true));
   if(force||!S.nearAt||t-S.nearT>600e3||dist(S.la,S.lo,S.nearAt[0],S.nearAt[1])>800)fetchNear().then(()=>recalc(true));
-  if(force||!S.wx||t-(S.wx.t||0)>900e3)fetchWx().then(()=>recalc(true))}
+  if(force||!S.wx||t-(S.wx.t||0)>900e3)fetchWx().then(()=>recalc(true));
+  if(!refBusy&&!S.refAsked&&refDue()){S.refAsked=1;setTimeout(()=>refreshRecords(false),20000)}}
 function startGps(auto){if(!navigator.geolocation){if(auto===true)return;toast("No GPS here, so starting in explore mode");return startDemo()}
   let got=false;navigator.geolocation.watchPosition(p=>{if(!got)try{localStorage.setItem("fm_gps","1")}catch(e){}got=true;$("#start").classList.add("hidden");const f=smoothFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed,p.timestamp);if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&(p.coords.speed||0)>.8)headTo(p.coords.heading,"gps");if(!f)return;setPos(f[0],f[1],f[2],p.coords.speed)},
     e=>{if(!got){if(auto===true){try{localStorage.removeItem("fm_gps")}catch(e){}return}toast("Location is off, so starting in explore mode. Tap the map to move.");startDemo()}},{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}
@@ -1171,14 +1242,21 @@ function stageTxt(id,st){if(!st)return "";st=st.replace("~","");const k=sK(id),g
   const B={larva:g==="lep"?"caterpillar":"larva",pupa:/Nymphalidae|Papilionidae|Pieridae|Lycaenidae|Hesperiidae|Riodinidae/.test(fam)?"chrysalis":g==="lep"?"cocoon":"pupa",
     egg:/Mantidae|Blattidae|Ectobiidae|Blaberidae|Mantoididae/.test(fam)||g==="ort"&&/Mant/.test(fam)?"egg case":g==="spi"?"egg sac":"eggs",nymph:"nymph",molt:"shed skin",male:"male",female:"female",alate:"winged queen",
     young:k==="p"?"young plant":k==="f"?"young":g==="spi"?"spiderlings":"young",fruit:"fruit or seeds",leaf:"leaves only",under:"underside",sign:"sign it leaves (web, nest, gall or damage)"};return B[st]||st}
+/* the camera learns from your corrections: when you save a different species than its top pick, that pair is remembered.
+   Next time both show up together, the one it wrongly picked is nudged down and the one you chose nudged up. Saving its top pick as-is counts against old corrections. */
+let CFX=LS.get("fm_camfix",{pairs:{},ok:{}});
+function camLearn(top,id){if(!top)return;CFX=LS.get("fm_camfix",CFX);if(top===id)CFX.ok[id]=(CFX.ok[id]||0)+1;else{const k=top+">"+id;CFX.pairs[k]=(CFX.pairs[k]||0)+1}LS.set("fm_camfix",CFX)}
+function camAdj(get,set,ids){const has=new Set(ids.map(Number));const used=[];for(const [k,n0] of Object.entries(CFX.pairs||{})){const [a,b]=k.split(">").map(Number);if(!has.has(a)||!has.has(b))continue;
+    const n=Math.max(0,n0-(CFX.pairs[b+">"+a]||0)-.5*((CFX.ok||{})[a]||0));if(n<=0)continue;set(a,get(a)*Math.max(.4,Math.pow(.78,n)));set(b,get(b)*Math.min(1.6,Math.pow(1.15,n)));used.push([a,b,n0])}return used}
 async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&la!=null&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph" style="background-image:url('${P.url}')"></div><p class="fine" id="camSt">Identifying…</p><div id="camBody"></div>`;card.classList.remove("hidden");$("#cX").onclick=closeCard;
   let ranked=null,engine=false,raw=null,camErr=null;
   if(window.FM_CAM&&window.FM_CAM.ready){$("#camSt").textContent="Identifying on your phone…";try{const r=await window.FM_ID(P.canvas);if(r&&r.length){engine=true;raw=r.filter(x=>SP[x.id]);
       // weigh the picture by what is likely at this spot (and season), the way Seek leans on location
-      ranked=raw.slice(0,80).map(x=>{const o=near&&near.by.get(+x.id);return {id:+x.id,s:x.score*(o?(.55+.9*o.p):.6)*(stageCapped(+x.id,x.stage)?.5:1),v:x.score,stage:x.stage||null}});const z=ranked.reduce((a,b)=>a+b.s,0)||1;ranked.forEach(x=>x.s/=z);ranked.sort((a,b)=>b.s-a.s);ranked=ranked.slice(0,12)}}catch(e){camErr=e}}
+      ranked=raw.slice(0,80).map(x=>{const o=near&&near.by.get(+x.id);return {id:+x.id,s:x.score*(o?(.55+.9*o.p):.6)*(stageCapped(+x.id,x.stage)?.5:1),v:x.score,stage:x.stage||null}});const byI=new Map(ranked.map(x=>[x.id,x]));P.camFix=camAdj(i=>byI.get(i).s,(i,v)=>{byI.get(i).s=v},ranked.map(x=>x.id));const z=ranked.reduce((a,b)=>a+b.s,0)||1;ranked.forEach(x=>x.s/=z);ranked.sort((a,b)=>b.s-a.s);ranked=ranked.slice(0,12);P.camTop=ranked[0]&&ranked[0].id}}catch(e){camErr=e}}
   if(!ranked)ranked=near?near.res.slice(0,60).map(r=>({id:r.id,s:r.p})):[];
   if(LS.get("fm_live_off",0)&&engine){const nb=document.createElement("p");nb.className="fine";nb.innerHTML='Live view is off on this phone because it ran out of memory last time, so the camera uses photos. <button class="ft" id="liveRetry" style="display:inline-flex">Try live view again</button>';$("#camSt").before(nb);$("#liveRetry").onclick=()=>{LS.set("fm_live_off",0);closeCard();openLive()}}
+  if(engine&&P.camFix&&P.camFix.length){const u=P.camFix[0];const nb=document.createElement("p");nb.className="fine";nb.textContent=`🧠 Adjusted from your past corrections: you said ${sN(u[0])} was really ${sN(u[1])}${u[2]>1?" "+u[2]+" times":""}.`;$("#camSt").after(nb)}
   $("#camSt").textContent=engine?"":camErr?"The camera model couldn't run on this phone, so here are the map's best guesses:":near?"Camera ID isn't set up yet, so these are the map's best guesses for this spot. Tap a group, then what you see:":"Search for what you found:";
   if(!engine&&window.FM_CAM&&!window.FM_CAM.ready){const sb=document.createElement("div");sb.className="camsetup";sb.innerHTML=`<b>Turn on camera ID</b><p class="fine">One-time download of about 300 MB (use Wi-Fi). Your phone then learns all your species and identifies photos offline, like Seek.</p><button class="btn" id="camGo">Set up now</button><div class="camprog hidden" id="camPr"><div></div></div><p class="fine" id="camPt"></p>`;$("#camSt").after(sb);
     $("#camGo").onclick=async()=>{$("#camGo").disabled=true;$("#camPr").classList.remove("hidden");try{await window.FM_CAM.setup((l,f)=>{$("#camPt").textContent=l+" · "+Math.round(f*100)+"%";$("#camPr").firstChild.style.width=Math.round(f*100)+"%"});toast("Camera ID is ready");camResult(P,la,lo)}catch(e){$("#camPt").textContent="Setup stopped: "+(e&&e.message||"error")+". Try again on Wi-Fi.";$("#camGo").disabled=false}}}
@@ -1206,7 +1284,7 @@ function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&
    <div class="cact"><button class="btn" id="cmSave">Save observation</button><button class="btn ghost" id="cmNat">Copy for iNaturalist</button></div>`;
   card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;if($("#cmInfo"))$("#cmInfo").onclick=()=>openInfo(id);
   $("#cmNat").onclick=()=>{const txt=sS(id);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied “"+txt+"”. Paste it as the species in iNaturalist")).catch(()=>toast(txt));window.open("https://www.inaturalist.org/observations/upload","_blank","noopener")};
-  $("#cmSave").onclick=async()=>{if($("#cmRoll")){LS.set("fm_roll",$("#cmRoll").checked?1:0);if($("#cmRoll").checked)toRoll(P.blob,id,t)}const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
+  $("#cmSave").onclick=async()=>{if(engine)camLearn(P.camTop,id);if($("#cmRoll")){LS.set("fm_roll",$("#cmRoll").checked?1:0);if($("#cmRoll").checked)toRoll(P.blob,id,t)}const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
     if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};if(P.stage)e.stage=P.stage;if($("#cmPatch")&&$("#cmPatch").checked)e.patch=1;const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
     // the same species already has a bubble within half your radius: count it as "Found it here" for that bubble
     let hit=null;if(la!=null&&S.lastCalc){const R2=S.lastCalc.C.R/2;for(const b of S.bub||[]){if(b.id!==id||(b.mine&&b.mine.custom)||b.pin)continue;const d=dist(la,lo,b.la,b.lo);if(d<=R2&&(!hit||d<hit.d))hit={b,d}}}
@@ -1240,7 +1318,7 @@ async function openLive(){
   const v=$("#lvV");v.srcObject=st.stream;try{await v.play()}catch(e){}
   $("#lvSt").textContent="Scanning…";
   const checkNew=()=>window.FM_CAM.missing&&window.FM_CAM.missing().then(m=>{const b=$("#lvUpd");if(!b||!m.length)return;const nS=m.filter(x=>typeof x[0]!=="string").length,nT=m.length-nS;b.textContent=`📥 Teach the camera ${[nS?nS+" new species":"",nT?nT+" life stages and signs":""].filter(Boolean).join(" and ")} (128 MB, Wi-Fi, a few minutes)`;b.classList.remove("hidden");
-    b.onclick=async()=>{b.disabled=true;st.paused=true;try{const n=await window.FM_CAM.update((l,f)=>{b.textContent=l+" · "+Math.round(f*100)+"%"});b.textContent=`✓ Learned ${n} new species`;setTimeout(()=>b.classList.add("hidden"),2500)}catch(e){b.textContent="Update stopped: "+(e&&e.message||"error")+". Tap to retry";b.disabled=false}st.paused=false}});
+    b.onclick=async()=>{b.disabled=true;st.paused=true;try{const m0=await window.FM_CAM.missing();const nS=m0.filter(x=>typeof x[0]!=="string").length,nT=m0.length-nS;await window.FM_CAM.update((l,f)=>{b.textContent=l+" · "+Math.round(f*100)+"%"});b.textContent=`✓ Learned ${[nS?nS+" new species":"",nT?nT+" life stages and signs":""].filter(Boolean).join(" and ")||"everything"}`;setTimeout(()=>b.classList.add("hidden"),2500)}catch(e){b.textContent="Update stopped: "+(e&&e.message||"error")+". Tap to retry";b.disabled=false}st.paused=false}});
   const grab=(m)=>{const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const sc=m/Math.min(w,h);const c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c};
   const near=()=>S.lastCalc&&S.la!=null&&dist(S.la,S.lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
   const tick=async()=>{if(!st.on)return;if(st.busy||st.paused||!v.videoWidth||document.hidden){setTimeout(tick,250);return}
@@ -1248,7 +1326,8 @@ async function openLive(){
     st.busy=false;if(st.on)setTimeout(tick,350)};
   const step=(r)=>{const N=near();const now=new Map();let z=0;st.stg=st.stg||new Map();for(const x of r)st.stg.set(+x.id,x.stage||null);
     // picture odds, leaned on what's likely at this spot (like the photo flow)
-    for(const x of r){if(!SP[x.id])continue;const o=N&&N.by.get(+x.id);const s=x.score*(o?(.55+.9*o.p):.6);now.set(+x.id,s);z+=s}
+    for(const x of r){if(!SP[x.id])continue;const o=N&&N.by.get(+x.id);const s=x.score*(o?(.55+.9*o.p):.6);now.set(+x.id,s)}
+    camAdj(i=>now.get(i),(i,v)=>now.set(i,v),[...now.keys()]);for(const v of now.values())z+=v;
     const a=st.ema.size?.45:1;const keys=new Set([...now.keys(),...st.ema.keys()]);
     for(const k of keys){const nv=(now.get(k)||0)/(z||1);const ov2=st.ema.get(k)||0;const m=ov2*(1-a)+nv*a;if(m<1e-4)st.ema.delete(k);else st.ema.set(k,m)}
     let top=null,tp=0;for(const [k,p] of st.ema)if(p>tp){tp=p;top=k}
@@ -1268,7 +1347,7 @@ async function openLive(){
   $("#lvShut").onclick=async()=>{if(st.shot)return;st.shot=true;st.paused=true;const c=grab(1024);if(!c){st.shot=false;st.paused=false;return}const best=st.best;const la=S.la,lo=S.lo;
     /* stop the video first so the photo isn't encoded while the camera and model are both busy */
     if(st.stream)st.stream.getTracks().forEach(t=>t.stop());
-    const P={canvas:c,url:c.toDataURL("image/jpeg",.8),blob:await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85)),stage:best&&best.deep>=6?best.stage:null};
+    const P={canvas:c,url:c.toDataURL("image/jpeg",.8),blob:await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85)),stage:best&&best.deep>=6?best.stage:null,camTop:best&&best.deep>=6?best.id:null};
     close();
     if(best&&best.deep>=6)camConfirm(P,best.id,la,lo,near(),true);else camResult(P,la,lo)};
   tick()}
@@ -1403,5 +1482,39 @@ const _oZ=openMicro;openMicro=function(z){_oZ(z);const d=MZT[z.type][0];addTrack
 const _oS=openSeedZone;openSeedZone=function(z){_oS(z);addTrackBtn(null,z.la,z.lo,"Seed spot")};
 
 wire();
-window.__FMT={get trkM(){return trkM},zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+/* ---------- walk planner: a loop from you through the best spots for species you haven't found ---------- */
+let RT=LS.get("fm_route",null),rtM=[];
+const rtLen=st=>{if(S.la==null||!st.length)return 0;let d=0,a=[S.la,S.lo];for(const s of st){d+=dist(a[0],a[1],s.la,s.lo);a=[s.la,s.lo]}return d+dist(a[0],a[1],RT&&RT.home?RT.home[0]:S.la,RT&&RT.home?RT.home[1]:S.lo)};
+function rtOrder(home,st){if(st.length<3)return st;const P=[home,...st.map(s=>[s.la,s.lo])];const D=(i,j)=>dist(P[i][0],P[i][1],P[j][0],P[j][1]);
+  let o=[0],left=new Set(st.map((_,i)=>i+1));while(left.size){const l=o[o.length-1];let bj=0,bd=1e12;for(const j of left){const d=D(l,j);if(d<bd){bd=d;bj=j}}o.push(bj);left.delete(bj)}
+  o.push(0);let imp=true;for(let it=0;imp&&it<60;it++){imp=false;for(let i=1;i<o.length-2;i++)for(let k=i+1;k<o.length-1;k++){if(D(o[i-1],o[k])+D(o[i],o[k+1])+.01<D(o[i-1],o[i])+D(o[k],o[k+1])){o=o.slice(0,i).concat(o.slice(i,k+1).reverse(),o.slice(k+1));imp=true}}}
+  return o.slice(1,-1).map(i=>st[i-1])}
+function planWalk(){if(S.la==null){toast("Turn on your location first");return}const R=S.f.rad;const found=new Set(LOG.filter(e=>!e.miss).map(e=>e.id));
+  const c=S.bub.filter(b=>b.id&&(b.col==="blue"||b.col==="green"||b.ring)&&!b.mine&&!found.has(b.id)&&b.d<=R&&b.d>=15).sort((a,b)=>((b.r?b.r.p:.5)+(b.live?.3:0)+(TGT.hunt.has(b.id)?.25:0))-((a.r?a.r.p:.5)+(a.live?.3:0)+(TGT.hunt.has(a.id)?.25:0)));
+  const st=[];const ids=new Set();for(const b of c){if(st.length>=6)break;if(ids.has(b.id)||st.some(s=>dist(s.la,s.lo,b.la,b.lo)<40))continue;st.push({id:b.id,la:b.la,lo:b.lo,n:sN(b.id)});ids.add(b.id)}
+  if(st.length<2){toast("Not enough likely species in your radius for a loop. Widen the radius or add stops from bubble cards");return}
+  RT={home:[S.la,S.lo],stops:rtOrder([S.la,S.lo],st),t:tnow()};LS.set("fm_route",RT);closePanel();drawRoute(true);toast(`Walk planned: ${RT.stops.length} stops`)}
+function addStop(b){if(S.la==null)return;if(!RT)RT={home:[S.la,S.lo],stops:[],t:tnow()};if(RT.stops.some(s=>s.id===b.id&&dist(s.la,s.lo,b.la,b.lo)<40)){toast("Already on your walk");return}
+  if(RT.stops.length>=10){toast("Your walk has 10 stops already");return}RT.stops.push({id:b.id,la:b.la,lo:b.lo,n:b.id?sN(b.id):"Stop"});const done=RT.stops.filter(s=>s.done),todo=RT.stops.filter(s=>!s.done);RT.stops=done.concat(rtOrder([S.la,S.lo],todo));LS.set("fm_route",RT);drawRoute(true);toast(`Added to your walk (${RT.stops.length} stop${RT.stops.length>1?"s":""})`)}
+function clearRoute(){RT=null;LS.set("fm_route",null);drawRoute(true)}
+function drawRoute(fit){if(!map)return;const src=map.getSource("route");rtM.forEach(m=>m.remove());rtM=[];const bar=$("#routeBar");
+  if(!RT||!RT.stops.length){if(src)src.setData({type:"FeatureCollection",features:[]});if(bar)bar.classList.add("hidden");return}
+  const h=RT.home;const co=[[h[1],h[0]],...RT.stops.map(s=>[s.lo,s.la]),[h[1],h[0]]];if(src)src.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:co}}]});
+  RT.stops.forEach((s,i)=>{const el=document.createElement("div");el.className="rtpin"+(s.done?" done":"");el.textContent=s.done?"✓":String(i+1);el.title=s.n;el.onclick=e=>{e.stopPropagation();const b=S.bub.find(x=>x.id===s.id&&dist(x.la,x.lo,s.la,s.lo)<60);if(b)openBubble(b);else toast(`Stop ${i+1}: ${s.n}`)};{const mk=new maplibregl.Marker({element:el}).setLngLat([s.lo,s.la]).addTo(map);mk.getElement().style.zIndex=7;rtM.push(mk)}});
+  routeBar();if(fit){const b=new maplibregl.LngLatBounds();co.forEach(c=>b.extend(c));map.fitBounds(b,{padding:70,maxZoom:17,duration:600});S.follow=false}}
+function routeBar(){const bar=$("#routeBar");if(!bar)return;if(!RT||!RT.stops.length){bar.classList.add("hidden");return}const nx=RT.stops.findIndex(s=>!s.done);
+  const left=RT.stops.slice(Math.max(0,nx));let d=0,a=[S.la,S.lo];if(nx>=0)for(const s of left){d+=dist(a[0],a[1],s.la,s.lo);a=[s.la,s.lo]}d+=dist(a[0],a[1],RT.home[0],RT.home[1]);
+  const min=Math.round(d/1.25/60+Math.max(0,left.length)*4);
+  bar.innerHTML=`<span>🧭 ${nx<0?"All stops done. Head back to the start":`Stop ${nx+1}/${RT.stops.length}: ${esc(RT.stops[nx].n)} · ${Math.round(dist(S.la,S.lo,RT.stops[nx].la,RT.stops[nx].lo))} m`}<small>${(d/1000).toFixed(1)} km left, about ${min} min</small></span><button id="rtSkip" aria-label="Skip stop">${nx<0?"":"⏭"}</button><button id="rtX" aria-label="End walk">✕</button>`;
+  bar.classList.remove("hidden");$("#rtX").onclick=e=>{e.stopPropagation();clearRoute();toast("Walk ended")};const sk=$("#rtSkip");if(nx<0)sk.remove();else sk.onclick=e=>{e.stopPropagation();RT.stops[nx].done=1;RT.stops[nx].skip=1;LS.set("fm_route",RT);drawRoute(false)}}
+function routeTick(){if(!RT||!RT.stops.length||S.la==null)return;const nx=RT.stops.findIndex(s=>!s.done);
+  if(nx>=0){const s=RT.stops[nx];if(dist(S.la,S.lo,s.la,s.lo)<=Math.max(25,(S.acc||10)*.8)){s.done=1;LS.set("fm_route",RT);try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}toast(`Stop ${nx+1}: look for ${s.n} around here`);drawRoute(false);return}}
+  else if(dist(S.la,S.lo,RT.home[0],RT.home[1])<=30&&tnow()-RT.t>5*60e3){toast("Loop done. Nice walk!");clearRoute();return}
+  routeBar()}
+{const _sp=setPos;setPos=function(...a){_sp(...a);try{routeTick()}catch(e){}}}
+function addRouteBtn(b){const card=$("#card");if(!b||!b.id||b.la==null||!card)return;const tb=card.querySelector(".trackbtn");if(!tb||card.querySelector(".rtbtn"))return;
+  const on=RT&&RT.stops.some(s=>s.id===b.id&&dist(s.la,s.lo,b.la,b.lo)<40);const e=document.createElement("button");e.type="button";e.className="btn ghost rtbtn";e.textContent=on?"🧭 On your walk":"🧭 Add to my walk";if(on)e.disabled=true;e.onclick=ev=>{ev.stopPropagation();addStop(b);closeCard()};tb.after(e)}
+{const _ob=openBubble;openBubble=function(b){_ob(b);addRouteBtn(b)}}
+{const _rl=renderList;renderList=function(){_rl();const el=$("#nlist");if(!el||el.querySelector("#planW"))return;el.insertAdjacentHTML("afterbegin",`<button class="btn ghost" id="planW" style="width:100%;margin:0 0 8px">🧭 ${RT&&RT.stops.length?"Re-plan my walk loop":"Plan a walk loop through the best spots"}</button>`);$("#planW").onclick=planWalk}}
+window.__FMT={get trkM(){return trkM},camAdj:(g,st,ids)=>camAdj(g,st,ids),camLearn:(a,b)=>camLearn(a,b),get CFX(){return CFX},camResult:(P,a,b)=>camResult(P,a,b),planWalk,get RT(){return RT},addStop,routeTick,refreshRecords:m=>refreshRecords(m),calCurve:()=>calCurve(),calP:p=>calP(p),missW:e=>missW(e),phenShift:()=>phenShift(),zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();
