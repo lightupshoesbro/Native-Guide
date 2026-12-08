@@ -467,9 +467,11 @@ function calP(p){const C=calCurve();if(C.N<12)return p;const b=C.bins;let v=p;if
   const w=Math.min(1,C.N/60);return Math.max(0,Math.min(.97,p*(1-w)+v*w))}
 function score(id,C){const why=[];const s=SP[id];const k=s[2];
   // 1. records right here
-  const recs=C.byS.get(id)||[];let ker=0,best=null,nR=0,last=0;
+  const recs=C.byS.get(id)||[];let ker=0,best=null,nR=0,last=0;const pi=BANCH.get(id);let pv=null;
   for(const [i,d] of recs){const m=(OYM[i]%100)-1;const dm=Math.min(Math.abs(m-C.mon),12-Math.abs(m-C.mon));const sw=m<0?.5:dm<=1?1:dm<=2?.55:.25;const yrs=(C.yy-Math.floor(OYM[i]/100));const rw=yrs<=4?1:.7;const sig=k==="p"?60:C.sig;
-    const v=Math.exp(-Math.pow(d/sig,2))*sw*rw;ker+=v;if(d<=C.R){nR++;if(OYM[i]>last)last=OYM[i]}if(!best||v>best[1])best=[i,v,d]}
+    const v=Math.exp(-Math.pow(d/sig,2))*sw*rw;ker+=v;if(d<=C.R){nR++;if(OYM[i]>last)last=OYM[i]}if(!best||v>best[1])best=[i,v,d];if(i===pi)pv=[i,v,d]}
+  /* the bubble stays on the record it used last time while that record is still a good one, so small GPS shifts don't make it jump to another record */
+  if(pv&&best&&pv!==best&&pv[2]<=C.R&&pv[1]>=best[1]*.35)best=pv;if(best)BANCH.set(id,best[0]);
   const mine=C.mine.get(id)||[];let nMine=0,nZone=null;for(const e of mine){if(e.src==="zone"){const v=1.5*Math.exp(-Math.pow(Math.max(0,e.d-e.zone.r)/(k==="p"?60:C.sig),2));ker+=v;if(e.d<=C.R&&!nZone)nZone=e.zone;continue}const m=new Date(e.t).getMonth();const dm=Math.min(Math.abs(m-C.mon),12-Math.abs(m-C.mon));const v=2*Math.exp(-Math.pow(e.d/(k==="p"?60:C.sig),2))*(dm<=1?1:dm<=2?.6:.35);ker+=v;if(e.d<=C.R)nMine++}
   if(nZone)why.push(["📌",`You added it to your spot${nZone.name?" “"+nZone.name+"”":""}`]);
   if(nMine)why.push(["⭐",`You found it ${nMine===1?"once":nMine+" times"} within ${C.R>=1000?(C.R/1000).toFixed(1)+" km":C.R+" m"}`]);
@@ -556,10 +558,21 @@ let refT=0;function drawRefined(la,lo,R){const src=map&&map.getSource("refined")
 /* ---------- placing bubbles ---------- */
 function freeSpot(taken,la,lo){return [la,lo]}
 /* screen-space declutter: bubbles keep their real anchor but spread on a spiral so none overlap */
+const LPOS=new Map(),BANCH=new Map(),PANCH=new Map();
+/* a bubble placed by habitat, host plant or seed zone keeps its spot between recalcs while it is still inside your radius (the habitat samples come from the map tiles on screen, which change with zoom) */
+function keepPos(id,k,la,lo,R){const o=PANCH.get(id);return o&&o.k===k&&dist(la,lo,o.p[0],o.p[1])<=R?o.p:null}
 function layout(){if(!map)return;const placed=[];const pp=[];const ps=S.drive?60:44;const np=[];for(const z of (S.micro||[]).slice().sort((x,y)=>(y.own?1:0)-(x.own?1:0))){const a=map.project([z.lo,z.la]);z.hide=!z.own&&np.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps*.6);if(!z.hide){np.push(a);pp.push(a);placed.push({x:a.x,y:a.y-20})}}for(const q of (S.nests||[]).slice().sort((x,y)=>(y.own?1:0)-(x.own?1:0))){const a=map.project([q.lo,q.la]);q.hide=!q.own&&np.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps*.5);if(!q.hide){np.push(a);pp.push(a);placed.push({x:a.x,y:a.y-14})}}for(const q of S.plants.slice().sort((x,y)=>(y.mine?1:0)-(x.mine?1:0)||y.sp.size-x.sp.size||x.d-y.d)){const a=map.project([q.lo,q.la]);q.hide=!q.mine&&pp.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps);if(!q.hide){pp.push(a);placed.push({x:a.x,y:a.y-18})}}const ord={blue:0,green:1,grey:2};const tk=TRK&&TRK.key;const fixedB=b=>b.key===tk||!!b.pin;const L=S.bub.slice().sort((a,b)=>(fixedB(b)?1:0)-(fixedB(a)?1:0)||(b.live?1:0)-(a.live?1:0)||(ord[a.col]||1)-(ord[b.col]||1)||(b.r?b.r.p:0)-(a.r?a.r.p:0));
-  const W=map.getContainer().clientWidth,Hh=map.getContainer().clientHeight;const sp=S.drive?50:42;
-  for(const b of L){const a=map.project([b.lo,b.la]);let p=a;if(fixedB(b)){placed.push(a)}else if(a.x>-80&&a.x<W+80&&a.y>-80&&a.y<Hh+80){for(let t=0;t<60;t++){const r=t?sp*.55*Math.sqrt(t):0,ang=t*2.4+(h32(b.key)%7);const q={x:a.x+r*Math.cos(ang),y:a.y+r*Math.sin(ang)};if(!placed.some(o=>(o.x-q.x)**2+(o.y-q.y)**2<sp*sp)){p=q;break}}placed.push(p)}
-    const ll=p===a?{lat:b.la,lng:b.lo}:map.unproject([p.x,p.y]);b.dla=ll.lat;b.dlo=ll.lng}}
+  /* bubbles are spread out once, on the ground, as if the map were at zoom 17 (about 1 m per pixel), so each one keeps the same spot at every zoom.
+     Zoomed out, a bubble that would sit almost on top of a higher-ranked one is hidden until you zoom in, instead of being pushed aside. */
+  const sp=S.drive?50:42,ZR=17,SC=512*Math.pow(2,ZR);const wp=(la,lo)=>{const m=maplibregl.MercatorCoordinate.fromLngLat([lo,la]);return {x:m.x*SC,y:m.y*SC}};
+  /* each bubble keeps its spot from one recalc to the next (LPOS); only bubbles that are new, or whose record moved, look for a free spot */
+  const fresh=new Set(L.map(b=>b.key));for(const k of [...LPOS.keys()])if(!fresh.has(k))LPOS.delete(k);
+  const vp=[];for(const z of S.micro||[]){const a=wp(z.la,z.lo);vp.push({x:a.x,y:a.y-20})}for(const q of S.nests||[]){const a=wp(q.la,q.lo);vp.push({x:a.x,y:a.y-14})}for(const q of S.plants){const a=wp(q.la,q.lo);vp.push({x:a.x,y:a.y-18})}
+  const todo=[];for(const b of L){const c=LPOS.get(b.key);if(fixedB(b)){const a=wp(b.la,b.lo);vp.push(a);LPOS.set(b.key,{sla:b.la,slo:b.lo,dr:S.drive,x:a.x,y:a.y,la:b.la,lo:b.lo})}else if(c&&c.sla===b.la&&c.slo===b.lo&&c.dr===S.drive)vp.push(c);else{LPOS.delete(b.key);todo.push(b)}}
+  for(const b of todo){const a=wp(b.la,b.lo);let p=a;for(let t=0;t<60;t++){const r=t?sp*.55*Math.sqrt(t):0,ang=t*2.4+(h32(b.key)%7);const q={x:a.x+r*Math.cos(ang),y:a.y+r*Math.sin(ang)};if(!vp.some(o=>(o.x-q.x)**2+(o.y-q.y)**2<sp*sp)){p=q;break}}
+    const ll=p===a?{lat:b.la,lng:b.lo}:new maplibregl.MercatorCoordinate(p.x/SC,p.y/SC).toLngLat();const c={sla:b.la,slo:b.lo,dr:S.drive,x:p.x,y:p.y,la:ll.lat,lo:ll.lng};vp.push(c);LPOS.set(b.key,c)}
+  for(const b of L){const c=LPOS.get(b.key);b.dla=c.la;b.dlo=c.lo}
+  const shown=[];const near=sp*.3;for(const b of L){const a=map.project([b.dlo,b.dla]);b.zhide=!fixedB(b)&&shown.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<near*near);if(!b.zhide)shown.push(a)}}
 /* keep the best bubbles in each ~150 m block: seen in the last 12 h first, then near-certain, then by odds */
 function blockCap(arr,cap){const rank=b=>(b.live?3:0)+(b.blue?1.5:0)+(b.col==="blue"?1:0)+(b.r?b.r.p:0)+(b.mine?.5:0);
   const blk=new Map();for(const b of arr.slice().sort((x,y)=>rank(y)-rank(x))){const k=Math.floor(b.la/.0014)+"_"+Math.floor(b.lo/.0017);const L=blk.get(k)||[];if(L.length<cap){b.small=L.length>=8;L.push(b);blk.set(k,L)}}
@@ -590,10 +603,12 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
       else if(micro&&C.microAt.has(id)){const z=C.microAt.get(id).z;pos=offset(z.la,z.lo,h32(id)%Math.max(5,Math.round(z.r*.8)),h32(id+"m")%628/100)}
       else if(C.zoneAt&&C.zoneAt.has(id)){const u=C.zoneAt.get(id);pos=offset(u.la,u.lo,h32(id)%Math.max(4,Math.round(u.r*.7)),h32(id+"u")%628/100)}
       else if(rec){pos=[OLA[rec[0]],OLO[rec[0]]];logged=true}
-      else if(C.seedAt.has(id)){const z=C.seedAt.get(id);pos=offset(z.la,z.lo,h32(id)%Math.max(6,Math.round(z.r*.7)),h32(id+"s")%628/100)}
-      else if(hb&&hb.d<=R){pos=offset(hb.la,hb.lo,8+h32(id)%10,h32(id+"a")%628/100)}
+      else if(C.seedAt.has(id)){const z=C.seedAt.get(id);pos=keepPos(id,"s",la,lo,R)||offset(z.la,z.lo,h32(id)%Math.max(6,Math.round(z.r*.7)),h32(id+"s")%628/100)}
+      else if(hb&&hb.d<=R){pos=keepPos(id,"h",la,lo,R)||offset(hb.la,hb.lo,8+h32(id)%10,h32(id+"a")%628/100)}
+      else if(keepPos(id,"f",la,lo,R))pos=keepPos(id,"f",la,lo,R);
       else{const FT=(FIT[sK(id)]||{})[SP[id][5]]||{};const sm=C.H.samp.map(s0=>[s0,FT[s0[2]]||.7]).sort((a,b)=>b[1]-a[1]||((h32(id+""+a[0][0])%7)-(h32(id+""+b[0][0])%7)));const s0=sm[h32(id)%Math.min(4,sm.length)][0];pos=offset(s0[0],s0[1],h32(id+"j")%25,h32(id+"k")%628/100)}
       if(dist(la,lo,pos[0],pos[1])>R)continue;
+      PANCH.set(id,{k:mine?"m":logged?"r":micro&&C.microAt.has(id)?"z":C.zoneAt&&C.zoneAt.has(id)?"u":C.seedAt.has(id)?"s":hb&&hb.d<=R?"h":"f",p:pos});
       const p=freeSpot(taken,pos[0],pos[1],h32(id));const inv=isIntro(id)&&sK(id)==="a";const col=mine&&mine.custom?"blue":logged?"grey":inv?"red":blue?"blue":"green";
       if(inv&&!f.col.red)continue;
       if(col==="grey"&&!f.col.grey&&!(blue?f.col.blue:f.col.green))continue;if(col!=="grey"&&col!=="red"&&!f.col[col])continue;
@@ -1056,8 +1071,8 @@ function plantEl(p){const el=document.createElement("div");el.className="plantm"
   const sz=p.n?Math.min(64,40+p.sp.size*3):36;el.style.width=el.style.height=sz+"px";el.addEventListener("click",e=>{e.stopPropagation();openPlant(p)});return el}
 function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":"")+(S.mode==="hunt"?"h":"")+(ARROW.has(b.id)?"a":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);for(const q of S.nests||[])if(!q.hide)want.set(q.key+"|"+q.visits,q);for(const z of S.micro||[])if(!z.hide)want.set(z.key+"|"+z.sp.length,z);
   for(const [k,m] of MK)if(!want.has(k)){m.remove();MK.delete(k)}
-  for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){old.setLngLat(ll);continue}
-    const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);if(o.own||(o.type&&o.mine))el.classList.add("ownm");{const nm=(o.type||o.nest||o.sp&&o.ev||o.pin)?mnOf(o):null;if(nm&&nm.name){const lb=document.createElement("span");lb.className="mlab";lb.textContent=nm.name;el.appendChild(lb)}}const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);MK.set(k,m)}trkSync(want)}
+  for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){old.setLngLat(ll);old.getElement().style.display=o.zhide?"none":"";continue}
+    const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);if(o.own||(o.type&&o.mine))el.classList.add("ownm");{const nm=(o.type||o.nest||o.sp&&o.ev||o.pin)?mnOf(o):null;if(nm&&nm.name){const lb=document.createElement("span");lb.className="mlab";lb.textContent=nm.name;el.appendChild(lb)}}const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);if(o.zhide)el.style.display="none";MK.set(k,m)}trkSync(want)}
 function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div");el.className="mew";el.innerHTML=`<div class="cone" style="display:none"></div><div class="me${S.demo?" demo":""}"></div>`;meM=new maplibregl.Marker({element:el,rotationAlignment:"map",pitchAlignment:"map"}).setLngLat([S.lo,S.la]).addTo(map);paintHead()}else meM.setLngLat([S.lo,S.la]);trackPaint()}
 function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset(la,lo,R,i/64*2*Math.PI);ring.push([p[1],p[0]])}const src=map.getSource("rad");if(src)src.setData({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}})}
 /* ---------- cards ---------- */
@@ -1523,5 +1538,5 @@ function addRouteBtn(b){const card=$("#card");if(!b||!b.id||b.la==null||!card)re
   const on=RT&&RT.stops.some(s=>s.id===b.id&&dist(s.la,s.lo,b.la,b.lo)<40);const e=document.createElement("button");e.type="button";e.className="btn ghost rtbtn";e.textContent=on?"🧭 On your walk":"🧭 Add to my walk";if(on)e.disabled=true;e.onclick=ev=>{ev.stopPropagation();addStop(b);closeCard()};tb.after(e)}
 {const _ob=openBubble;openBubble=function(b){_ob(b);addRouteBtn(b)}}
 {const _rl=renderList;renderList=function(){_rl();const el=$("#nlist");if(!el||el.querySelector("#planW"))return;el.insertAdjacentHTML("afterbegin",`<button class="btn ghost" id="planW" style="width:100%;margin:0 0 8px">🧭 ${RT&&RT.stops.length?"Re-plan my walk loop":"Plan a walk loop through the best spots"}</button>`);$("#planW").onclick=planWalk}}
-window.__FMT={get trkM(){return trkM},camAdj:(g,st,ids)=>camAdj(g,st,ids),camLearn:(a,b)=>camLearn(a,b),get CFX(){return CFX},camResult:(P,a,b)=>camResult(P,a,b),planWalk,get RT(){return RT},addStop,routeTick,refreshRecords:m=>refreshRecords(m),calCurve:()=>calCurve(),calP:p=>calP(p),missW:e=>missW(e),phenShift:()=>phenShift(),zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={get trkM(){return trkM},PANCH:()=>PANCH,camAdj:(g,st,ids)=>camAdj(g,st,ids),camLearn:(a,b)=>camLearn(a,b),get CFX(){return CFX},camResult:(P,a,b)=>camResult(P,a,b),planWalk,get RT(){return RT},addStop,routeTick,refreshRecords:m=>refreshRecords(m),calCurve:()=>calCurve(),calP:p=>calP(p),missW:e=>missW(e),phenShift:()=>phenShift(),zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();
