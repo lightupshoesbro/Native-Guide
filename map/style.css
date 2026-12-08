@@ -242,3 +242,5 @@ small.up{color:#2f9e44;font-size:12px}small.dn{color:#c92a2a;font-size:12px}
 .maplibregl-marker:has(.rtpin){z-index:7}
 /* markers must stay absolutely placed: a "position:relative" on a marker class (own-marker badge, nests, your dot) put it into the page flow, so it was drawn hundreds of pixels away from its spot */
 .maplibregl-marker{position:absolute!important}
+.maplibregl-marker.dragging{z-index:20;transform-origin:center;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))}
+.mvbtn{margin-top:6px}

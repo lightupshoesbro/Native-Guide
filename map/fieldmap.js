@@ -564,15 +564,15 @@ function keepPos(id,k,la,lo,R){const o=PANCH.get(id);return o&&o.k===k&&dist(la,
 function layout(){if(!map)return;const placed=[];const pp=[];const ps=S.drive?60:44;const np=[];for(const z of (S.micro||[]).slice().sort((x,y)=>(y.own?1:0)-(x.own?1:0))){const a=map.project([z.lo,z.la]);z.hide=!z.own&&np.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps*.6);if(!z.hide){np.push(a);pp.push(a);placed.push({x:a.x,y:a.y-20})}}for(const q of (S.nests||[]).slice().sort((x,y)=>(y.own?1:0)-(x.own?1:0))){const a=map.project([q.lo,q.la]);q.hide=!q.own&&np.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps*.5);if(!q.hide){np.push(a);pp.push(a);placed.push({x:a.x,y:a.y-14})}}for(const q of S.plants.slice().sort((x,y)=>(y.mine?1:0)-(x.mine?1:0)||y.sp.size-x.sp.size||x.d-y.d)){const a=map.project([q.lo,q.la]);q.hide=!q.mine&&pp.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps);if(!q.hide){pp.push(a);placed.push({x:a.x,y:a.y-18})}}const ord={blue:0,green:1,grey:2};const tk=TRK&&TRK.key;const fixedB=b=>b.key===tk||!!b.pin;const L=S.bub.slice().sort((a,b)=>(fixedB(b)?1:0)-(fixedB(a)?1:0)||(b.live?1:0)-(a.live?1:0)||(ord[a.col]||1)-(ord[b.col]||1)||(b.r?b.r.p:0)-(a.r?a.r.p:0));
   /* bubbles are spread out once, on the ground, as if the map were at zoom 17 (about 1 m per pixel), so each one keeps the same spot at every zoom.
      Zoomed out, a bubble that would sit almost on top of a higher-ranked one is hidden until you zoom in, instead of being pushed aside. */
-  const sp=S.drive?50:42,ZR=17,SC=512*Math.pow(2,ZR);const wp=(la,lo)=>{const m=maplibregl.MercatorCoordinate.fromLngLat([lo,la]);return {x:m.x*SC,y:m.y*SC}};
+  const sp=S.drive?50:42,ZR=18.5,SC=512*Math.pow(2,ZR);const wp=(la,lo)=>{const m=maplibregl.MercatorCoordinate.fromLngLat([lo,la]);return {x:m.x*SC,y:m.y*SC}};
   /* each bubble keeps its spot from one recalc to the next (LPOS); only bubbles that are new, or whose record moved, look for a free spot */
   const fresh=new Set(L.map(b=>b.key));for(const k of [...LPOS.keys()])if(!fresh.has(k))LPOS.delete(k);
-  const vp=[];for(const z of S.micro||[]){const a=wp(z.la,z.lo);vp.push({x:a.x,y:a.y-20})}for(const q of S.nests||[]){const a=wp(q.la,q.lo);vp.push({x:a.x,y:a.y-14})}for(const q of S.plants){const a=wp(q.la,q.lo);vp.push({x:a.x,y:a.y-18})}
+  const vp=[];for(const z of S.micro||[]){const a=wp(z.la,z.lo);vp.push({x:a.x,y:a.y-20,m:1})}for(const q of S.nests||[]){const a=wp(q.la,q.lo);vp.push({x:a.x,y:a.y-14,m:1})}for(const q of S.plants){const a=wp(q.la,q.lo);vp.push({x:a.x,y:a.y-18,m:1})}
   const todo=[];for(const b of L){const c=LPOS.get(b.key);if(fixedB(b)){const a=wp(b.la,b.lo);vp.push(a);LPOS.set(b.key,{sla:b.la,slo:b.lo,dr:S.drive,x:a.x,y:a.y,la:b.la,lo:b.lo})}else if(c&&c.sla===b.la&&c.slo===b.lo&&c.dr===S.drive)vp.push(c);else{LPOS.delete(b.key);todo.push(b)}}
-  for(const b of todo){const a=wp(b.la,b.lo);let p=a;for(let t=0;t<60;t++){const r=t?sp*.55*Math.sqrt(t):0,ang=t*2.4+(h32(b.key)%7);const q={x:a.x+r*Math.cos(ang),y:a.y+r*Math.sin(ang)};if(!vp.some(o=>(o.x-q.x)**2+(o.y-q.y)**2<sp*sp)){p=q;break}}
+  for(const b of todo){const a=wp(b.la,b.lo);let p=a;for(let t=0;t<60;t++){const r=t?sp*.55*Math.sqrt(t):0,ang=t*2.4+(h32(b.key)%7);const q={x:a.x+r*Math.cos(ang),y:a.y+r*Math.sin(ang)};if(!vp.some(o=>(o.x-q.x)**2+(o.y-q.y)**2<(o.m?sp*sp*.36:sp*sp))){p=q;break}}
     const ll=p===a?{lat:b.la,lng:b.lo}:new maplibregl.MercatorCoordinate(p.x/SC,p.y/SC).toLngLat();const c={sla:b.la,slo:b.lo,dr:S.drive,x:p.x,y:p.y,la:ll.lat,lo:ll.lng};vp.push(c);LPOS.set(b.key,c)}
   for(const b of L){const c=LPOS.get(b.key);b.dla=c.la;b.dlo=c.lo}
-  const shown=[];const near=sp*.3;for(const b of L){const a=map.project([b.dlo,b.dla]);b.zhide=!fixedB(b)&&shown.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<near*near);if(!b.zhide)shown.push(a)}}
+  const shown=[];const near=sp*.2;for(const b of L){const a=map.project([b.dlo,b.dla]);b.zhide=!fixedB(b)&&shown.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<near*near);if(!b.zhide)shown.push(a)}}
 /* keep the best bubbles in each ~150 m block: seen in the last 12 h first, then near-certain, then by odds */
 function blockCap(arr,cap){const rank=b=>(b.live?3:0)+(b.blue?1.5:0)+(b.col==="blue"?1:0)+(b.r?b.r.p:0)+(b.mine?.5:0);
   const blk=new Map();for(const b of arr.slice().sort((x,y)=>rank(y)-rank(x))){const k=Math.floor(b.la/.0014)+"_"+Math.floor(b.lo/.0017);const L=blk.get(k)||[];if(L.length<cap){b.small=L.length>=8;L.push(b);blk.set(k,L)}}
@@ -1076,7 +1076,7 @@ function plantEl(p){const el=document.createElement("div");el.className="plantm"
   const sz=p.n?Math.min(64,40+p.sp.size*3):36;el.style.width=el.style.height=sz+"px";el.addEventListener("click",e=>{e.stopPropagation();openPlant(p)});return el}
 function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":"")+(S.mode==="hunt"?"h":"")+(ARROW.has(b.id)?"a":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);for(const q of S.nests||[])if(!q.hide)want.set(q.key+"|"+q.visits,q);for(const z of S.micro||[])if(!z.hide)want.set(z.key+"|"+z.sp.length,z);
   for(const [k,m] of MK)if(!want.has(k)){m.remove();MK.delete(k)}
-  for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){old.setLngLat(ll);old.getElement().style.display=o.zhide?"none":"";continue}
+  for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){if(!old._drag)old.setLngLat(ll);old.getElement().style.display=o.zhide?"none":"";continue}
     const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);if(o.own||(o.type&&o.mine&&!(o.sp&&o.ev)))el.classList.add("ownm");{const nm=(o.type||o.nest||o.sp&&o.ev||o.pin)?mnOf(o):null;if(nm&&nm.name){const lb=document.createElement("span");lb.className="mlab";lb.textContent=nm.name;el.appendChild(lb)}}const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",offset:mkOff(o),pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);if(o.zhide)el.style.display="none";MK.set(k,m)}trkSync(want)}
 function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div");el.className="mew";el.innerHTML=`<div class="cone" style="display:none"></div><div class="me${S.demo?" demo":""}"></div>`;meM=new maplibregl.Marker({element:el,rotationAlignment:"map",pitchAlignment:"map"}).setLngLat([S.lo,S.la]).addTo(map);paintHead()}else meM.setLngLat([S.lo,S.la]);trackPaint()}
 function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset(la,lo,R,i/64*2*Math.PI);ring.push([p[1],p[0]])}const src=map.getSource("rad");if(src)src.setData({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}})}
@@ -1248,7 +1248,7 @@ async function photoURL(key){try{const c=await caches.open(PHC);const r=await c.
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const m=1024,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok({canvas:c,blob:b,url:c.toDataURL("image/jpeg",.8)}),"image/jpeg",.85)};im.onerror=no;im.src=u})}
 function openCam(){let inp=$("#camIn");if(!inp){inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");inp.id="camIn";inp.style.display="none";document.body.appendChild(inp)}
   inp.value="";inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;let P;try{P=await shrink(f)}catch(e){toast("Couldn't read that photo");return}
-    const la=S.la,lo=S.lo;camResult(P,la,lo)};inp.click()}
+    const bf=bestFix();const la=bf[0],lo=bf[1];camResult(P,la,lo)};inp.click()}
 function ladderHTML(raw,ranked){// Seek-style ladder: how sure the picture is at each rank, summed over every species in the list
   const lv=[["Group",id=>{const g=GROUPS[sG(id)];return g?g[1]+" "+g[0]:""}],["Order",sOrd],["Family",sFam],["Genus",sGen],["Species",sN]];const top=ranked[0];const rows=[];let deep=-1;
   lv.forEach(([k,f],i)=>{const want=f(top.id);if(!want)return;let p=0;for(const x of raw)if(f(x.id)===want)p+=x.score;rows.push([k,want,p]);if(p>=.5)deep=rows.length-1});
@@ -1371,7 +1371,7 @@ async function openLive(){
     else{$("#lvShut").classList.remove("pulse");
       if(deep<0){nm.innerHTML=`<b>Scanning…</b><small>Get closer and hold steady</small>`;$("#lvSt").textContent="Scanning…"}
       else{const k=LRANK[deep];const val=L[deep];nm.innerHTML=`<b>${esc(k)}: ${esc(val)}</b><small>${capS&&deep===5?`Looks like the ${esc(stageTxt(top,st.stg.get(top)))}: that alone can't confirm the species. Take the photo to pick it`:deep>=3?"Keep steady for a closer ID":"Move closer to see more"}</small>`;$("#lvSt").textContent=k+" found"}}};
-  $("#lvShut").onclick=async()=>{if(st.shot)return;st.shot=true;st.paused=true;const c=grab(1024);if(!c){st.shot=false;st.paused=false;return}const best=st.best;const la=S.la,lo=S.lo;
+  $("#lvShut").onclick=async()=>{if(st.shot)return;st.shot=true;st.paused=true;const c=grab(1024);if(!c){st.shot=false;st.paused=false;return}const best=st.best;const bf=bestFix();const la=bf[0],lo=bf[1];
     /* stop the video first so the photo isn't encoded while the camera and model are both busy */
     if(st.stream)st.stream.getTracks().forEach(t=>t.stop());
     const P={canvas:c,url:c.toDataURL("image/jpeg",.8),blob:await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85)),stage:best&&best.deep>=6?best.stage:null,camTop:best&&best.deep>=6?best.id:null};
@@ -1381,7 +1381,9 @@ async function openLive(){
 
 /* ---------- steadier GPS: drop poor fixes and blend each new fix by its accuracy (a small Kalman filter), so the dot stops jumping ---------- */
 const KF={la:null,lo:null,v:0,t:0};
-function smoothFix(la,lo,acc,spd,t){acc=Math.max(3,acc||30);t=t||Date.now();
+/* recent raw GPS fixes; a find is saved at the accuracy-weighted middle of the last minute's fixes near you, not just the latest one */
+const RAWFIX=[];function bestFix(){const now=Date.now();const L=RAWFIX.filter(f=>now-f[0]<60e3&&S.la!=null&&dist(f[1],f[2],S.la,S.lo)<60);if(L.length<2)return [S.la,S.lo];let w=0,a=0,b=0;for(const f of L){const k=1/(f[3]*f[3]);w+=k;a+=f[1]*k;b+=f[2]*k}return [a/w,b/w]}
+function smoothFix(la,lo,acc,spd,t){acc=Math.max(3,acc||30);t=t||Date.now();RAWFIX.push([t,la,lo,acc]);while(RAWFIX.length>40)RAWFIX.shift();
   if(KF.la==null||t-KF.t>60e3){Object.assign(KF,{la,lo,v:acc*acc,t});return [la,lo,acc]}
   const dt=Math.max(0,(t-KF.t)/1000);const sp=spd!=null&&spd>=0?Math.max(1.2,spd):1.5;
   // drop a fix much worse than what we have, unless the last good one is getting old
@@ -1502,7 +1504,13 @@ function trackPaint(force){if(!TRK||S.la==null||!map)return;const sig=[S.la,S.lo
 function addTrackBtn(o,la,lo,n){const card=$("#card");if(!card||la==null)return;const ch=card.querySelector(".ch");if(!ch||card.querySelector(".trackbtn"))return;const key=trkKey(o,la,lo);const on=!!(TRK&&TRK.key===key);
   const b=document.createElement("button");b.type="button";b.className="btn ghost trackbtn";b.textContent=on?"⏹ Stop tracking":TRK?"🎯 Track this instead":"🎯 Track this on the map";b.onclick=e=>{e.stopPropagation();if(on){trackSet(null);toast("Stopped tracking")}else{trackSet({la,lo,n,key});toast("Tracking "+n);S.follow=true}closeCard()};ch.after(b)}
 const _oB=openBubble;openBubble=function(b){_oB(b);addTrackBtn(b,b.la,b.lo,b.id?sN(b.id):(b.o&&b.o.n)||"Sighting")};
-const _oM=openMine;openMine=function(b){_oM(b);const d=b.id?sN(b.id):"Your find";addTrackBtn(b,b.la,b.lo,mkName(b,d));addNoteBtn(b,d)};
+const _oM=openMine;openMine=function(b){_oM(b);const d=b.id?sN(b.id):"Your find";addTrackBtn(b,b.la,b.lo,mkName(b,d));addNoteBtn(b,d);addMoveBtn(b)};
+/* GPS can be off by tens of meters indoors or by buildings: drag your pin to where you really found it */
+function addMoveBtn(b){const card=$("#card");if(!b||!b.pin||!b.mine||!card||card.querySelector(".mvbtn"))return;const anc=card.querySelector(".trackbtn")||card.querySelector(".ch");if(!anc)return;
+  const e=document.createElement("button");e.type="button";e.className="btn ghost mvbtn";e.textContent="📍 Move this pin";e.onclick=ev=>{ev.stopPropagation();closeCard();
+    let m=null;for(const [k,v] of MK)if(k.startsWith(b.key+"|"))m=v;if(!m){toast("Couldn't find the pin on the map");return}
+    m._drag=1;m.setDraggable(true);m.getElement().classList.add("dragging");map.easeTo({center:m.getLngLat(),zoom:Math.max(map.getZoom(),18)});S.follow=false;toast("Drag the pin to where you found it, then let go");
+    m.once("dragend",()=>{const ll=m.getLngLat();m.setDraggable(false);m._drag=0;m.getElement().classList.remove("dragging");const moved=Math.round(dist(b.mine.la,b.mine.lo,ll.lat,ll.lng));b.mine.la=+ll.lat.toFixed(6);b.mine.lo=+ll.lng.toFixed(6);b.mine.moved=1;LS.set("fm_log",LOG);toast(`Pin moved ${moved} m`);recalc(true)})};anc.after(e)}
 const _oP=openPlant;openPlant=function(p){_oP(p);const d=PTN[p.type]||"Plants";addTrackBtn(p,p.la,p.lo,mkName(p,d));if(!p.mine)addNoteBtn(p,d)};
 const _oN=openNest;openNest=function(q){_oN(q);const d="Nest or gathering spot";addTrackBtn(q,q.la,q.lo,mkName(q,d));if(!q.own)addNoteBtn(q,d)};
 const _oZ=openMicro;openMicro=function(z){_oZ(z);const d=MZT[z.type][0];addTrackBtn(z,z.la,z.lo,mkName(z,d));if(!z.own)addNoteBtn(z,d)};
