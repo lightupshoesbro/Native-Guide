@@ -1142,15 +1142,23 @@ function openCam(){let inp=$("#camIn");if(!inp){inp=document.createElement("inpu
 function ladderHTML(raw,ranked){// Seek-style ladder: how sure the picture is at each rank, summed over every species in the list
   const lv=[["Group",id=>{const g=GROUPS[sG(id)];return g?g[1]+" "+g[0]:""}],["Order",sOrd],["Family",sFam],["Genus",sGen],["Species",sN]];const top=ranked[0];const rows=[];let deep=-1;
   lv.forEach(([k,f],i)=>{const want=f(top.id);if(!want)return;let p=0;for(const x of raw)if(f(x.id)===want)p+=x.score;rows.push([k,want,p]);if(p>=.5)deep=rows.length-1});
-  const lab=deep<0?"Not sure yet: try a closer, sharper photo":`Confident down to ${rows[deep][0].toLowerCase()}`;
+  const tr=raw.find(x=>+x.id===top.id);const cap=tr&&stageCapped(top.id,tr.stage);if(cap&&deep>=rows.length-1&&rows[rows.length-1][0]==="Species")deep=rows.length-2;
+  const lab=deep<0?"Not sure yet: try a closer, sharper photo":`Confident down to ${rows[deep][0].toLowerCase()}`+(cap?` (it looks like the ${stageTxt(top.id,tr.stage)}, which can't confirm the species alone)`:"");
   return `<div class="ladder"><div class="lhead">${esc(lab)}</div>${rows.map(([k,v,p],i)=>`<div class="lstep${i<=deep?" ok":""}"><span>${k}</span><b>${esc(v)}</b><em>${Math.round(Math.min(1,p)*100)}%</em></div>`).join("")}</div>`}
 const LADDER=id=>{const g=GROUPS[sG(id)];return [["Group",g?g[1]+" "+g[0]:""],["Order",sOrd(id)],["Family",sFam(id)],["Genus",sGen(id)],["Species",sN(id)]].filter(x=>x[1])};
+/* which life stage or sign the camera matched (see bioclip.js) */
+/* a "~" stage (eggs, nymphs, seeds, leaves, mushroom buttons...) only narrows it to the genus, unless the species is the only one of its genus in your list */
+let GCNT=null;function stageCapped(id,st){if(!st||!st.endsWith("~"))return false;if(!GCNT){GCNT=new Map();for(const k in SP){const g=(SP[k][1]||"").split(" ")[0];GCNT.set(g,(GCNT.get(g)||0)+1)}}return (GCNT.get((SP[id][1]||"").split(" ")[0])||0)>1}
+function stageTxt(id,st){if(!st)return "";st=st.replace("~","");const k=sK(id),g=SP[id]&&SP[id][3],fam=SP[id]&&SP[id][4]||"";
+  const B={larva:g==="lep"?"caterpillar":"larva",pupa:/Nymphalidae|Papilionidae|Pieridae|Lycaenidae|Hesperiidae|Riodinidae/.test(fam)?"chrysalis":g==="lep"?"cocoon":"pupa",
+    egg:/Mantidae|Blattidae|Ectobiidae|Blaberidae|Mantoididae/.test(fam)||g==="ort"&&/Mant/.test(fam)?"egg case":g==="spi"?"egg sac":"eggs",nymph:"nymph",molt:"shed skin",male:"male",female:"female",alate:"winged queen",
+    young:k==="p"?"young plant":k==="f"?"young":g==="spi"?"spiderlings":"young",fruit:"fruit or seeds",leaf:"leaves only",under:"underside",sign:"sign it leaves (web, nest, gall or damage)"};return B[st]||st}
 async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&la!=null&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph" style="background-image:url('${P.url}')"></div><p class="fine" id="camSt">Identifying…</p><div id="camBody"></div>`;card.classList.remove("hidden");$("#cX").onclick=closeCard;
   let ranked=null,engine=false,raw=null,camErr=null;
   if(window.FM_CAM&&window.FM_CAM.ready){$("#camSt").textContent="Identifying on your phone…";try{const r=await window.FM_ID(P.canvas);if(r&&r.length){engine=true;raw=r.filter(x=>SP[x.id]);
       // weigh the picture by what is likely at this spot (and season), the way Seek leans on location
-      ranked=raw.slice(0,80).map(x=>{const o=near&&near.by.get(+x.id);return {id:+x.id,s:x.score*(o?(.55+.9*o.p):.6),v:x.score}});const z=ranked.reduce((a,b)=>a+b.s,0)||1;ranked.forEach(x=>x.s/=z);ranked.sort((a,b)=>b.s-a.s);ranked=ranked.slice(0,12)}}catch(e){camErr=e}}
+      ranked=raw.slice(0,80).map(x=>{const o=near&&near.by.get(+x.id);return {id:+x.id,s:x.score*(o?(.55+.9*o.p):.6)*(stageCapped(+x.id,x.stage)?.5:1),v:x.score,stage:x.stage||null}});const z=ranked.reduce((a,b)=>a+b.s,0)||1;ranked.forEach(x=>x.s/=z);ranked.sort((a,b)=>b.s-a.s);ranked=ranked.slice(0,12)}}catch(e){camErr=e}}
   if(!ranked)ranked=near?near.res.slice(0,60).map(r=>({id:r.id,s:r.p})):[];
   if(LS.get("fm_live_off",0)&&engine){const nb=document.createElement("p");nb.className="fine";nb.innerHTML='Live view is off on this phone because it ran out of memory last time, so the camera uses photos. <button class="ft" id="liveRetry" style="display:inline-flex">Try live view again</button>';$("#camSt").before(nb);$("#liveRetry").onclick=()=>{LS.set("fm_live_off",0);closeCard();openLive()}}
   $("#camSt").textContent=engine?"":camErr?"The camera model couldn't run on this phone, so here are the map's best guesses:":near?"Camera ID isn't set up yet, so these are the map's best guesses for this spot. Tap a group, then what you see:":"Search for what you found:";
@@ -1162,14 +1170,14 @@ async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&l
       (!engine&&ranked.length?`<div class="ftabs wrap">${Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`<button class="ft${grp===g?" on":""}" data-g="${g}">${(GROUPS[g]||GROUPS.oth)[1]} ${esc((GROUPS[g]||GROUPS.oth)[0])} (${n})</button>`).join("")}</div>`:"")+
       `<div class="trkin" style="margin:6px 0"><input id="camQ" type="search" placeholder="Or search your species list" autocomplete="off"></div><div class="lgres" id="camRes"></div>`;
     body.querySelectorAll(".ft[data-g]").forEach(b=>b.onclick=()=>{grp=grp===b.dataset.g?null:b.dataset.g;draw()});
-    const list=ids=>{$("#camRes").innerHTML=ids.map(id=>{const r=ranked.find(x=>x.id===id);return `<button class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(sS(id))}${r?" · "+Math.round(Math.min(1,r.s)*100)+"%":""}</small></button>`}).join("");
-      $("#camRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>camConfirm(P,+b.dataset.id,la,lo,near,engine))};
+    const list=ids=>{$("#camRes").innerHTML=ids.map(id=>{const r=ranked.find(x=>x.id===id);return `<button class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${r&&r.stage?"📍 "+esc(stageTxt(id,r.stage))+(stageCapped(id,r.stage)?" (genus only, check the species)":"")+" · ":""}${esc(sS(id))}${r?" · "+Math.round(Math.min(1,r.s)*100)+"%":""}</small></button>`}).join("");
+      $("#camRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const r=ranked.find(x=>x.id===+b.dataset.id);P.stage=r&&r.stage||null;camConfirm(P,+b.dataset.id,la,lo,near,engine)})};
     list(ranked.filter(r=>!grp||sG(r.id)===grp).slice(0,engine?8:30).map(r=>r.id));
     $("#camQ").oninput=e=>{const q=e.target.value;if(!q.trim()){draw();return}list(taxSearch(q,null,30).filter(x=>x.t==="sp").map(x=>+x.v))}};
   draw()}
 function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&near.by.get(id);const ak=la!=null?areaFor(la,lo):null;const t=tnow();const hab=la!=null?(HAB[habAt(la,lo)]||HAB.res)[0]:"";
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph sm" style="background-image:url('${P.url}')"></div>
-   <div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i>${r?`<div><span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span></div>`:""}</div></div>
+   <div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i>${P.stage?`<div><span class="pill" style="background:#7a5532;color:#fff">Matched by its ${esc(stageTxt(id,P.stage))}${stageCapped(id,P.stage)?": genus only, you picked the species":""}</span></div>`:""}${r?`<div><span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span></div>`:""}</div></div>
    <p class="fine">${LADDER(id).map(x=>esc(x[1])).join(" › ")}</p>${hasInfo()&&inJ(id)?`<button class="btn ghost" style="width:100%;margin:4px 0" id="cmInfo">📖 Compare with the info card</button>`:""}
    <dl class="obs"><dt>When</dt><dd>${new Date(t).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</dd><dt>Where</dt><dd>${la!=null?`${la.toFixed(5)}, ${lo.toFixed(5)}${S.acc?` (±${Math.round(S.acc)} m)`:""}<br>${esc(hab)}`:"No GPS fix: the pin can't be placed"}</dd><dt>ID by</dt><dd>${engine?"Camera model, confirmed by you":"You"}</dd></dl>
    <label class="rrow" style="margin:6px 0">Note <input id="cmN" type="text" maxlength="200" placeholder="behavior, host plant, how many..."></label>
@@ -1181,7 +1189,7 @@ function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&
   card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;if($("#cmInfo"))$("#cmInfo").onclick=()=>openInfo(id);
   $("#cmNat").onclick=()=>{const txt=sS(id);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied “"+txt+"”. Paste it as the species in iNaturalist")).catch(()=>toast(txt));window.open("https://www.inaturalist.org/observations/upload","_blank","noopener")};
   $("#cmSave").onclick=async()=>{if($("#cmRoll")){LS.set("fm_roll",$("#cmRoll").checked?1:0);if($("#cmRoll").checked)toRoll(P.blob,id,t)}const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
-    if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};if($("#cmPatch")&&$("#cmPatch").checked)e.patch=1;const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
+    if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};if(P.stage)e.stage=P.stage;if($("#cmPatch")&&$("#cmPatch").checked)e.patch=1;const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
     // the same species already has a bubble within half your radius: count it as "Found it here" for that bubble
     let hit=null;if(la!=null&&S.lastCalc){const R2=S.lastCalc.C.R/2;for(const b of S.bub||[]){if(b.id!==id||(b.mine&&b.mine.custom)||b.pin)continue;const d=dist(la,lo,b.la,b.lo);if(d<=R2&&(!hit||d<hit.d))hit={b,d}}}
     if(hit){const b=hit.b;const pinned=$("#cmPin").checked;LOG.push({id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:t+1,st:b.live?"live":b.ring||b.col,p:b.r?Math.round(b.r.p*100)/100:null,miss:0,cam:1,auto:1,dup:pinned?1:0});LS.set("fm_log",LOG)}
@@ -1213,14 +1221,14 @@ async function openLive(){
   catch(e){close();toast("Camera blocked, so pick or take a photo instead");openCam();return}
   const v=$("#lvV");v.srcObject=st.stream;try{await v.play()}catch(e){}
   $("#lvSt").textContent="Scanning…";
-  const checkNew=()=>window.FM_CAM.missing&&window.FM_CAM.missing().then(m=>{const b=$("#lvUpd");if(!b||!m.length)return;b.textContent=`📥 Teach the camera ${m.length} new species (128 MB, Wi-Fi)`;b.classList.remove("hidden");
+  const checkNew=()=>window.FM_CAM.missing&&window.FM_CAM.missing().then(m=>{const b=$("#lvUpd");if(!b||!m.length)return;const nS=m.filter(x=>typeof x[0]!=="string").length,nT=m.length-nS;b.textContent=`📥 Teach the camera ${[nS?nS+" new species":"",nT?nT+" life stages and signs":""].filter(Boolean).join(" and ")} (128 MB, Wi-Fi, a few minutes)`;b.classList.remove("hidden");
     b.onclick=async()=>{b.disabled=true;st.paused=true;try{const n=await window.FM_CAM.update((l,f)=>{b.textContent=l+" · "+Math.round(f*100)+"%"});b.textContent=`✓ Learned ${n} new species`;setTimeout(()=>b.classList.add("hidden"),2500)}catch(e){b.textContent="Update stopped: "+(e&&e.message||"error")+". Tap to retry";b.disabled=false}st.paused=false}});
   const grab=(m)=>{const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const sc=m/Math.min(w,h);const c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c};
   const near=()=>S.lastCalc&&S.la!=null&&dist(S.la,S.lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
   const tick=async()=>{if(!st.on)return;if(st.busy||st.paused||!v.videoWidth||document.hidden){setTimeout(tick,250);return}
     st.busy=true;try{const c=grab(224);const r=c&&await window.FM_ID(c);if(r&&st.on){step(r);if(++st.n===5)checkNew()}}catch(e){$("#lvSt").textContent="The model stopped: "+(e&&e.message||"error")}
     st.busy=false;if(st.on)setTimeout(tick,350)};
-  const step=(r)=>{const N=near();const now=new Map();let z=0;
+  const step=(r)=>{const N=near();const now=new Map();let z=0;st.stg=st.stg||new Map();for(const x of r)st.stg.set(+x.id,x.stage||null);
     // picture odds, leaned on what's likely at this spot (like the photo flow)
     for(const x of r){if(!SP[x.id])continue;const o=N&&N.by.get(+x.id);const s=x.score*(o?(.55+.9*o.p):.6);now.set(+x.id,s);z+=s}
     const a=st.ema.size?.45:1;const keys=new Set([...now.keys(),...st.ema.keys()]);
@@ -1231,17 +1239,18 @@ async function openLive(){
     for(const [k,p] of st.ema){const l=linOf(k);for(let i=0;i<7;i++){if(l[i]&&l[i]===L[i])sums[i]+=p;else break}}
     // a rank lights once it holds at least 60% and the frames agree
     let deep=-1;for(let i=0;i<7;i++){if(L[i]&&sums[i]>=(i===6?.7:.6)&&(st.steady>=1||i<3))deep=i;else if(L[i])break}
-    st.best={id:top,deep,L,sums};
+    const capS=st.stg&&stageCapped(top,st.stg.get(top));if(capS&&deep>5)deep=5;
+    st.best={id:top,deep,L,sums,stage:st.stg&&st.stg.get(top)||null};
     $("#lvLad").querySelectorAll("i").forEach((d,i)=>{d.className=i<=deep?"on":"";d.title=LRANK[i]});
     const nm=$("#lvNm");
-    if(deep===6){nm.innerHTML=`<b>${esc(sN(top))}</b><small>${esc(sS(top))} · Species found! Take the photo</small>`;$("#lvShut").classList.add("pulse");$("#lvSt").textContent="Species found"}
+    if(deep===6){const sg=st.stg&&st.stg.get(top);nm.innerHTML=`<b>${esc(sN(top))}${sg?" · "+esc(stageTxt(top,sg)):""}</b><small>${esc(sS(top))} · Species found! Take the photo</small>`;$("#lvShut").classList.add("pulse");$("#lvSt").textContent="Species found"}
     else{$("#lvShut").classList.remove("pulse");
       if(deep<0){nm.innerHTML=`<b>Scanning…</b><small>Get closer and hold steady</small>`;$("#lvSt").textContent="Scanning…"}
-      else{const k=LRANK[deep];const val=L[deep];nm.innerHTML=`<b>${esc(k)}: ${esc(val)}</b><small>${deep>=3?"Keep steady for a closer ID":"Move closer to see more"}</small>`;$("#lvSt").textContent=k+" found"}}};
+      else{const k=LRANK[deep];const val=L[deep];nm.innerHTML=`<b>${esc(k)}: ${esc(val)}</b><small>${capS&&deep===5?`Looks like the ${esc(stageTxt(top,st.stg.get(top)))}: that alone can't confirm the species. Take the photo to pick it`:deep>=3?"Keep steady for a closer ID":"Move closer to see more"}</small>`;$("#lvSt").textContent=k+" found"}}};
   $("#lvShut").onclick=async()=>{if(st.shot)return;st.shot=true;st.paused=true;const c=grab(1024);if(!c){st.shot=false;st.paused=false;return}const best=st.best;const la=S.la,lo=S.lo;
     /* stop the video first so the photo isn't encoded while the camera and model are both busy */
     if(st.stream)st.stream.getTracks().forEach(t=>t.stop());
-    const P={canvas:c,url:c.toDataURL("image/jpeg",.8),blob:await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85))};
+    const P={canvas:c,url:c.toDataURL("image/jpeg",.8),blob:await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85)),stage:best&&best.deep>=6?best.stage:null};
     close();
     if(best&&best.deep>=6)camConfirm(P,best.id,la,lo,near(),true);else camResult(P,la,lo)};
   tick()}

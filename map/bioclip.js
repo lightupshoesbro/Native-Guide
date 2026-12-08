@@ -49,9 +49,18 @@ function pixels(src){const S=224;const w=src.width,h=src.height,sc=S/Math.min(w,
 async function identify(canvas){await ensure();const ort=window.ort;const x=pixels(canvas);
   const out=await imgS.run({[imgS.inputNames[0]]:new ort.Tensor("float32",x,[1,3,224,224])});const v=out[imgS.outputNames[0]].data;const D=512;
   let s=0;for(let k=0;k<D;k++)s+=v[k]*v[k];s=Math.sqrt(s)||1;const N=ids.length;const lg=new Float32Array(N);let mx=-1e9;
-  for(let i=0;i<N;i++){let d=0;const o=i*D;for(let k=0;k<D;k++)d+=emb[o+k]*v[k];lg[i]=100*d/s;if(lg[i]>mx)mx=lg[i]}
-  let z=0;for(let i=0;i<N;i++){lg[i]=Math.exp(lg[i]-mx);z+=lg[i]}
-  const res=[];for(let i=0;i<N;i++)res.push({id:ids[i],score:lg[i]/z});res.sort((a,b)=>b.score-a.score);return res}
+  for(let i=0;i<N;i++){let d=0;const o=i*D;for(let k=0;k<D;k++)d+=emb[o+k]*v[k];lg[i]=100*d/s}
+  /* life stages and signs ("61355:larva") all point back to their species: each species takes its best-matching prompt, so stages never
+     split or crowd out a species. Stage prompts get a small handicap so a normal adult photo still lands on the adult label (a bigger one for "~" stages,
+     which only narrow things to the genus). */
+  const M=spIdx();const best=new Float32Array(M.n).fill(-1e9),bst=new Int32Array(M.n).fill(-1);
+  for(let i=0;i<N;i++){const j=M.sp[i];const q=M.st[i];const l=q?lg[i]-(q.endsWith("~")?STAGE_PEN*1.6:STAGE_PEN):lg[i];if(l>best[j]){best[j]=l;bst[j]=i}}
+  for(let j=0;j<M.n;j++)if(best[j]>mx)mx=best[j];let z=0;const e=new Float32Array(M.n);for(let j=0;j<M.n;j++){e[j]=Math.exp(best[j]-mx);z+=e[j]}
+  const res=[];for(let j=0;j<M.n;j++){const i=bst[j];res.push({id:M.ids[j],score:e[j]/z,stage:M.st[i]||null})}res.sort((a,b)=>b.score-a.score);return res}
+const STAGE_PEN=0.6;let spM=null,spFor=null;
+function spIdx(){if(spM&&spFor===ids)return spM;const map=new Map(),sp=new Int32Array(ids.length),st=new Array(ids.length),out=[];
+  ids.forEach((raw,i)=>{let id=raw,stg=null;if(typeof raw==="string"){const k=raw.indexOf(":");id=+raw.slice(0,k);stg=raw.slice(k+1)}let j=map.get(id);if(j==null){j=out.length;out.push(id);map.set(id,j)}sp[i]=j;st[i]=stg});
+  spM={n:out.length,ids:out,sp,st};spFor=ids;return spM}
 /* later species-list updates: embed only the labels this phone doesn't have yet (one text-model download, ~128 MB) */
 let missP=null;
 async function missing(){if(!ready())return [];if(missP)return missP;missP=(async()=>{try{await loadIds();const T=await (await fetch("cam/label_tokens.json",{cache:"no-cache"})).json();const have=new Set(ids);const out=[];T.ids.forEach((id,i)=>{if(!have.has(id))out.push([id,T.tok[i]])});return out}catch(e){return []}})();return missP}
