@@ -476,9 +476,9 @@ let refT=0;function drawRefined(la,lo,R){const src=map&&map.getSource("refined")
 /* ---------- placing bubbles ---------- */
 function freeSpot(taken,la,lo){return [la,lo]}
 /* screen-space declutter: bubbles keep their real anchor but spread on a spiral so none overlap */
-function layout(){if(!map)return;const placed=[];const pp=[];const ps=S.drive?60:44;const np=[];for(const z of S.micro||[]){const a=map.project([z.lo,z.la]);z.hide=np.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps*.6);if(!z.hide){np.push(a);pp.push(a);placed.push({x:a.x,y:a.y-20})}}for(const q of S.nests||[]){const a=map.project([q.lo,q.la]);q.hide=np.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps*.5);if(!q.hide){np.push(a);pp.push(a);placed.push({x:a.x,y:a.y-14})}}for(const q of S.plants.slice().sort((x,y)=>(y.mine?1:0)-(x.mine?1:0)||y.sp.size-x.sp.size||x.d-y.d)){const a=map.project([q.lo,q.la]);q.hide=pp.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps);if(!q.hide){pp.push(a);placed.push({x:a.x,y:a.y-18})}}const ord={blue:0,green:1,grey:2};const L=S.bub.slice().sort((a,b)=>(b.live?1:0)-(a.live?1:0)||(ord[a.col]||1)-(ord[b.col]||1)||(b.r?b.r.p:0)-(a.r?a.r.p:0));
+function layout(){if(!map)return;const placed=[];const pp=[];const ps=S.drive?60:44;const np=[];for(const z of S.micro||[]){const a=map.project([z.lo,z.la]);z.hide=np.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps*.6);if(!z.hide){np.push(a);pp.push(a);placed.push({x:a.x,y:a.y-20})}}for(const q of S.nests||[]){const a=map.project([q.lo,q.la]);q.hide=np.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps*.5);if(!q.hide){np.push(a);pp.push(a);placed.push({x:a.x,y:a.y-14})}}for(const q of S.plants.slice().sort((x,y)=>(y.mine?1:0)-(x.mine?1:0)||y.sp.size-x.sp.size||x.d-y.d)){const a=map.project([q.lo,q.la]);q.hide=pp.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<ps*ps);if(!q.hide){pp.push(a);placed.push({x:a.x,y:a.y-18})}}const ord={blue:0,green:1,grey:2};const tk=TRK&&TRK.key;const L=S.bub.slice().sort((a,b)=>(b.key===tk?1:0)-(a.key===tk?1:0)||(b.live?1:0)-(a.live?1:0)||(ord[a.col]||1)-(ord[b.col]||1)||(b.r?b.r.p:0)-(a.r?a.r.p:0));
   const W=map.getContainer().clientWidth,Hh=map.getContainer().clientHeight;const sp=S.drive?50:42;
-  for(const b of L){const a=map.project([b.lo,b.la]);let p=a;if(a.x>-80&&a.x<W+80&&a.y>-80&&a.y<Hh+80){for(let t=0;t<60;t++){const r=t?sp*.55*Math.sqrt(t):0,ang=t*2.4+(h32(b.key)%7);const q={x:a.x+r*Math.cos(ang),y:a.y+r*Math.sin(ang)};if(!placed.some(o=>(o.x-q.x)**2+(o.y-q.y)**2<sp*sp)){p=q;break}}placed.push(p)}
+  for(const b of L){const a=map.project([b.lo,b.la]);let p=a;if(b.key===tk){placed.push(a)}else if(a.x>-80&&a.x<W+80&&a.y>-80&&a.y<Hh+80){for(let t=0;t<60;t++){const r=t?sp*.55*Math.sqrt(t):0,ang=t*2.4+(h32(b.key)%7);const q={x:a.x+r*Math.cos(ang),y:a.y+r*Math.sin(ang)};if(!placed.some(o=>(o.x-q.x)**2+(o.y-q.y)**2<sp*sp)){p=q;break}}placed.push(p)}
     const ll=p===a?{lat:b.la,lng:b.lo}:map.unproject([p.x,p.y]);b.dla=ll.lat;b.dlo=ll.lng}}
 /* keep the best bubbles in each ~150 m block: seen in the last 12 h first, then near-certain, then by odds */
 function blockCap(arr,cap){const rank=b=>(b.live?3:0)+(b.blue?1.5:0)+(b.col==="blue"?1:0)+(b.r?b.r.p:0)+(b.mine?.5:0);
@@ -1231,9 +1231,9 @@ function trackChipInit(){const el=$("#trackChip");if(el.dataset.ok)return el;el.
   const stop=e=>{e.preventDefault();e.stopPropagation();trackSet(null);toast("Stopped tracking")};
   el.querySelector(".tcx").addEventListener("pointerup",stop);el.querySelector(".tcx").addEventListener("click",stop);
   el.addEventListener("click",e=>{if(e.target.closest(".tcx")||!TRK)return;map.easeTo({center:[TRK.lo,TRK.la],zoom:Math.max(map.getZoom(),17)})});return el}
-function trackSet(t){TRK=t;LS.set("fm_trk",t);if(!t){if(trkM){trkM.remove();trkM=null}const s=map&&map.getSource("trk");if(s)s.setData({type:"FeatureCollection",features:[]});$("#trackChip").classList.add("hidden");if(map&&S.bub)drawMarkers();return}
+function trackSet(t){TRK=t;trkLast="";LS.set("fm_trk",t);if(!t){if(trkM){trkM.remove();trkM=null}const s=map&&map.getSource("trk");if(s)s.setData({type:"FeatureCollection",features:[]});$("#trackChip").classList.add("hidden");if(map&&S.bub)drawMarkers();return}
   if(!TRK.key)TRK.key=trkKey(null,t.la,t.lo);
-  if(!trkM){const el=document.createElement("div");el.className="trkm";el.innerHTML="<i></i>";trkM=new maplibregl.Marker({element:el,anchor:"bottom",offset:[0,-26]}).setLngLat([t.lo,t.la]).addTo(map)}else trkM.setLngLat([t.lo,t.la]);TRK.arrived=false;trackPaint();if(map&&S.bub)drawMarkers()}
+  if(!trkM){const el=document.createElement("div");el.className="trkm";el.innerHTML="<i></i>";trkM=new maplibregl.Marker({element:el,anchor:"bottom",offset:[0,-26]}).setLngLat([t.lo,t.la]).addTo(map)}else trkM.setLngLat([t.lo,t.la]);TRK.arrived=false;trackPaint(true);if(map&&S.bub)drawMarkers()}
 /* keep a tracked bubble where it was when you picked it, so the pointer and the bubble stay together while you walk */
 function trkPin(capped,all){if(!TRK||!TRK.key||TRK.key.startsWith("pt:"))return capped;let b=capped.find(x=>x.key===TRK.key);
   if(!b){b=(all||[]).find(x=>x.key===TRK.key);if(b)capped=capped.concat([b])}
@@ -1241,7 +1241,10 @@ function trkPin(capped,all){if(!TRK||!TRK.key||TRK.key.startsWith("pt:"))return 
 function trkSync(want){if(!TRK||!trkM)return;let o=null;for(const v of want.values())if(v.key===TRK.key){o=v;break}
   const ll=o?[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la]:[TRK.lo,TRK.la];trkM.setLngLat(ll)}
 function bearing(la1,lo1,la2,lo2){const y=(lo2-lo1)*mlng(la1),x=(la2-la1)*MLAT;return (Math.atan2(y,x)*180/Math.PI+360)%360}
-function trackPaint(){if(!TRK||S.la==null||!map)return;const s=map.getSource("trk");if(s)s.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[[S.lo,S.la],[TRK.lo,TRK.la]]}}]});
+/* the compass fires many times a second: redraw the line only when you or the target moved, and the chip at most 5 times a second */
+let trkLast="",trkT=0,trkQ=0;
+function trackPaint(force){if(!TRK||S.la==null||!map)return;const sig=[S.la,S.lo,TRK.la,TRK.lo].join();if(sig!==trkLast){trkLast=sig;const s=map.getSource("trk");if(s)s.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[[S.lo,S.la],[TRK.lo,TRK.la]]}}]});force=true}
+  const now=Date.now();if(!force&&now-trkT<200){if(!trkQ)trkQ=setTimeout(()=>{trkQ=0;trackPaint(true)},200);return}trkT=now;
   const d=dist(S.la,S.lo,TRK.la,TRK.lo);const br=bearing(S.la,S.lo,TRK.la,TRK.lo);const rel=HD.h!=null&&Date.now()-HD.t<30000?((br-HD.h+540)%360)-180:null;
   const turn=rel==null?`to the ${cmp(br)}`:Math.abs(rel)<25?"straight ahead":Math.abs(rel)>155?"behind you":rel<0?(rel<-70?"to your left":"ahead, a bit left"):(rel>70?"to your right":"ahead, a bit right");
   const el=trackChipInit();el.classList.remove("hidden");el.querySelector(".tct b").textContent=TRK.n;
@@ -1258,5 +1261,5 @@ const _oZ=openMicro;openMicro=function(z){_oZ(z);addTrackBtn(z,z.la,z.lo,MZT[z.t
 const _oS=openSeedZone;openSeedZone=function(z){_oS(z);addTrackBtn(null,z.la,z.lo,"Seed spot")};
 
 wire();
-window.__FMT={trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={get trkM(){return trkM},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();

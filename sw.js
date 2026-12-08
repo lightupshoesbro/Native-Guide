@@ -1,10 +1,10 @@
 /* Native Guide service worker: app files network-first (cached for offline), species photo sprites cache-first, your own photos from the fj-photos cache. */
-const V="ng-v11";
+const V="ng-v12";
 const APP=["./","index.html","web.js","scenes.js","manifest.webmanifest","icons/icon-192.png"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP)).then(()=>self.skipWaiting()))});
+self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>/^ng-v/.test(k)&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;const u=new URL(e.request.url);
   if(u.origin!==location.origin)return;
   if(u.pathname.includes("/_blob/")){e.respondWith(caches.open("fj-photos").then(c=>c.match(u.href)).then(m=>m||new Response("",{status:404})));return}
   if(/\/img\/[bt]\d+\.jpg$/.test(u.pathname)){e.respondWith(caches.open("ng-img").then(c=>c.match(e.request).then(m=>m||fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}))));return}
-  e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(V).then(x=>x.put(e.request,c))}return r}).catch(()=>caches.match(e.request).then(m=>m||caches.match(e.request,{ignoreSearch:true}))))});
+  e.respondWith(fetch(e.request.url,{cache:"no-cache"}).then(r=>{if(r.ok){const c=r.clone();caches.open(V).then(x=>x.put(e.request,c))}return r}).catch(()=>caches.match(e.request).then(m=>m||caches.match(e.request,{ignoreSearch:true}))))});
