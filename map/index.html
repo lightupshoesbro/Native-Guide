@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 <div id="map"></div>
@@ -40,6 +40,8 @@
 <div id="trackBar" class="trackbar hidden"></div>
 <div id="huntBar" class="trackbar huntbar hidden"></div>
 <div id="routeBar" class="trackbar routebar hidden"></div>
+<div id="survBar" class="trackbar survbar hidden"></div>
+<div id="trapBar" class="trackbar trapbar hidden"></div>
 <div id="modeMenu" class="modemenu hidden" role="menu"></div>
 <button id="scoutBtn" class="scoutbtn hidden"></button>
 
@@ -58,6 +60,7 @@
     <label class="trow"><input type="checkbox" id="fMig"> Show migration paths</label>
     <label class="trow"><input type="checkbox" id="fSeeds"> Show native seed flow</label>
     <label class="trow"><input type="checkbox" id="fAlerts"> Alert me about rare species nearby</label>
+    <label class="trow"><input type="checkbox" id="fShade"> Show sun and shade (building and tree shadows)</label>
     <div id="nlist"></div>
     <h3>Your accuracy log</h3>
     <div id="acc"></div>
@@ -92,6 +95,6 @@
 <script src="eco_core.js?v=7"></script>
 <script src="fm3d.js?v=9"></script>
 <script src="bioclip.js?v=21"></script>
-<script src="fieldmap.js?v=43"></script>
+<script src="fieldmap.js?v=44"></script>
 </body>
 </html>

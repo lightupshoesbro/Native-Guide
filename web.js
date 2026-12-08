@@ -107,7 +107,7 @@ window.fjSugg=function(id){const s=D.sp[id];if(!s)return [];
   return ["What does it grow on?","Which bugs use it?","When does it come up here?","Where should I look?","Look-alikes in the app?","Is it safe to touch or eat?"]};
 /* ---------- Field Map as its own screen ---------- */
 function mapScreen(bg){let ov=document.getElementById("mapOv");if(!ov){ov=document.createElement("div");ov.id="mapOv";
-    ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation; camera; web-share"></iframe>`;
+    ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation; camera; microphone; web-share"></iframe>`;
     document.body.appendChild(ov);document.getElementById("mapBack").onclick=mapClose}
   if(bg===true)return;ov.classList.add("on");document.body.classList.add("mapon");fjAlertHide();chipUpd()}
 function mapClose(){const ov=document.getElementById("mapOv");if(!ov)return;fjDrainMap();ov.classList.remove("on");document.body.classList.remove("mapon");try{history.replaceState(null,"",location.pathname)}catch(e){}chipUpd()}

@@ -53,7 +53,7 @@ function style(){const st=style0();st.layers=addPat(st.layers);return st}
 function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(sub?[["in",["get","subclass"],["literal",sub]]]:[]);
   const SCRUB=["scrub","heath","shrubbery"],GRASS=["grassland","meadow","fell","tundra"];
   return {version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},mig:{type:"geojson",data:{type:"FeatureCollection",features:[]}},route:{type:"geojson",data:{type:"FeatureCollection",features:[]}},trk:{type:"geojson",data:{type:"FeatureCollection",features:[]}},uz:{type:"geojson",data:{type:"FeatureCollection",features:[]}},seeds:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
+  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},mig:{type:"geojson",data:{type:"FeatureCollection",features:[]}},route:{type:"geojson",data:{type:"FeatureCollection",features:[]}},shade:{type:"geojson",data:{type:"FeatureCollection",features:[]}},trapz:{type:"geojson",data:{type:"FeatureCollection",features:[]}},surv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},trk:{type:"geojson",data:{type:"FeatureCollection",features:[]}},uz:{type:"geojson",data:{type:"FeatureCollection",features:[]}},seeds:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
   layers:[{id:"bg",type:"background",paint:{"background-color":"#efe8da"}},
    {id:"lu-res",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["residential","neighbourhood","suburb"]]],paint:{"fill-color":HAB.res[1]}},
    {id:"lu-urban",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["commercial","retail","industrial","railway","garages","military","dam"]]],paint:{"fill-color":HAB.urban[1]}},
@@ -86,6 +86,7 @@ function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(
    {id:"paths",type:"line",source:"ofm","source-layer":"transportation",filter:["in",["get","class"],["literal",["path","track"]]],paint:{"line-color":"#9c7a52","line-width":1.4,"line-dasharray":[2,1.5]}},
    {id:"roads-case",type:"line",source:"ofm","source-layer":"transportation",filter:["in",["get","class"],["literal",["motorway","trunk","primary","secondary","tertiary","minor","service"]]],layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#cdbfa8","line-width":["interpolate",["linear"],["zoom"],12,["match",["get","class"],["motorway","trunk","primary"],3,1],17,["match",["get","class"],["motorway","trunk"],22,["primary","secondary"],16,"tertiary",13,"minor",10,6]]}},
    {id:"roads",type:"line",source:"ofm","source-layer":"transportation",filter:["in",["get","class"],["literal",["motorway","trunk","primary","secondary","tertiary","minor","service"]]],layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":["match",["get","class"],["motorway","trunk"],"#f6d89a","#fffdf7"],"line-width":["interpolate",["linear"],["zoom"],12,["match",["get","class"],["motorway","trunk","primary"],2,.5],17,["match",["get","class"],["motorway","trunk"],18,["primary","secondary"],13,"tertiary",10,"minor",8,4]]}},
+   {id:"shade",type:"fill",source:"shade",paint:{"fill-color":"#24324d","fill-opacity":.16}},
    {id:"bld",type:"fill-extrusion",source:"ofm","source-layer":"building",minzoom:14.5,paint:{"fill-extrusion-color":"#ddd5c8","fill-extrusion-height":["coalesce",["get","render_height"],5],"fill-extrusion-opacity":.75}},
    {id:"night",type:"fill",source:"nightsrc",paint:{"fill-color":"#0d1a3a","fill-opacity":0}},
    {id:"outside",type:"fill",source:"region",filter:["==",["get","k"],"mask"],paint:{"fill-color":"#3b3b33","fill-opacity":.28}},
@@ -101,6 +102,12 @@ function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(
    {id:"seed-hop",type:"line",source:"seeds",filter:["==",["get","t"],"hop"],layout:{"line-cap":"round"},paint:{"line-color":["match",["get","m"],"fur","#7c5e3c","cache","#8d5524","#c2410c"],"line-width":["interpolate",["linear"],["zoom"],11,1.2,16,2.6],"line-dasharray":[.4,2],"line-opacity":.7}},
    {id:"seed-hit",type:"line",source:"seeds",filter:["in",["get","t"],["literal",["route","hop"]]],paint:{"line-color":"#000","line-width":16,"line-opacity":0}},
    {id:"uz-fill",type:"fill",source:"uz",paint:{"fill-color":"#5c7f3a","fill-opacity":.10}},{id:"uz-line",type:"line",source:"uz",paint:{"line-color":"#5c7f3a","line-width":2,"line-dasharray":[2,1.5],"line-opacity":.8}},
+   {id:"trapz-fill",type:"fill",source:"trapz",filter:["in",["get","t"],["literal",["reach","plume","area"]]],paint:{"fill-color":["get","col"],"fill-opacity":["match",["get","t"],"plume",.16,"area",.3,.12]}},
+   {id:"trapz-edge",type:"line",source:"trapz",filter:["in",["get","t"],["literal",["reach","plume"]]],paint:{"line-color":["get","col"],"line-width":1.6,"line-dasharray":[2,2],"line-opacity":.7}},
+   {id:"trapz-lane",type:"line",source:"trapz",filter:["==",["get","t"],"lane"],layout:{"line-cap":"round"},paint:{"line-color":"#8d5524","line-width":5,"line-opacity":.45}},
+   {id:"trapz-path",type:"line",source:"trapz",filter:["==",["get","t"],"path"],layout:{"line-cap":"round"},paint:{"line-color":["get","col"],"line-width":2.4,"line-dasharray":[2,1.4],"line-opacity":.85}},
+   {id:"trapz-head",type:"fill",source:"trapz",filter:["==",["get","t"],"head"],paint:{"fill-color":["get","col"],"fill-opacity":.9}},
+   {id:"surv-line",type:"line",source:"surv",paint:{"line-color":"#1864ab","line-width":2.2,"line-dasharray":[1,1],"line-opacity":.9}},
    {id:"route-line",type:"line",source:"route",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#2b8a3e","line-width":["interpolate",["linear"],["zoom"],12,2,17,5],"line-dasharray":[2,1.2],"line-opacity":.85}},
    {id:"trk-line",type:"line",source:"trk",layout:{"line-cap":"round"},paint:{"line-color":"#f76707","line-width":3,"line-dasharray":[1.5,1.5],"line-opacity":.85}},
    {id:"mig-line",type:"line",source:"mig",layout:{"line-cap":"round"},paint:{"line-color":"#7b3fe4","line-width":["interpolate",["linear"],["zoom"],11,2,16,4],"line-dasharray":[.1,1.8],"line-opacity":.85}},
@@ -190,7 +197,7 @@ function trackBar(){const el=$("#trackBar");if(!el)return;const T=S.f.track||[];
 /* ---------- My finds: your own pins */
 const AREAK=(F.areas||[]).map(a=>[a.k,a.spots.map(s=>[s[2],s[3]])]);
 function areaFor(la,lo){let best=null,bd=2600;for(const [k,pts] of AREAK)for(const [a,b] of pts){const d=dist(la,lo,a,b);if(d<bd){bd=d;best=k}}return best}
-function placeMine(){const out=[];const taken=[];for(const e of LOG){if(!e.custom||e.miss||!SP[e.id])continue;const p=freeSpot(taken,e.la,e.lo,h32(e.id+""+e.t));out.push({key:"M"+e.id+"_"+e.t,id:e.id,r:null,la:p[0],lo:p[1],col:"blue",mine:e,pin:1,d:S.la!=null?dist(S.la,S.lo,e.la,e.lo):0})}
+function placeMine(){const out=[];const taken=[];for(const e of LOG){if(!e.custom||e.miss||!SP[e.id]||e.trap)continue;const p=freeSpot(taken,e.la,e.lo,h32(e.id+""+e.t));out.push({key:"M"+e.id+"_"+e.t,id:e.id,r:null,la:p[0],lo:p[1],col:"blue",mine:e,pin:1,d:S.la!=null?dist(S.la,S.lo,e.la,e.lo):0})}
   S.bub=out;S.plants=[];drawMarkers();renderList()}
 let LSK={a:1,p:1,f:1};
 function openLogSheet(la,lo){const card=$("#card");const near=S.lastCalc&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.2?S.lastCalc:null;
@@ -244,7 +251,7 @@ function initMap(la,lo){
     loadEcoLayers();mapReady=true;{const t=LS.get("fm_trk",null);if(t)setTimeout(()=>trackSet(t),500)}habDirty=true;recalc(true)});
   map.on("sourcedata",e=>{if(e.sourceId==="ofm"&&e.isSourceLoaded){habDirty=true;clearTimeout(habT);habT=setTimeout(()=>{if(S.la!=null)recalc()},700)}});
   map.on("styleimagemissing",e=>{const id=e.id||"";if(id==="seedarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#1c7ed6";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id==="migarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#7b3fe4";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id.startsWith("pat-")&&!map.hasImage(id)){try{map.addImage(id,makePat(id.slice(4)),{pixelRatio:2})}catch(x){}}});
-  map.on("click",e=>{const oe=e.originalEvent;if(oe&&oe.target&&oe.target.closest&&oe.target.closest(".bub,.plant,.maplibregl-marker"))return;setTimeout(()=>{if(oe.__fm)return;if(S.custom){openLogSheet(e.lngLat.lat,e.lngLat.lng);return}if(S.demo){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}tapHab(e)},0)});
+  map.on("click",e=>{const oe=e.originalEvent;if(oe&&oe.target&&oe.target.closest&&oe.target.closest(".bub,.plant,.maplibregl-marker"))return;setTimeout(()=>{if(oe.__fm)return;if(S.custom){openLogSheet(e.lngLat.lat,e.lngLat.lng);return}if(S.mode==="traps"){trapHere(e.lngLat.lat,e.lngLat.lng);return}if(S.demo){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}tapHab(e)},0)});
   map.on("zoomend",()=>{if(S.bub.length)drawMarkers()});map.on("pitchend",()=>{if(S.bub.length)drawMarkers()});
   map.on("dragstart",()=>{S.follow=false;$("#btnMe").classList.remove("on")});map.on("moveend",()=>{if(S.scout&&S.lastCalc){const c=map.getCenter();if(dist(c.lat,c.lng,S.scout[0],S.scout[1])>S.lastCalc.C.R*.9){S.scout=[c.lat,c.lng];recalc(true)}}scoutBtn()});
 }
@@ -387,6 +394,9 @@ function activity(id,why){const k=sK(id),g=sG(id),fl=SP[id][7],fam=SP[id][4];con
     if(night&&g==="lep"&&!BUTTER.has(fam)&&ws>12){f*=.75;why.push(["💨",`Breezy night (${Math.round(ws)} mph): fewer moths come to lights`])}
     if(["Araneidae","Tetragnathidae","Uloboridae"].includes(fam)&&ws>16){f*=.8;why.push(["💨","Strong wind tears orb webs; the spiders hide until it calms"])}
     if(wd!=null&&wd>=10&&wd<=110&&ws>=12&&RH<30&&(g==="mol"||g==="crawl")){f*=.6;why.push(["🔥","Santa Ana winds: hot, dry north-east air sends snails and isopods deep into cover"])}}
+  /* the moon: a bright moon high in the sky draws night flyers away from lights; a dark sky helps */
+  if(night&&((g==="lep"&&!BUTTER.has(fam))||(cat==="N"&&(isNight||both)))){const mo=moonNow();if(mo.up&&mo.ill>=.6){f*=1-.18*(mo.ill-.6)/.4;why.push(["🌕",`Bright moon up (${Math.round(mo.ill*100)}% lit): fewer come to lights; darker spots do better`])}else if(!mo.up||mo.ill<.12){f*=1.06;why.push(["🌑","No moon in the sky: lights pull in more night flyers"])}}
+  else if(night&&/Vaejovidae|Lycosidae|Scolopendridae/.test(fam||"")){const mo=moonNow();if(mo.up&&mo.ill>=.8){f*=.9;why.push(["🌕","Bright moonlight: scorpions and wolf spiders stay closer to cover"])}}
   return f}
 /* ---------- iNat live data ---------- */
 const ICON="Insecta,Arachnida,Plantae,Fungi,Mollusca,Chilopoda,Diplopoda,Malacostraca";
@@ -422,11 +432,12 @@ async function fetchNear(){const la=S.la,lo=S.lo;const d1=ymd(tnow()-30*864e5);c
     S.near=all.map(parseObs).filter(Boolean);S.nearAt=[la,lo,rk];wkNote("near",S.near);S.nearT=tnow();CACHE.near={t:S.nearT,at:S.nearAt,d:S.near};saveCache();setStatus()}
   catch(e){if(CACHE.near){S.near=CACHE.near.d;S.nearAt=CACHE.near.at;S.nearT=CACHE.near.t}setStatus(true)}}
 async function fetchWx(){const la=S.la,lo=S.lo;
-  try{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&current=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,weather_code,relative_humidity_2m&hourly=temperature_2m,precipitation_probability,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m,is_day,weather_code,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm&daily=precipitation_sum,sunrise,sunset,temperature_2m_max,temperature_2m_min&past_days=31&forecast_days=2&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles&timeformat=unixtime`);
-    const ps=(j.daily&&j.daily.precipitation_sum)||[];const sr=(j.daily&&j.daily.sunrise)||[],ss=(j.daily&&j.daily.sunset)||[];const tz=v=>typeof v==="number"?v*1000:v?Date.parse(v):0;const ti=Math.max(0,ps.length-2);S.wx={cur:j.current,rain7:ps.slice(Math.max(0,ti-7),ti).reduce((a,b)=>a+(b||0),0),t:tnow(),sun:{rise:tz(sr[ti]),set:tz(ss[ti])},sunT:{rise:tz(sr[ti+1]),set:tz(ss[ti+1])}};
+  try{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&current=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,weather_code,relative_humidity_2m&hourly=temperature_2m,precipitation_probability,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m,is_day,weather_code,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm&daily=precipitation_sum,sunrise,sunset,temperature_2m_max,temperature_2m_min&past_days=31&forecast_days=7&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles&timeformat=unixtime`);
+    const ps=(j.daily&&j.daily.precipitation_sum)||[];const sr=(j.daily&&j.daily.sunrise)||[],ss=(j.daily&&j.daily.sunset)||[];const tz=v=>typeof v==="number"?v*1000:v?Date.parse(v):0;let ti=Math.max(0,ps.length-2);{const dt=(j.daily&&j.daily.time)||[];if(dt.length===ps.length){const nw=tnow();for(let i=0;i<dt.length;i++){const v=typeof dt[i]==="number"?dt[i]*1000:Date.parse(dt[i]);if(v<=nw)ti=i}}}S.wx={cur:j.current,rain7:ps.slice(Math.max(0,ti-7),ti).reduce((a,b)=>a+(b||0),0),t:tnow(),sun:{rise:tz(sr[ti]),set:tz(ss[ti])},sunT:{rise:tz(sr[ti+1]),set:tz(ss[ti+1])}};
     try{const H=j.hourly;const now=tnow()/1000;let hi=0;for(let i=0;i<H.time.length;i++)if(H.time[i]<=now)hi=i;
       const sm=(H.soil_moisture_0_to_1cm||[])[hi],sm2=(H.soil_moisture_1_to_3cm||[])[hi];if(sm!=null)S.wx.soil=sm2!=null?(sm+sm2)/2:sm;
-      S.wx.hours=[];for(let i=hi;i<Math.min(H.time.length,hi+37);i++)S.wx.hours.push({t:H.time[i]*1000,temperature_2m:H.temperature_2m[i],precipitation:H.precipitation[i],pp:H.precipitation_probability[i],cloud_cover:H.cloud_cover[i],wind_speed_10m:H.wind_speed_10m[i],wind_gusts_10m:H.wind_gusts_10m[i],wind_direction_10m:H.wind_direction_10m[i],relative_humidity_2m:H.relative_humidity_2m[i],is_day:H.is_day[i],weather_code:H.weather_code[i]})}catch(e){}
+      S.wx.hours=[];for(let i=hi;i<Math.min(H.time.length,hi+37);i++)S.wx.hours.push({t:H.time[i]*1000,temperature_2m:H.temperature_2m[i],precipitation:H.precipitation[i],pp:H.precipitation_probability[i],cloud_cover:H.cloud_cover[i],wind_speed_10m:H.wind_speed_10m[i],wind_gusts_10m:H.wind_gusts_10m[i],wind_direction_10m:H.wind_direction_10m[i],relative_humidity_2m:H.relative_humidity_2m[i],is_day:H.is_day[i],weather_code:H.weather_code[i]});
+      S.wx.hx=[];for(let i=hi;i<H.time.length;i++)S.wx.hx.push({t:H.time[i]*1000,T:H.temperature_2m[i],pp:H.precipitation_probability[i],ws:H.wind_speed_10m[i],cc:H.cloud_cover[i],rh:H.relative_humidity_2m[i]})}catch(e){}
     try{const mx=j.daily.temperature_2m_max,mn=j.daily.temperature_2m_min,td=j.daily.time;let a=0,n=0;for(let i=Math.max(0,ti-30);i<ti;i++){if(mx[i]==null||mn[i]==null)continue;const d=new Date((typeof td[i]==="number"?td[i]*1000:Date.parse(td[i])));a+=(mx[i]+mn[i])/2-normalF(d);n++}if(n>=14)S.wx.anom=a/n}catch(e){}CACHE.wx=S.wx;saveCache()}
   catch(e){if(CACHE.wx)S.wx=CACHE.wx}showWx()}
 /* normal daily mean temperature (F) for the west San Fernando Valley, by day of year (from monthly normals) */
@@ -493,7 +504,7 @@ function score(id,C){const why=[];const s=SP[id];const k=s[2];
   // 5. season and behavior
   const sw=Math.min(1,ms);const pk=peakTxt(id);const ht=F.mh[id]?F.mh[id].reduce((a,b)=>a+b,0):0;
   if(ht>=6&&ms<.35)why.push(["📅",`Off season: ${pk?"most records in "+pk:"rarely seen in "+MON[C.mon]}`]);else if(ht>=6&&ms>=1.2)why.push(["📅",`In season now${pk?" (peaks "+pk+")":""}`]);else if(ht>=6)why.push(["📅",`Some records in ${MON[C.mon]}${pk?"; peaks "+pk:""}`]);
-  const act=activity(id,why);
+  const act=activity(id,why)*shadeF(id,why);
   // native vs introduced ground, and fire history
   let natF=1;const N=C.H.nc;if(N&&N.cat!=="unknown"){if(isIntro(id))natF=N.cat==="disturbed"?1.3:N.cat==="cultivated"?1.15:N.cat==="native"?.7:1;else if(k==="p")natF=N.cat==="native"?1.12:N.cat==="disturbed"?.75:N.cat==="cultivated"?.85:1}
   if(isIntro(id)&&natF>1.1)why.push(["🧭",`Introduced, and the plants logged here are ${ECO.NCL[N.cat]}`]);
@@ -521,7 +532,7 @@ function recalc0(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S
   if(!force&&lastAt&&dist(la,lo,lastAt[0],lastAt[1])<25&&tnow()-calcT<45000&&!habDirty)return;
   if(habDirty)buildHab();lastAt=[la,lo];calcT=tnow();
   const R=S.drive?Math.max(S.f.rad,1200):S.f.rad;const d=new Date(tnow());
-  learnMine();if(HABX.length)learnFromView();loadTargets(la,lo);
+  learnMine();if(HABX.length)learnFromView();loadTargets(la,lo);try{shadeCalc(la,lo,R)}catch(e){}
   const C={R,mon:d.getMonth(),yy:d.getFullYear()-2000,sig:S.drive?300:Math.max(120,R*.35),W:areaW(la,lo),H:habMix(la,lo,R),byS:new Map(),plantNear:new Map(),hostAt:new Map(),trend:new Map(),trK:S.nearAt?S.nearAt[2]:2,mine:new Map()};C.hB=hereBuilt(C.H);
   for(const e of myFinds()){const dd=dist(la,lo,e.la,e.lo);if(dd>Math.max(R*1.6,500))continue;let a=C.mine.get(e.id);if(!a)C.mine.set(e.id,a=[]);a.push(Object.assign({d:dd},e))}
   C.zoneAt=new Map();for(const u of UZ){if(dist(la,lo,u.la,u.lo)>R)continue;for(const id of u.sp||[])if(SP[id]&&!C.zoneAt.has(id))C.zoneAt.set(id,u)}
@@ -1074,10 +1085,10 @@ function mkOff(o){if(o.type&&!o.nest&&!(o.sp&&o.ev)){const g=GROUNDY[o.type]||82
 function plantEl(p){const el=document.createElement("div");el.className="plantm"+(p.n?"":" dim");const img=document.createElement("img");img.alt=PTN[p.type]||"";img.src=window.FM3D.icon(p.type);el.appendChild(img);
   if(p.sp.size>1){const n=document.createElement("span");n.className="n";n.textContent=p.sp.size;el.appendChild(n)}
   const sz=p.n?Math.min(64,40+p.sp.size*3):36;el.style.width=el.style.height=sz+"px";el.addEventListener("click",e=>{e.stopPropagation();openPlant(p)});return el}
-function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":"")+(S.mode==="hunt"?"h":"")+(ARROW.has(b.id)?"a":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);for(const q of S.nests||[])if(!q.hide)want.set(q.key+"|"+q.visits,q);for(const z of S.micro||[])if(!z.hide)want.set(z.key+"|"+z.sp.length,z);
+function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":"")+(S.mode==="hunt"?"h":"")+(ARROW.has(b.id)?"a":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);for(const q of S.nests||[])if(!q.hide)want.set(q.key+"|"+q.visits,q);for(const z of S.micro||[])if(!z.hide)want.set(z.key+"|"+z.sp.length,z);for(const t of S.traps||[])want.set(t.key+"|"+t.trap.type+"|"+(t.due?1:0),t);
   for(const [k,m] of MK)if(!want.has(k)){m.remove();MK.delete(k)}
   for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){if(!old._drag)old.setLngLat(ll);old.getElement().style.display=o.zhide?"none":"";continue}
-    const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);if(o.own||(o.type&&o.mine&&!(o.sp&&o.ev)))el.classList.add("ownm");{const nm=(o.type||o.nest||o.sp&&o.ev||o.pin)?mnOf(o):null;if(nm&&nm.name){const lb=document.createElement("span");lb.className="mlab";lb.textContent=nm.name;el.appendChild(lb)}}const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",offset:mkOff(o),pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);if(o.zhide)el.style.display="none";MK.set(k,m)}trkSync(want)}
+    const el=o.trap?trapEl(o):o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);if(o.own||(o.type&&o.mine&&!(o.sp&&o.ev)))el.classList.add("ownm");{const nm=(o.type||o.nest||o.sp&&o.ev||o.pin)?mnOf(o):null;if(nm&&nm.name){const lb=document.createElement("span");lb.className="mlab";lb.textContent=nm.name;el.appendChild(lb)}}const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",offset:mkOff(o),pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);if(o.zhide)el.style.display="none";MK.set(k,m)}trkSync(want)}
 function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div");el.className="mew";el.innerHTML=`<div class="cone" style="display:none"></div><div class="me${S.demo?" demo":""}"></div>`;meM=new maplibregl.Marker({element:el,rotationAlignment:"map",pitchAlignment:"map"}).setLngLat([S.lo,S.la]).addTo(map);paintHead()}else meM.setLngLat([S.lo,S.la]);trackPaint()}
 function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset(la,lo,R,i/64*2*Math.PI);ring.push([p[1],p[0]])}const src=map.getSource("rad");if(src)src.setData({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}})}
 /* ---------- cards ---------- */
@@ -1160,7 +1171,7 @@ function buildPanel(){const f=S.f;
   if(f.col.red==null)f.col.red=1;chips($("#fColors"),[["blue","Active now","#1c7ed6"],["green","Likely","#2f9e44"],["red","Invasive bugs","#e03131"],["grey","Logged","#a5abb0"]],k=>f.col[k],(k,v)=>f.col[k]=v?1:0);
   renderTrack();chips($("#fKinds"),[["a","Bugs"],["p","Plants"],["f","Fungi"]],k=>f.kind[k],(k,v)=>f.kind[k]=v?1:0);
   chips($("#fGroups"),Object.entries(GROUPS).filter(([k])=>!["plant","fungus","lichen"].includes(k)).map(([k,v])=>[k,v[1]+" "+v[0]]),k=>f.grp[k]!==0,(k,v)=>f.grp[k]=v?1:0);
-  $("#fRad").value=f.rad;$("#fRadV").textContent=f.rad>=1000?(f.rad/1000).toFixed(1)+" km":f.rad+" m";$("#fNative").checked=!!f.native;$("#fPlants").checked=!!f.plants;$("#fNests").checked=f.nests!==0;$("#fMig").checked=f.mig!==0;$("#fSeeds").checked=f.seeds!==0;$("#fAlerts").checked=f.alerts!==0}
+  $("#fRad").value=f.rad;$("#fRadV").textContent=f.rad>=1000?(f.rad/1000).toFixed(1)+" km":f.rad+" m";$("#fNative").checked=!!f.native;$("#fPlants").checked=!!f.plants;$("#fNests").checked=f.nests!==0;$("#fMig").checked=f.mig!==0;$("#fSeeds").checked=f.seeds!==0;$("#fAlerts").checked=f.alerts!==0;{const c=$("#fShade");if(c)c.checked=f.shade!==0}}
 let listN=30;
 function renderList(){const el=$("#nlist");if(!el)return;const RR=(S.drive?Math.max(S.f.rad,1200):S.f.rad);const OR={blue:0,red:1,green:1,grey:2};const items=S.bub.filter(b=>!b.live||b.d<=Math.max(3000,RR*2)).sort((a,b)=>a.live&&b.live?a.d-b.d:0).sort((a,b)=>(OR[a.col]-OR[b.col])||((b.r?b.r.p:1)-(a.r?a.r.p:1)));
   if(!items.length){el.innerHTML=`<p class="fine">Nothing matches your filters within this radius yet.</p>`;return}
@@ -1201,7 +1212,7 @@ let toastT=0;function toast(t){const el=$("#toast");el.textContent=t;el.classLis
 /* where you have been over the last 40 minutes, for "how long have I been looking here" */
 const TRAIL=[];function dwellMin(la,lo){const now=tnow();let t0=now;for(let i=TRAIL.length-1;i>=0;i--){const q=TRAIL[i];if(dist(la,lo,q[1],q[2])>40)break;t0=q[0]}return (now-t0)/60e3}
 function setPos(la,lo,acc,spd){const first=S.la==null;S.la=la;S.lo=lo;S.acc=acc;S.spd=spd||0;{const now=tnow();TRAIL.push([now,la,lo]);while(TRAIL.length&&now-TRAIL[0][0]>40*60e3)TRAIL.shift()}
-  S.custom=S.mode==="custom";S.drive=!S.custom&&(S.mode==="drive"||((S.mode==="auto"||S.mode==="hunt"||S.mode==="seeds"||S.mode==="micro")&&S.spd>6.5));$("#btnMode").textContent=S.custom?"📌":S.mode==="hunt"?"🏹":S.mode==="seeds"?"🌰":S.mode==="micro"?"🔍":S.drive?"🚗":"🚶";document.body.classList.toggle("custom",!!S.custom);$("#btnMode").classList.toggle("on",S.mode!=="auto");
+  S.custom=S.mode==="custom";S.drive=!S.custom&&(S.mode==="drive"||((S.mode==="auto"||S.mode==="hunt"||S.mode==="seeds"||S.mode==="micro")&&S.spd>6.5));$("#btnMode").textContent=S.custom?"📌":S.mode==="hunt"?"🏹":S.mode==="seeds"?"🌰":S.mode==="micro"?"🔍":S.mode==="traps"?"🪤":S.drive?"🚗":"🚶";document.body.classList.toggle("custom",!!S.custom);$("#btnMode").classList.toggle("on",S.mode!=="auto");
   if(!map){initMap(la,lo)}drawMe();if(S.follow!==false&&!first)map.easeTo({center:[lo,la],duration:600});
   refreshData();recalc()}
 let dataT=0;
@@ -1225,8 +1236,9 @@ function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const
   $("#btnPanel").onclick=openPanel;$("#panelX").onclick=closePanel;$("#scrim").onclick=closePanel;
   $("#btnCam").onclick=openLive;$("#btnMe").onclick=()=>{startCompass(true);if(S.scout){S.scout=null;recalc(true);scoutBtn()}S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
   $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);map.easeTo({pitch:S.pitch?50:0});$("#btn3d").textContent=S.pitch?"3D":"2D"};$("#btn3d").textContent=S.pitch?"3D":"2D";
-  const MODES=[["auto","🔄","Auto","Walking, switches to driving above 15 mph"],["walk","🚶","Walking","Everything within your radius"],["drive","🚗","Driving","Wider radius, fewer, bigger bubbles"],["hunt","🏹","Hunt","Only today’s Daily Hunt targets and species your challenges need"],["seeds","🌰","Seed flow","Native seeds on the move, where they land and sprout, and the bugs that follow them"],["micro","🔍","Micro ecosystems","Close-up spots around you (rocks, walls, trees, lights, drains, lawns, flowers) and what lives in each"],["custom","📌","My finds","Only your own pins. Tap the map to log a find"]];
-  const mm=$("#modeMenu");const drawMM=()=>{mm.innerHTML=MODES.map(([k,e,t,d])=>`<button data-m="${k}" class="${S.mode===k?"on":""}"><span>${e}</span><b>${t}</b><small>${d}</small></button>`).join("");mm.querySelectorAll("button").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");setMode(b.dataset.m)})};
+  const MODES=[["auto","🔄","Auto","Walking, switches to driving above 15 mph"],["walk","🚶","Walking","Everything within your radius"],["drive","🚗","Driving","Wider radius, fewer, bigger bubbles"],["hunt","🏹","Hunt","Only today’s Daily Hunt targets and species your challenges need"],["seeds","🌰","Seed flow","Native seeds on the move, where they land and sprout, and the bugs that follow them"],["micro","🔍","Micro ecosystems","Close-up spots around you (rocks, walls, trees, lights, drains, lawns, flowers) and what lives in each"],["custom","📌","My finds","Only your own pins. Tap the map to log a find, mark a spot or set a trap"],["traps","🪤","Traps","Only your baits and traps, with light reach, scent plumes and the paths bugs take to them"]];
+  const mm=$("#modeMenu");const drawMM=()=>{mm.innerHTML=MODES.map(([k,e,t,d])=>`<button data-m="${k}" class="${S.mode===k?"on":""}"><span>${e}</span><b>${t}</b><small>${d}</small></button>`).join("")+`<div class="mmtools"><button type="button" data-tool="listen">🎧<b>Listen</b></button><button type="button" data-tool="survey">📋<b>${SV?"Survey on":"Survey"}</b></button><button type="button" data-tool="shade" class="${S.f.shade!==0?"on":""}">☀️<b>Shade ${S.f.shade!==0?"on":"off"}</b></button></div>`;
+    mm.querySelectorAll("[data-tool]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");const t=b.dataset.tool;if(t==="listen")openListen();else if(t==="survey")surveySetup();else{S.f.shade=S.f.shade===0?1:0;saveF();SHD.key="";const c=$("#fShade");if(c)c.checked=S.f.shade!==0;toast(S.f.shade?"Sun and shade on":"Sun and shade off");recalc(true)}});mm.querySelectorAll("button[data-m]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");setMode(b.dataset.m)})};
   document.addEventListener("click",e=>{if(!mm.classList.contains("hidden")&&!e.target.closest("#modeMenu,#btnMode"))mm.classList.add("hidden")});
   $("#btnMode").onclick=()=>{drawMM();mm.classList.toggle("hidden")};
   window.__fmSetMode=m=>setMode(m);
@@ -1234,7 +1246,7 @@ function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const
   $("#btnLegend").onclick=()=>{const l=$("#legend");if(l.classList.contains("hidden")){legend();l.classList.remove("hidden")}else l.classList.add("hidden")};
   $("#btnWind").onclick=openWind;$("#btnWx").onclick=()=>{const w=S.wx&&S.wx.cur;toast(w?`${Math.round(w.temperature_2m)}°F, wind ${Math.round(w.wind_speed_10m)} mph, ${Math.round(S.wx.rain7)} mm rain this week`:"Weather unavailable")};
   $("#fRad").oninput=e=>{S.f.rad=+e.target.value;$("#fRadV").textContent=S.f.rad>=1000?(S.f.rad/1000).toFixed(1)+" km":S.f.rad+" m"};$("#fRad").onchange=()=>{saveF();recalc(true)};
-  $("#fNative").onchange=e=>{S.f.native=e.target.checked;saveF();recalc(true)};$("#fPlants").onchange=e=>{S.f.plants=e.target.checked;saveF();recalc(true)};$("#fNests").onchange=e=>{S.f.nests=e.target.checked?1:0;saveF();recalc(true)};$("#fMig").onchange=e=>{S.f.mig=e.target.checked?1:0;saveF();recalc(true)};$("#fSeeds").onchange=e=>{S.f.seeds=e.target.checked?1:0;saveF();drawSeeds()};$("#fAlerts").onchange=e=>{S.f.alerts=e.target.checked?1:0;saveF()};
+  $("#fNative").onchange=e=>{S.f.native=e.target.checked;saveF();recalc(true)};$("#fPlants").onchange=e=>{S.f.plants=e.target.checked;saveF();recalc(true)};$("#fNests").onchange=e=>{S.f.nests=e.target.checked?1:0;saveF();recalc(true)};$("#fMig").onchange=e=>{S.f.mig=e.target.checked?1:0;saveF();recalc(true)};$("#fSeeds").onchange=e=>{S.f.seeds=e.target.checked?1:0;saveF();drawSeeds()};$("#fAlerts").onchange=e=>{S.f.alerts=e.target.checked?1:0;saveF()};{const c=$("#fShade");if(c)c.onchange=e=>{S.f.shade=e.target.checked?1:0;saveF();SHD.key="";recalc(true)}}
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshData()});
   setInterval(()=>{if(!document.hidden&&S.la!=null&&!LV){refreshData();recalc(true)}},60000);
   setInterval(()=>{if(S.liveAt)setStatus(S.offline)},30000);
@@ -1248,12 +1260,12 @@ async function photoURL(key){try{const c=await caches.open(PHC);const r=await c.
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const m=1024,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok({canvas:c,blob:b,url:c.toDataURL("image/jpeg",.8)}),"image/jpeg",.85)};im.onerror=no;im.src=u})}
 function openCam(){let inp=$("#camIn");if(!inp){inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");inp.id="camIn";inp.style.display="none";document.body.appendChild(inp)}
   inp.value="";inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;let P;try{P=await shrink(f)}catch(e){toast("Couldn't read that photo");return}
-    const bf=bestFix();const la=bf[0],lo=bf[1];camResult(P,la,lo)};inp.click()}
-function ladderHTML(raw,ranked){// Seek-style ladder: how sure the picture is at each rank, summed over every species in the list
+    P.ft=f.lastModified||0;P.old=!!(P.ft&&P.ft<tnow()-30*60e3);const bf=bestFix();const la=bf[0],lo=bf[1];camResult(P,la,lo)};inp.click()}
+function ladderHTML(raw,ranked,doubt){// Seek-style ladder: how sure the picture is at each rank, summed over every species in the list
   const lv=[["Group",id=>{const g=GROUPS[sG(id)];return g?g[1]+" "+g[0]:""}],["Order",sOrd],["Family",sFam],["Genus",sGen],["Species",sN]];const top=ranked[0];const rows=[];let deep=-1;
   lv.forEach(([k,f],i)=>{const want=f(top.id);if(!want)return;let p=0;for(const x of raw)if(f(x.id)===want)p+=x.score;rows.push([k,want,p]);if(p>=.5)deep=rows.length-1});
-  const tr=raw.find(x=>+x.id===top.id);const cap=tr&&stageCapped(top.id,tr.stage);if(cap&&deep>=rows.length-1&&rows[rows.length-1][0]==="Species")deep=rows.length-2;
-  const lab=deep<0?"Not sure yet: try a closer, sharper photo":`Confident down to ${rows[deep][0].toLowerCase()}`+(cap?` (it looks like the ${stageTxt(top.id,tr.stage)}, which can't confirm the species alone)`:"");
+  const tr=raw.find(x=>+x.id===top.id);const cap=tr&&stageCapped(top.id,tr.stage);if(cap&&deep>=rows.length-1&&rows[rows.length-1][0]==="Species")deep=rows.length-2;const dbt=!cap&&doubt&&doubt.id===top.id&&deep>=rows.length-1&&rows[rows.length-1][0]==="Species";if(dbt)deep=rows.length-2;
+  const lab=deep<0?"Not sure yet: try a closer, sharper photo":`Confident down to ${rows[deep][0].toLowerCase()}`+(dbt?` (the picture says ${sN(top.id)}, but it doesn’t fit here right now)`:"")+(cap?` (it looks like the ${stageTxt(top.id,tr.stage)}, which can't confirm the species alone)`:"");
   return `<div class="ladder"><div class="lhead">${esc(lab)}</div>${rows.map(([k,v,p],i)=>`<div class="lstep${i<=deep?" ok":""}"><span>${k}</span><b>${esc(v)}</b><em>${Math.round(Math.min(1,p)*100)}%</em></div>`).join("")}</div>`}
 const LADDER=id=>{const g=GROUPS[sG(id)];return [["Group",g?g[1]+" "+g[0]:""],["Order",sOrd(id)],["Family",sFam(id)],["Genus",sGen(id)],["Species",sN(id)]].filter(x=>x[1])};
 /* which life stage or sign the camera matched (see bioclip.js) */
@@ -1272,20 +1284,22 @@ function camAdj(get,set,ids){const has=new Set(ids.map(Number));const used=[];fo
 async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&la!=null&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph" style="background-image:url('${P.url}')"></div><p class="fine" id="camSt">Identifying…</p><div id="camBody"></div>`;card.classList.remove("hidden");$("#cX").onclick=closeCard;
   let ranked=null,engine=false,raw=null,camErr=null;
-  if(window.FM_CAM&&window.FM_CAM.ready){$("#camSt").textContent="Identifying on your phone…";try{const r=await window.FM_ID(P.canvas);if(r&&r.length){engine=true;raw=r.filter(x=>SP[x.id]);
+  if(window.FM_CAM&&window.FM_CAM.ready){$("#camSt").textContent="Identifying on your phone…";try{const r=await window.FM_ID(P.canvas);if(r&&r.length){engine=true;raw=r.filter(x=>SP[x.id]).sort((a,b)=>b.score-a.score);
       // weigh the picture by what is likely at this spot (and season), the way Seek leans on location
-      ranked=raw.slice(0,80).map(x=>{const o=near&&near.by.get(+x.id);return {id:+x.id,s:x.score*(o?(.55+.9*o.p):.6)*(stageCapped(+x.id,x.stage)?.5:1),v:x.score,stage:x.stage||null}});const byI=new Map(ranked.map(x=>[x.id,x]));P.camFix=camAdj(i=>byI.get(i).s,(i,v)=>{byI.get(i).s=v},ranked.map(x=>x.id));const z=ranked.reduce((a,b)=>a+b.s,0)||1;ranked.forEach(x=>x.s/=z);ranked.sort((a,b)=>b.s-a.s);ranked=ranked.slice(0,12);P.camTop=ranked[0]&&ranked[0].id}}catch(e){camErr=e}}
+      ranked=raw.slice(0,80).map(x=>{const o=near&&near.by.get(+x.id);/* a match that doesn’t fit the season, time of day or habitat ranks lower */const pm=Math.pow(plaus(+x.id,null,P.old?P.ft:null).mx*(near&&o&&o.hf<.45?.75:1),.6);return {id:+x.id,s:x.score*(o?(.55+.9*o.p):.6)*(stageCapped(+x.id,x.stage)?.5:1)*pm,v:x.score,stage:x.stage||null}});const byI=new Map(ranked.map(x=>[x.id,x]));P.camFix=camAdj(i=>byI.get(i).s,(i,v)=>{byI.get(i).s=v},ranked.map(x=>x.id));const z=ranked.reduce((a,b)=>a+b.s,0)||1;ranked.forEach(x=>x.s/=z);ranked.sort((a,b)=>b.s-a.s);ranked=ranked.slice(0,12);P.camTop=ranked[0]&&ranked[0].id}}catch(e){camErr=e}}
   if(!ranked)ranked=near?near.res.slice(0,60).map(r=>({id:r.id,s:r.p})):[];
   if(LS.get("fm_live_off",0)&&engine){const nb=document.createElement("p");nb.className="fine";nb.innerHTML='Live view is off on this phone because it ran out of memory last time, so the camera uses photos. <button class="ft" id="liveRetry" style="display:inline-flex">Try live view again</button>';$("#camSt").before(nb);$("#liveRetry").onclick=()=>{LS.set("fm_live_off",0);closeCard();openLive()}}
   if(engine&&P.camFix&&P.camFix.length){const u=P.camFix[0];const nb=document.createElement("p");nb.className="fine";nb.textContent=`🧠 Adjusted from your past corrections: you said ${sN(u[0])} was really ${sN(u[1])}${u[2]>1?" "+u[2]+" times":""}.`;$("#camSt").after(nb)}
   $("#camSt").textContent=engine?"":camErr?"The camera model couldn't run on this phone, so here are the map's best guesses:":near?"Camera ID isn't set up yet, so these are the map's best guesses for this spot. Tap a group, then what you see:":"Search for what you found:";
   if(!engine&&window.FM_CAM&&!window.FM_CAM.ready){const sb=document.createElement("div");sb.className="camsetup";sb.innerHTML=`<b>Turn on camera ID</b><p class="fine">One-time download of about 300 MB (use Wi-Fi). Your phone then learns all your species and identifies photos offline, like Seek.</p><button class="btn" id="camGo">Set up now</button><div class="camprog hidden" id="camPr"><div></div></div><p class="fine" id="camPt"></p>`;$("#camSt").after(sb);
     $("#camGo").onclick=async()=>{$("#camGo").disabled=true;$("#camPr").classList.remove("hidden");try{await window.FM_CAM.setup((l,f)=>{$("#camPt").textContent=l+" · "+Math.round(f*100)+"%";$("#camPr").firstChild.style.width=Math.round(f*100)+"%"});toast("Camera ID is ready");camResult(P,la,lo)}catch(e){$("#camPt").textContent="Setup stopped: "+(e&&e.message||"error")+". Try again on Wi-Fi.";$("#camGo").disabled=false}}}
+  const LA=engine?lookAlike(raw,ranked,P.old?null:near,P):null;
   let grp=null;const body=$("#camBody");
   const draw=()=>{const groups={};for(const r of ranked){const g=sG(r.id);groups[g]=(groups[g]||0)+1}
-    body.innerHTML=(engine?ladderHTML(raw,ranked):"")+
+    body.innerHTML=(engine?ladderHTML(raw,ranked,LA&&LA.doubt):"")+(LA?LA.html:"")+
       (!engine&&ranked.length?`<div class="ftabs wrap">${Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([g,n])=>`<button class="ft${grp===g?" on":""}" data-g="${g}">${(GROUPS[g]||GROUPS.oth)[1]} ${esc((GROUPS[g]||GROUPS.oth)[0])} (${n})</button>`).join("")}</div>`:"")+
       `<div class="trkin" style="margin:6px 0"><input id="camQ" type="search" placeholder="Or search your species list" autocomplete="off"></div><div class="lgres" id="camRes"></div>`;
+    if(LA)LA.wire(body,(id,info)=>{P.lk=info;const r=ranked.find(x=>x.id===id);P.stage=r&&r.stage||null;camConfirm(P,id,la,lo,near,engine)});
     body.querySelectorAll(".ft[data-g]").forEach(b=>b.onclick=()=>{grp=grp===b.dataset.g?null:b.dataset.g;draw()});
     const list=ids=>{$("#camRes").innerHTML=ids.map(id=>{const r=ranked.find(x=>x.id===id);return `<button class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${r&&r.stage?"📍 "+esc(stageTxt(id,r.stage))+(stageCapped(id,r.stage)?" (genus only, check the species)":"")+" · ":""}${esc(sS(id))}${r?" · "+Math.round(Math.min(1,r.s)*100)+"%":""}</small></button>`}).join("");
       $("#camRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const r=ranked.find(x=>x.id===+b.dataset.id);P.stage=r&&r.stage||null;camConfirm(P,+b.dataset.id,la,lo,near,engine)})};
@@ -1294,9 +1308,9 @@ async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&l
   draw()}
 function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&near.by.get(id);const ak=la!=null?areaFor(la,lo):null;const t=tnow();const hab=la!=null?(HAB[habAt(la,lo)]||HAB.res)[0]:"";
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph sm" style="background-image:url('${P.url}')"></div>
-   <div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i>${P.stage?`<div><span class="pill" style="background:#7a5532;color:#fff">Matched by its ${esc(stageTxt(id,P.stage))}${stageCapped(id,P.stage)?": genus only, you picked the species":""}</span></div>`:""}${r?`<div><span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span></div>`:""}</div></div>
+   <div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i>${P.stage?`<div><span class="pill" style="background:#7a5532;color:#fff">Matched by its ${esc(stageTxt(id,P.stage))}${stageCapped(id,P.stage)?": genus only, you picked the species":""}</span></div>`:""}${P.lk?`<div><span class="pill" style="background:#364fc7;color:#fff">🔒 Locked in after a look-alike check</span></div>`:""}${r?`<div><span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span></div>`:""}</div></div>
    <p class="fine">${LADDER(id).map(x=>esc(x[1])).join(" › ")}</p>${hasInfo()&&inJ(id)?`<button class="btn ghost" style="width:100%;margin:4px 0" id="cmInfo">📖 Compare with the info card</button>`:""}
-   <dl class="obs"><dt>When</dt><dd>${new Date(t).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</dd><dt>Where</dt><dd>${la!=null?`${la.toFixed(5)}, ${lo.toFixed(5)}${S.acc?` (±${Math.round(S.acc)} m)`:""}<br>${esc(hab)}`:"No GPS fix: the pin can't be placed"}</dd><dt>ID by</dt><dd>${engine?"Camera model, confirmed by you":"You"}</dd></dl>
+   <dl class="obs"><dt>When</dt><dd>${new Date(t).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</dd><dt>Where</dt><dd>${la!=null?`${la.toFixed(5)}, ${lo.toFixed(5)}${S.acc?` (±${Math.round(S.acc)} m)`:""}<br>${esc(hab)}`:"No GPS fix: the pin can't be placed"}</dd><dt>ID by</dt><dd>${engine?(P.lk?"You, after comparing the camera’s look-alikes":"Camera model, confirmed by you"):"You"}</dd></dl>
    <label class="rrow" style="margin:6px 0">Note <input id="cmN" type="text" maxlength="200" placeholder="behavior, host plant, how many..."></label>
    ${sK(id)==="p"||sK(id)==="f"?`<label class="trow"><input type="checkbox" id="cmPatch"> A patch of them here (adds a 3D ${sK(id)==="f"?"fungus":"plant"} marker)</label>`:""}
    <label class="trow"><input type="checkbox" id="cmPin" ${la!=null?"checked":"disabled"}> Pin it on the map (My finds)</label>
@@ -1306,7 +1320,7 @@ function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&
   card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;if($("#cmInfo"))$("#cmInfo").onclick=()=>openInfo(id);
   $("#cmNat").onclick=()=>{const txt=sS(id);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied “"+txt+"”. Paste it as the species in iNaturalist")).catch(()=>toast(txt));window.open("https://www.inaturalist.org/observations/upload","_blank","noopener")};
   $("#cmSave").onclick=async()=>{if(engine)camLearn(P.camTop,id);if($("#cmRoll")){LS.set("fm_roll",$("#cmRoll").checked?1:0);if($("#cmRoll").checked)toRoll(P.blob,id,t)}const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
-    if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};if(P.stage)e.stage=P.stage;if($("#cmPatch")&&$("#cmPatch").checked)e.patch=1;const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
+    if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};if(P.stage)e.stage=P.stage;if(P.lk)e.lk=1;if($("#cmPatch")&&$("#cmPatch").checked)e.patch=1;const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
     // the same species already has a bubble within half your radius: count it as "Found it here" for that bubble
     let hit=null;if(la!=null&&S.lastCalc){const R2=S.lastCalc.C.R/2;for(const b of S.bub||[]){if(b.id!==id||(b.mine&&b.mine.custom)||b.pin)continue;const d=dist(la,lo,b.la,b.lo);if(d<=R2&&(!hit||d<hit.d))hit={b,d}}}
     if(hit){const b=hit.b;const pinned=$("#cmPin").checked;LOG.push({id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:t+1,st:b.live?"live":b.ring||b.col,p:b.r?Math.round(b.r.p*100)/100:null,miss:0,cam:1,auto:1,dup:pinned?1:0});LS.set("fm_log",LOG)}
@@ -1329,7 +1343,7 @@ async function openLive(){
    <div class="lvtop"><button class="lvb" id="lvX">✕</button><div class="lvst" id="lvSt">Starting camera…</div><button class="lvb" id="lvPick" title="Pick a photo">🖼️</button></div>
    <div class="lvlad" id="lvLad">${LRANK.map((k,i)=>`<i data-i="${i}"></i>`).join("")}</div>
    <div class="lvname" id="lvNm"><b>Point at a living thing</b><small>Hold steady, about a hand's length away</small></div>
-   <button class="lvshut" id="lvShut" aria-label="Take photo"></button><button class="lvupd hidden" id="lvUpd"></button>`;
+   <div class="lvzoom hidden" id="lvZ"></div><button class="lvshut" id="lvShut" aria-label="Take photo"></button><button class="lvupd hidden" id="lvUpd"></button>`;
   document.body.appendChild(ov);
   const st={on:true,n:0,ema:new Map(),top:null,steady:0,busy:false,best:null,stream:null};LV=st;
   const mapEl=$("#map");if(mapEl)mapEl.style.visibility="hidden";
@@ -1346,7 +1360,14 @@ async function openLive(){
   $("#lvSt").textContent="Scanning…";
   const checkNew=()=>window.FM_CAM.missing&&window.FM_CAM.missing().then(m=>{const b=$("#lvUpd");if(!b||!m.length)return;const nS=m.filter(x=>typeof x[0]!=="string").length,nT=m.length-nS;b.textContent=`📥 Teach the camera ${[nS?nS+" new species":"",nT?nT+" life stages and signs":""].filter(Boolean).join(" and ")} (128 MB, Wi-Fi, a few minutes)`;b.classList.remove("hidden");
     b.onclick=async()=>{b.disabled=true;st.paused=true;try{const m0=await window.FM_CAM.missing();const nS=m0.filter(x=>typeof x[0]!=="string").length,nT=m0.length-nS;await window.FM_CAM.update((l,f)=>{b.textContent=l+" · "+Math.round(f*100)+"%"});b.textContent=`✓ Learned ${[nS?nS+" new species":"",nT?nT+" life stages and signs":""].filter(Boolean).join(" and ")||"everything"}`;setTimeout(()=>b.classList.add("hidden"),2500)}catch(e){b.textContent="Update stopped: "+(e&&e.message||"error")+". Tap to retry";b.disabled=false}st.paused=false}});
-  const grab=(m)=>{const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const sc=m/Math.min(w,h);const c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c};
+  /* zoom: the camera's own zoom where the browser allows it, otherwise a center crop (the model and the photo both see exactly what's on screen) */
+  const zt={z:1,min:1,max:4,hw:false,track:null};st.zt=zt;
+  try{const tr=st.stream.getVideoTracks()[0];zt.track=tr;const cp=tr&&tr.getCapabilities?tr.getCapabilities():{};if(cp&&cp.zoom&&cp.zoom.max>cp.zoom.min){zt.hw=true;zt.min=cp.zoom.min;zt.max=Math.min(cp.zoom.max,Math.max(4,cp.zoom.min*4));const s0=tr.getSettings?tr.getSettings():{};zt.z=s0.zoom||cp.zoom.min}}catch(e){}
+  const zEl=$("#lvZ");const zb=()=>zt.hw?zt.min||1:1;const zLab=()=>{const rel=zt.z/zb();zEl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",Math.abs(+b.dataset.z-rel)<.15));const c=zEl.querySelector(".zc");if(c)c.textContent=rel.toFixed(1)+"×"};
+  const setZ=z=>{z=Math.max(zt.min,Math.min(zt.max,z));zt.z=z;if(zt.hw){if(!zt.pend){zt.pend=1;requestAnimationFrame(()=>{zt.pend=0;zt.track.applyConstraints({advanced:[{zoom:zt.z}]}).catch(()=>{zt.hw=false;zt.min=1;zt.max=4;zt.z=1;v.style.transform="";zLab()})})}}else v.style.transform=z>1.01?`scale(${z})`:"";zLab()};
+  {const steps=[1,2,3,4].filter(x=>x*zb()<=zt.max+.01);zEl.innerHTML=steps.map(x=>`<button type="button" data-z="${x}">${x}×</button>`).join("")+`<span class="zc"></span>`;zEl.classList.remove("hidden");zEl.querySelectorAll("button").forEach(b=>b.onclick=e=>{e.stopPropagation();setZ(+b.dataset.z*zb())});zLab()}
+  {let d0=0,z0=1;const dd=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);ov.addEventListener("touchstart",e=>{if(e.touches.length===2){d0=dd(e.touches);z0=zt.z}},{passive:true});ov.addEventListener("touchmove",e=>{if(e.touches.length===2&&d0){e.preventDefault();setZ(z0*dd(e.touches)/d0)}},{passive:false});ov.addEventListener("touchend",e=>{if(e.touches.length<2)d0=0},{passive:true})}
+  const grab=(m)=>{const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const dz=!zt.hw&&zt.z>1.01?zt.z:1;const sw=w/dz,sh=h/dz;const sc=m/Math.min(sw,sh);const c=document.createElement("canvas");c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);c.getContext("2d").drawImage(v,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);return c};
   const near=()=>S.lastCalc&&S.la!=null&&dist(S.la,S.lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
   const tick=async()=>{if(!st.on)return;if(st.busy||st.paused||!v.videoWidth||document.hidden){setTimeout(tick,250);return}
     st.busy=true;try{const c=grab(224);const r=c&&await window.FM_ID(c);if(r&&st.on){step(r);if(++st.n===5)checkNew()}}catch(e){$("#lvSt").textContent="The model stopped: "+(e&&e.message||"error")}
@@ -1363,14 +1384,14 @@ async function openLive(){
     for(const [k,p] of st.ema){const l=linOf(k);for(let i=0;i<7;i++){if(l[i]&&l[i]===L[i])sums[i]+=p;else break}}
     // a rank lights once it holds at least 60% and the frames agree
     let deep=-1;for(let i=0;i<7;i++){if(L[i]&&sums[i]>=(i===6?.7:.6)&&(st.steady>=1||i<3))deep=i;else if(L[i])break}
-    const capS=st.stg&&stageCapped(top,st.stg.get(top));if(capS&&deep>5)deep=5;
+    const capS=st.stg&&stageCapped(top,st.stg.get(top));if(capS&&deep>5)deep=5;let dbt=null;if(deep===6){const q=plaus(top,N);if(q.m<.45){deep=5;dbt=q}}
     st.best={id:top,deep,L,sums,stage:st.stg&&st.stg.get(top)||null};
     $("#lvLad").querySelectorAll("i").forEach((d,i)=>{d.className=i<=deep?"on":"";d.title=LRANK[i]});
     const nm=$("#lvNm");
     if(deep===6){const sg=st.stg&&st.stg.get(top);nm.innerHTML=`<b>${esc(sN(top))}${sg?" · "+esc(stageTxt(top,sg)):""}</b><small>${esc(sS(top))} · Species found! Take the photo</small>`;$("#lvShut").classList.add("pulse");$("#lvSt").textContent="Species found"}
     else{$("#lvShut").classList.remove("pulse");
       if(deep<0){nm.innerHTML=`<b>Scanning…</b><small>Get closer and hold steady</small>`;$("#lvSt").textContent="Scanning…"}
-      else{const k=LRANK[deep];const val=L[deep];nm.innerHTML=`<b>${esc(k)}: ${esc(val)}</b><small>${capS&&deep===5?`Looks like the ${esc(stageTxt(top,st.stg.get(top)))}: that alone can't confirm the species. Take the photo to pick it`:deep>=3?"Keep steady for a closer ID":"Move closer to see more"}</small>`;$("#lvSt").textContent=k+" found"}}};
+      else{const k=LRANK[deep];const val=L[deep];nm.innerHTML=`<b>${esc(k)}: ${esc(val)}</b><small>${dbt&&deep===5?`Looks like ${esc(sN(top))}, but ${esc(dbt.flags.length?dbt.flags[0][1].toLowerCase():"it doesn’t fit here")}. Take the photo to compare look-alikes`:capS&&deep===5?`Looks like the ${esc(stageTxt(top,st.stg.get(top)))}: that alone can't confirm the species. Take the photo to pick it`:deep>=3?"Keep steady for a closer ID":"Move closer to see more"}</small>`;$("#lvSt").textContent=k+" found"}}};
   $("#lvShut").onclick=async()=>{if(st.shot)return;st.shot=true;st.paused=true;const c=grab(1024);if(!c){st.shot=false;st.paused=false;return}const best=st.best;const bf=bestFix();const la=bf[0],lo=bf[1];
     /* stop the video first so the photo isn't encoded while the camera and model are both busy */
     if(st.stream)st.stream.getTracks().forEach(t=>t.stop());
@@ -1551,5 +1572,528 @@ function addRouteBtn(b){const card=$("#card");if(!b||!b.id||b.la==null||!card)re
   const on=RT&&RT.stops.some(s=>s.id===b.id&&dist(s.la,s.lo,b.la,b.lo)<40);const e=document.createElement("button");e.type="button";e.className="btn ghost rtbtn";e.textContent=on?"🧭 On your walk":"🧭 Add to my walk";if(on)e.disabled=true;e.onclick=ev=>{ev.stopPropagation();addStop(b);closeCard()};tb.after(e)}
 {const _ob=openBubble;openBubble=function(b){_ob(b);addRouteBtn(b)}}
 {const _rl=renderList;renderList=function(){_rl();const el=$("#nlist");if(!el||el.querySelector("#planW"))return;el.insertAdjacentHTML("afterbegin",`<button class="btn ghost" id="planW" style="width:100%;margin:0 0 8px">🧭 ${RT&&RT.stops.length?"Re-plan my walk loop":"Plan a walk loop through the best spots"}</button>`);$("#planW").onclick=planWalk}}
+/* ---------- sun and moon: where they are in the sky (low-precision formulas, good to about a degree) ---------- */
+const D2R=Math.PI/180;
+function skyBase(t,lo){const d=t/864e5-10957.5;const gmst=(280.46061837+360.98564736629*d)%360;return {d,lst:(gmst+lo)*D2R}}
+function altAz(ra,dec,la,lst){const H=lst-ra,p=la*D2R;const alt=Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(H));const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(p)-Math.tan(dec)*Math.cos(p))+Math.PI;return {alt,az}}
+function eclToEq(l,b,d){const e=(23.439-3.6e-7*d)*D2R;return {ra:Math.atan2(Math.sin(l)*Math.cos(e)-Math.tan(b)*Math.sin(e),Math.cos(l)),dec:Math.asin(Math.sin(b)*Math.cos(e)+Math.cos(b)*Math.sin(e)*Math.sin(l))}}
+/* azimuth in radians clockwise from north, altitude in radians */
+function sunPos(t,la,lo){const {d,lst}=skyBase(t,lo);const g=(357.529+.98560028*d)*D2R;const L=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*D2R;const q=eclToEq(L,0,d);return altAz(q.ra,q.dec,la,lst)}
+function moonPos(t,la,lo){const {d,lst}=skyBase(t,lo);const L=(218.316+13.176396*d)*D2R,M=(134.963+13.064993*d)*D2R,Fm=(93.272+13.22935*d)*D2R;const l=L+6.289*D2R*Math.sin(M),b=5.128*D2R*Math.sin(Fm);const q=eclToEq(l,b,d);return altAz(q.ra,q.dec,la,lst)}
+/* phase 0 = new, .5 = full; ill = lit fraction */
+function moonPhase(t){const ph=(((t-947182440000)/864e5/29.530588853)%1+1)%1;return {ph,ill:(1-Math.cos(2*Math.PI*ph))/2}}
+function moonNow(t){t=t||tnow();const la=S.la!=null?S.la:34.2,lo=S.lo!=null?S.lo:-118.5;const p=moonPhase(t);const m=moonPos(t,la,lo);return {ill:p.ill,ph:p.ph,up:m.alt>0,alt:m.alt}}
+function moonName(ph){return ph<.03||ph>.97?"New moon":ph<.22?"Waxing crescent":ph<.28?"First quarter":ph<.47?"Waxing gibbous":ph<.53?"Full moon":ph<.72?"Waning gibbous":ph<.78?"Last quarter":"Waning crescent"}
+function moonEm(ph){return ["🌑","🌒","🌓","🌔","🌕","🌖","🌗","🌘"][Math.round(ph*8)%8]}
+/* share of a time window (ms) with the moon above the horizon, sampled every 30 min */
+function moonUpFrac(t0,t1,la,lo){let n=0,u=0;for(let t=t0;t<=t1;t+=18e5){n++;if(moonPos(t,la,lo).alt>0)u++}return n?u/n:0}
+/* save a file: the share sheet where the phone has one (iPhone home-screen apps), else a normal download */
+async function saveFile(name,text,type){const blob=new Blob([text],{type});try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}catch(e){if(e&&e.name==="AbortError")return false}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true}catch(e){toast("Couldn't save the file on this phone");return false}}
+const csvQ=v=>{const s=v==null?"":String(v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const hhmm=t=>new Date(t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+/* ---------- look-alike check: when the picture only settles the genus, or its top species doesn't fit the place, season or time,
+   show the 3 most likely species side by side with what tells them apart, and let you lock one in ---------- */
+/* field marks for common look-alikes here, by scientific name */
+const LA_NOTE={
+"Danaus plexippus":"Bright orange with heavy black veins and a black border dotted white. Big, glides with wings held in a shallow V.",
+"Danaus gilippus":"Richer chestnut brown with only faint black veins on top and white dots scattered over the forewing.",
+"Latrodectus hesperus":"Glossy jet black, round abdomen, red hourglass underneath. Egg sacs are smooth, round and cream.",
+"Latrodectus geometricus":"Tan to brown and mottled, with an orange hourglass underneath. Egg sacs are spiky, like little sea mines.",
+"Steatoda grossa":"Purplish brown to black, no hourglass (sometimes a faint pale band at the front of the abdomen). Thinner legs than a widow.",
+"Steatoda nobilis":"Brown abdomen with a cream, skull-like pattern on top and a pale front edge. Bigger than other false widows.",
+"Steatoda triangulosa":"Small. Cream abdomen with rows of brown triangles and a zig-zag look; reddish legs.",
+"Phidippus audax":"Jet black with a white (orange in young ones) triangle and spots on the abdomen; fangs shine metallic green-blue.",
+"Phidippus adumbratus":"Gray-brown and furry with pale bands and chevrons on the abdomen; less contrast than the Bold Jumper.",
+"Phidippus johnsoni":"Bright red abdomen (females have a black stripe down the middle) on a black body; teal fangs.",
+"Vanessa cardui":"Forewing tip black with white spots; underside of the hindwing has a row of 4 to 5 small eyespots. Front edge bar is white.",
+"Vanessa virginiensis":"Like a Painted Lady, but the hindwing underside has just 2 big eyespots, and a small white spot in the orange of the forewing.",
+"Vanessa atalanta":"Black with a red-orange band across the forewing and along the hindwing edge; white spots near the tip.",
+"Vanessa annabella":"Like a Painted Lady, but the bar on the front edge of the forewing is orange, not white, and the hindwing spots on top have blue centers.",
+"Neoscona oaxacensis":"Big orbweaver with a scalloped, white-edged band down the abdomen and black-and-white spots on the sides.",
+"Neoscona crucifera":"Orange to reddish brown, hairy, with banded legs and a plain abdomen pattern.",
+"Neoscona arabesca":"Smaller, with paired black dashes down the abdomen.",
+"Argiope aurantia":"Large, with a black abdomen boldly marked yellow; zig-zag silk band in the web.",
+"Argiope trifasciata":"Silvery white abdomen crossed by many thin yellow and black bands.",
+"Argiope argentata":"Silver abdomen with a lobed, scalloped back edge; web decoration often an X.",
+"Halictus ligatus":"Medium sweat bee (8 to 10 mm), black, pale hair bands at the base of each abdominal segment.",
+"Halictus tripartitus":"Small sweat bee (about 6 mm), black with thin pale bands at the segment bases.",
+"Halictus farinosus":"Larger, with wide whitish hair bands across the abdomen.",
+"Xylocopa sonorina":"Females all black with dark wings; males fuzzy golden with green eyes (the teddy bear bee).",
+"Xylocopa californica":"Big and blue-black with a metallic sheen; males are black too (pale face), never golden.",
+"Xylocopa tabaniformis":"Smaller carpenter bee; males have yellow hair on the thorax and face but a black abdomen.",
+"Coccinella septempunctata":"Seven black spots (3 on each wing cover plus 1 across the middle at the front) and a white patch on each side of the head.",
+"Coccinella novemnotata":"Nine spots (4 on each wing cover plus a shared one), paler orange.",
+"Bombus vosnesenskii":"Yellow face and front of thorax; abdomen black with a single yellow band near the tip.",
+"Bombus californicus":"Long black face; yellow band at the back of the thorax and a yellow band on the abdomen.",
+"Bombus melanopygus":"Here usually with red-orange bands in the middle of the abdomen and a black tail.",
+"Bombus crotchii":"Black and yellow with a red-orange band near the end of the abdomen. Protected in California: photograph only.",
+"Bombus sonorus":"Mostly yellow abdomen with a black band across the thorax between the wings.",
+"Papilio rutulus":"Yellow with black tiger stripes and tails.",
+"Papilio eurymedon":"Same tiger stripe pattern, but the pale color is white to cream, not yellow.",
+"Papilio zelicaon":"Mostly yellow with a black band, blue spots and an orange eyespot with a centered black pupil near the tail.",
+"Polistes dominula":"Black and yellow with bright orange antennae; looks like a yellowjacket but with a slimmer waist and dangling legs in flight.",
+"Polistes exclamans":"Reddish brown with yellow bands and marks.",
+"Polistes aurifer":"Mostly yellow with reddish or brown markings.",
+"Polistes apachus":"Large and mostly yellow with rusty-red markings.",
+"Nymphalis antiopa":"Dark maroon wings with a cream-yellow border and a row of blue spots inside it.",
+"Nymphalis californica":"Orange with black spots and a dark border.",
+"Oncopeltus fasciatus":"Orange with a broad black band across the middle and black wing tips.",
+"Libellula saturata":"Body and the inner half of every wing glow orange-red.",
+"Libellula croceipennis":"Hot pink-red body; amber only along the front edge of the wings.",
+"Leptoglossus zonatus":"Two yellow spots on the shoulders and a zig-zag white band across the wings; leaf-shaped flares on the hind legs.",
+"Leptoglossus clypealis":"A thin spine sticks forward from the front of the head.",
+"Leptoglossus occidentalis":"Faint zig-zag band and no shoulder spots; on pines and other conifers.",
+"Trimerotropis pallidipennis":"Hindwing pale yellowish white with a dark band, flashes in flight.",
+"Trimerotropis pseudofasciata":"Hindwing sky blue with a dark band.",
+"Deroceras reticulatum":"Cream to gray with dark flecks; makes milky white slime when bothered.",
+"Deroceras laeve":"Small (about 2 cm) and dark brown, with clear watery slime.",
+"Deroceras invadens":"Slim and chestnut brown with a translucent edge to the mantle; very active.",
+"Periplaneta americana":"Reddish brown with a pale yellow ring around the shield behind the head; both sexes have full wings.",
+"Periplaneta lateralis":"Males tan with long wings; females dark with short wing pads and cream stripes at the edges.",
+"Homalodisca vitripennis":"Dark brown speckled with ivory dots on the head and back; wings often show a red tint.",
+"Homalodisca liturata":"Paler, with wavy yellow lines on the head.",
+"Burnsius albezens":"White and Common Checkered-Skippers can't be told apart in photos; the White is by far the common one here.",
+"Burnsius communis":"White and Common Checkered-Skippers can't be told apart in photos; the White is by far the common one here.",
+"Ischnura cervula":"Male has a blue tail tip and 4 small pale spots on top of the thorax.",
+"Ischnura denticollis":"Very small, thorax mostly black on top, blue tail tip.",
+"Sympetrum corruptum":"Two pale yellow spots on each side of the thorax; colors vary from gray to red.",
+"Sympetrum illotum":"Deep red all over with red wing bases.",
+"Pantala flavescens":"Golden yellow body and clear wings; glides for long stretches.",
+"Pantala hymenaea":"Like the Wandering Glider, but with a dark spot at the base of each hindwing.",
+"Phoebis sennae":"Plain lemon yellow.",
+"Phoebis agarithe":"Bright orange.",
+"Aedes albopictus":"Black with a single white stripe down the middle of the thorax and white-banded legs.",
+"Aedes aegypti":"White lyre-shaped lines on the thorax and white-banded legs.",
+"Culex pipiens":"Plain brown with pale bands at the base of the abdominal segments; no white stripes.",
+"Culex quinquefasciatus":"Plain brown, like the Common House Mosquito (they hybridize here).",
+"Porcellio laevis":"Smooth and shiny gray with long tail spikes; runs fast and can't roll up.",
+"Porcellio scaber":"Rough, bumpy gray back; can't roll up.",
+"Porcellio dilatatus":"Broad and flat, mottled gray; can't roll up.",
+"Chlorochroa ligata":"Dark olive to black with an orange-red edge all around.",
+"Chlorochroa sayi":"Green with three small white spots across the front and pale specks.",
+"Chlorochroa uhleri":"Green with pale yellow edges.",
+"Eristalis stipator":"Drone fly with yellow sides on the first abdominal segments.",
+"Eristalis hirta":"Drone fly with black, hairy legs and a dark banded abdomen.",
+"Argia vivida":"Bright blue with narrow black marks.",
+"Argia agrioides":"Blue with a broad black stripe on the thorax.",
+"Agaricus xanthodermus":"Poisonous. Stains bright chrome yellow at the stem base when cut or scratched, and smells of ink or phenol.",
+"Agaricus campestris":"Pink gills that turn chocolate brown, no yellow staining, in grass.",
+"Agaricus bitorquis":"Thick and squat, pushes up through hard soil and pavement; a double ring on the stem.",
+"Amanita phalloides":"Deadly. Greenish yellow to olive cap, white gills, a skirt-like ring and a cup (volva) at the base, under oaks.",
+"Amanita ocreata":"Deadly. All white, with a sack-like cup at the base; spring, under oaks.",
+"Amanita velosa":"Orange-buff cap often with a white patch on top, no ring, white cup at the base; spring.",
+"Chlorophyllum molybdites":"Poisonous. Gills turn gray-green as it ages and the spore print is green. Common on lawns.",
+"Chlorophyllum brunneum":"Shaggy cap, white spore print, abruptly bulbous stem base; flesh turns red-brown when cut.",
+"Chlorophyllum rhacodes":"Shaggy cap, white spore print, flesh reddens when cut; stem base less bulbous than the Shaggy Parasol (brunneum).",
+"Coprinus comatus":"Tall white cylinder with shaggy scales that turns to black ink from the bottom up."};
+/* look-alikes in other genera */
+const LA_X={"Latrodectus hesperus":["Steatoda grossa"],"Steatoda grossa":["Latrodectus hesperus"],"Latrodectus geometricus":["Steatoda nobilis","Steatoda triangulosa"],"Steatoda nobilis":["Latrodectus geometricus"],
+  "Eristalis stipator":["Apis mellifera"],"Eristalis hirta":["Apis mellifera"],"Apis mellifera":["Eristalis stipator","Eristalis hirta"],"Danaus plexippus":["Danaus gilippus"],"Xylocopa sonorina":["Bombus vosnesenskii"],"Bombus vosnesenskii":["Xylocopa sonorina"],
+  "Polistes dominula":["Vespula pensylvanica"],"Agaricus campestris":["Agaricus xanthodermus","Amanita ocreata"],"Chlorophyllum brunneum":["Chlorophyllum molybdites"],"Chlorophyllum rhacodes":["Chlorophyllum molybdites"],"Chlorophyllum molybdites":["Chlorophyllum brunneum","Chlorophyllum rhacodes"]};
+const SCI=new Map();for(const id in SP)SCI.set(SP[id][1],+id);
+/* how well a species fits where and when the photo was taken. Returns a multiplier (1 = fits) and the reasons it doesn't.
+   mx leaves out the "odds here" part, because the camera ranking already leans on the map odds. */
+function plaus(id,N,when){const flags=[];let mx=1,ml=1;const t=when||tnow();const mon=new Date(t).getMonth();const h=F.mh[id];const ht=h?h.reduce((a,b)=>a+b,0):0;
+  if(ht>=12){const ms=mshare(id,mon);if(ms<.12){mx*=.35;flags.push(["📅",`Almost never seen here in ${MON[mon]}${peakTxt(id)?" (most records "+peakTxt(id)+")":""}`])}else if(ms<.3){mx*=.7;flags.push(["📅",`Rare here in ${MON[mon]}${peakTxt(id)?" (peaks "+peakTxt(id)+")":""}`])}}
+  const r=N&&N.by.get(id);
+  if(N){const rare=ht<5;if(!r||(r.p<.03&&r.loc<.08&&!r.nMine)){ml*=!r?.55:.6;if(rare)ml*=.6;flags.push(["📍",!r?`No records anywhere near here${rare?`, and only ${ht} in all your areas`:""}`:`Map odds here are only ${Math.max(1,Math.round(r.p*100))}%${rare?` (${ht} records in all your areas)`:""}`])}else if(rare&&r.loc<.05&&!r.nMine){ml*=.4;flags.push(["📍",`A rare one here: only ${ht} record${ht===1?"":"s"} in all your areas, none close by`])}if(r&&r.hf<.45){mx*=.75;flags.push(["🌿","The habitat here doesn't suit it"])}}
+  if(!when&&sK(id)==="a"){const fl=SP[id][7]||0,lt=lightNow(),g=sG(id);if((fl&4)&&!(fl&8)&&lt==="day"&&g!=="spi"){mx*=.8;flags.push(["🌙","Mostly out at night, and it's daytime"])}else if(!(fl&4)&&!(fl&8)&&lt==="night"&&(g==="odo"||g==="hym"&&sFam(id)!=="Formicidae"||g==="lep"&&BUTTER.has(sFam(id)))){mx*=.75;flags.push(["☀️","A day flyer, and it's dark now (possible if it's resting)"])}}
+  return {m:Math.max(.08,mx*ml),mx:Math.max(.1,mx),flags}}
+function laPool(top,ranked){const gen=sGen(top),k=sK(top);let pool=[],lvl="genus",label=gen;
+  for(const id in SP)if(sGen(+id)===gen&&sK(+id)===k)pool.push(+id);
+  if(pool.length<2){const fam=sFam(top);lvl="family";label=fam;pool=ranked.map(x=>x.id).filter(i=>sFam(i)===fam);if(pool.length<2){lvl="close";label="";pool=ranked.slice(0,6).map(x=>x.id)}}
+  const add=s=>{const i=SCI.get(s);if(i&&!pool.includes(i))pool.push(i)};for(const s of LA_X[sS(top)]||[])add(s);for(const id of pool.slice())for(const s of LA_X[sS(id)]||[])if(pool.length<14)add(s);
+  for(const x of ranked)if(x.s>=.06&&!pool.includes(x.id)&&(lvl==="close"||sFam(x.id)===sFam(top)))pool.push(x.id);return {pool,lvl,label}}
+/* what sets each of the three apart, from the data the app has offline */
+function laDiff(id,ids,N,when){const out=[];const t=when||tnow();const mon=new Date(t).getMonth();const others=ids.filter(x=>x!==id);
+  const h=F.mh[id];const ht=h?h.reduce((a,b)=>a+b,0):0;if(ht>=6){const ms=mshare(id,mon);if(!(ht>=12&&ms<.3))out.push(["📅",(ms>=1.1?"In season now":ms<.35?"Off season now":"Some records around now")+(peakTxt(id)?` (peaks ${peakTxt(id)})`:"")])}
+  if(sK(id)==="a"){const fl=SP[id][7]||0;const tx=fl&8?"Out by day and night":fl&4?"Night-active":"Day-active";const ot=others.map(o=>{const f=SP[o][7]||0;return f&8?"Out by day and night":f&4?"Night-active":"Day-active"});if(ot.some(x=>x!==tx))out.push(["🕒",tx])}
+  {const intro=isIntro(id);if(others.some(o=>!!isIntro(o)!==!!intro))out.push(["🧭",intro?"Introduced (not native here)":"Native here"])}
+  {const cn=(F.cats[sK(id)]||{})[SP[id][5]];if(cn&&others.some(o=>SP[o][5]!==SP[id][5]))out.push(["🌿",cn])}
+  const hb=N&&N.C&&N.C.hostAt&&N.C.hostAt.get(id);if(hb)out.push(["🌱",`Uses ${sN(hb.id)}, logged ${Math.round(hb.d)} m from here`]);else{const hs=(SP[id][9]||[]).filter(x=>x[1]==="host"||x[1]==="gall");if(hs.length&&hs.length<=4)out.push(["🌱","Lives on "+hs.slice(0,3).map(x=>sN(x[0])).join(", ")])}
+  const tot=ids.map(o=>{const q=F.mh[o];return q?q.reduce((a,b)=>a+b,0):0});const mx=Math.max(...tot);if(mx>=8){if(ht>=mx*.6&&ht===mx)out.push(["📈",`The common one here (${ht} records in your areas)`]);else if(ht<mx*.2)out.push(["📉",`Uncommon here (${ht} record${ht===1?"":"s"} in your areas)`])}
+  return out}
+function lookAlike(raw,ranked,N,P){if(!ranked.length||!raw)return null;const when=P&&P.old?P.ft:null;const top=ranked[0].id;const tr=raw.find(x=>+x.id===top);const sp=tr?tr.score:0;
+  const cap=tr&&stageCapped(top,tr.stage);const pl=plaus(top,N,when);const r2=ranked[1];const close=r2&&sGen(r2.id)===sGen(top)&&r2.s>=ranked[0].s*.55;
+  const doubt=pl.m<.45&&!cap&&sp>=.5?{id:top,flags:pl.flags}:null;
+  if(!(sp<.5||cap||close||doubt))return null;
+  const {pool,lvl,label}=laPool(top,ranked);const rs=id=>{let s=0;for(const x of raw)if(+x.id===id)s+=x.score;return s};
+  const sc=pool.map(id=>{const r=N&&N.by.get(id);const q=plaus(id,N,when);return {id,pic:rs(id),loc:N?(r?r.p:.01):.12,pl:q,v:(rs(id)+.02)*(.25+(N?(r?r.p:.01):.12))*q.m}}).sort((a,b)=>b.v-a.v).slice(0,3);
+  if(sc.length<2)return null;const z=sc.reduce((a,b)=>a+b.v,0)||1;const ids=sc.map(x=>x.id);
+  const head=doubt?`<div class="lahead warn">⚠️ The photo looks most like <b>${esc(sN(top))}</b>, but it doesn't fit here right now: ${esc(pl.flags.map(f=>f[1].toLowerCase()).join("; "))}. Compare it with the look-alikes before you save it.</div>`
+    :`<div class="lahead">🔍 ${lvl==="genus"?`Sure of the genus <i>${esc(label)}</i>`:lvl==="family"?`Sure of the family ${esc(label)}`:"Close call"}${cap?` (it matched the ${esc(stageTxt(top,tr.stage))}, which can't show the species)`:close?", but the photo fits more than one species":", but not the species"}. Here are the ${sc.length} most likely, with how to tell them apart:</div>`;
+  const tipU=id=>{const t=SP[id][8]||"";return t&&ids.filter(o=>(SP[o][8]||"")===t).length===1?t:""};
+  const html=`<div class="lacheck" id="laBox"><h4>Look-alike check</h4>${head}${sc.map((x,i)=>{const id=x.id;const fm=LA_NOTE[sS(id)]||tipU(id);const d=laDiff(id,ids,N,when);const pct=Math.round(x.v/z*100);
+    return `<div class="lacard${i===0?" best":""}" data-id="${id}"><div class="latop"><div class="laph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="lanm"><b>${esc(sN(id))}</b><i>${esc(sS(id))}</i><div class="labar"><span style="width:${pct}%"></span></div><small>${pct}% of these ${sc.length===3?"three":"two"}${x.pic>=.02?` · photo match ${Math.round(Math.min(1,x.pic)*100)}%`:""}${N&&N.by.get(id)?` · map odds ${Math.round(N.by.get(id).p*100)}%`:""}</small></div></div>
+     ${fm?`<p class="lafm"><b>Field marks:</b> ${esc(fm)}</p>`:""}<ul class="ladiff">${d.map(([e,t])=>`<li><span>${e}</span><span>${esc(t)}</span></li>`).join("")}${x.pl.flags.map(([e,t])=>`<li class="bad"><span>⚠️</span><span>${esc(t)}</span></li>`).join("")}</ul><p class="laweb fine"></p>
+     <div class="laact"><button class="btn lalock" type="button" data-id="${id}">🔒 Lock in ${esc(sN(id))}</button>${hasInfo()&&inJ(id)?`<button class="btn ghost lainfo" type="button" data-id="${id}">📖</button>`:`<a class="btn ghost" href="https://www.inaturalist.org/taxa/${id}" target="_blank" rel="noopener">iNat</a>`}</div></div>`}).join("")}
+   <p class="fine">Not one of these? Pick from all the camera's matches below, or search.</p></div>`;
+  const wire=(body,lock)=>{body.querySelectorAll(".lalock").forEach(b=>b.onclick=e=>{e.stopPropagation();lock(+b.dataset.id,{lvl,label,c:ids})});body.querySelectorAll(".lainfo").forEach(b=>b.onclick=e=>{e.stopPropagation();openInfo(+b.dataset.id)});laWeb(body,ids)};
+  return {html,wire,doubt,ids}}
+/* online: iNaturalist's photo and a short summary for each, to compare against your photo */
+const LAWEB=new Map();
+async function laWeb(body,ids){if(S.offline)return;const need=ids.filter(i=>!LAWEB.has(i));try{if(need.length){const j=await getJSON("https://api.inaturalist.org/v1/taxa/"+need.join(","));for(const t of j.results||[])if(t&&t.id)LAWEB.set(t.id,{ph:t.default_photo&&t.default_photo.medium_url,s:String(t.wikipedia_summary||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim()})}}catch(e){return}
+  for(const id of ids){const w=LAWEB.get(id);const c=body.querySelector(`.lacard[data-id="${id}"]`);if(!w||!c)continue;if(w.ph&&/^https:\/\//.test(w.ph)){const ph=c.querySelector(".laph");ph.textContent="";ph.style.backgroundImage=`url("${w.ph.replace(/["\\]/g,"")}")`;ph.style.backgroundSize="cover";ph.style.backgroundPosition="center"}
+    if(w.s){const p=c.querySelector(".laweb");const s=w.s.length>240?w.s.slice(0,w.s.lastIndexOf(" ",236))+"…":w.s;p.textContent=s}}}
+/* ---------- sun and shade: building (and big tree) shadows from the real sun angle.
+   It is one gentle condition among the others: how much it counts depends on how strong the contrast is right now
+   (clear sky, sun well up, real shadows close by), and a bubble only moves a few meters, and only when that contrast is strong. */
+const SHD={t:0,key:"",polys:[],grid:new Map(),sun:null,k:0,fr:null};
+const SHG=.0003;
+function hull(pts){pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(pts.length<3)return pts;const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+  for(const p of pts){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(let i=pts.length-1;i>=0;i--){const p=pts[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}up.pop();lo.pop();return lo.concat(up)}
+/* how strong sun-and-shade contrast is now, 0 (none: night, low sun, overcast) to 1 (clear sky, sun well up) */
+function shadeK(sun){const w=S.wx&&S.wx.cur;const cc=w&&w.cloud_cover!=null?w.cloud_cover:30;const alt=sun.alt/D2R;if(alt<4)return 0;return Math.max(0,Math.min(1,(alt-4)/16))*Math.max(0,Math.min(1,(85-cc)/55))}
+function shadeCalc(la,lo,R){if(!map)return;const t=tnow();const sun=sunPos(t,la,lo);SHD.sun=sun;const k=shadeK(sun);SHD.k=k;const src=map.getSource("shade");
+  const key=la.toFixed(3)+","+lo.toFixed(3)+","+R+","+(S.f.shade!==0?1:0);if(SHD.key===key&&t-SHD.t<120e3&&!habDirty)return;SHD.key=key;SHD.t=t;SHD.polys=[];SHD.grid=new Map();SHD.fr=null;
+  if(sun.alt<2*D2R){if(src)src.setData({type:"FeatureCollection",features:[]});return}
+  const tanA=Math.tan(sun.alt),dir=sun.az+Math.PI;const ux=Math.sin(dir),uy=Math.cos(dir);const kx=1/mlng(la),ky=1/MLAT;const RR=R+120;const seen=new Set();
+  const addP=(ring,h)=>{const L=Math.min(120,h/tanA);const pts=ring.map(p=>[p[0],p[1]]);for(const p of ring)pts.push([p[0]+ux*L*kx,p[1]+uy*L*ky]);const H=hull(pts);if(H.length<3)return;H.push(H[0]);
+    let b=[180,90,-180,-90];for(const q of H){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1]}const P={o:H,b};SHD.polys.push(P);
+    for(let i=Math.floor(b[1]/SHG);i<=Math.floor(b[3]/SHG);i++)for(let j=Math.floor(b[0]/SHG);j<=Math.floor(b[2]/SHG);j++){const g=i*1e6+j;let a=SHD.grid.get(g);if(!a)SHD.grid.set(g,a=[]);a.push(P)}};
+  let fs=[];try{fs=map.querySourceFeatures("ofm",{sourceLayer:"building"})}catch(e){}
+  for(const f of fs){const g=f.geometry;const rings=g.type==="Polygon"?[g.coordinates[0]]:g.type==="MultiPolygon"?g.coordinates.map(p=>p[0]):[];const pr=f.properties||{};const h=Math.max(3,(+pr.render_height||5)-(+pr.render_min_height||0)*0);
+    for(const o of rings){if(!o||o.length<4)continue;const c=o[0];if(dist(la,lo,c[1],c[0])>RR)continue;const kk=c[0].toFixed(6)+c[1].toFixed(6)+o.length;if(seen.has(kk))continue;seen.add(kk);if(SHD.polys.length<2500)addP(o,h)}}
+  /* big trees from plant records (oaks, sycamores, walnuts...): a 9 m tree with a 4 m crown */
+  for(const [i,d] of obsNear(la,lo,Math.min(RR,500))){if(SHD.polys.length>=3000)break;const id=OID[i];if(sK(id)!=="p"||!TREES.has(sGen(id)))continue;const a=OLA[i],b=OLO[i];const kk="t"+a.toFixed(5)+b.toFixed(5);if(seen.has(kk))continue;seen.add(kk);
+    const ring=[];for(let q=0;q<8;q++){const an=q/8*2*Math.PI;ring.push([b+4*Math.cos(an)*kx,a+4*Math.sin(an)*ky])}addP(ring,9)}
+  if(src)src.setData({type:"FeatureCollection",features:S.f.shade!==0?SHD.polys.map(p=>({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[p.o]}})):[]})}
+function inShade(la,lo){if(!SHD.polys.length)return false;const a=SHD.grid.get(Math.floor(la/SHG)*1e6+Math.floor(lo/SHG));if(!a)return false;for(const P of a){if(lo<P.b[0]||lo>P.b[2]||la<P.b[1]||la>P.b[3])continue;if(pip(la,lo,P.o))return true}return false}
+/* share of the ground in shade within r m of a point (a ring sample) */
+function shadeFrac(la,lo,r){let n=0,s=0;for(const fr of [0,.5,1])for(let i=0;i<(fr?12:1);i++){const p=fr?offset(la,lo,r*fr,i/12*2*Math.PI):[la,lo];n++;if(inShade(p[0],p[1]))s++}return s/n}
+/* does this species seek sun or shade right now? +1 sun, -1 shade, 0 doesn't care. Warm-blooded flyers bask when it's cool, everything hides from real heat */
+function sunPref(id){const g=sG(id),f=sFam(id),k=sK(id);const w=S.wx&&S.wx.cur;const T=w?w.temperature_2m:70;
+  if(k==="p")return 0;if(k==="f")return g==="lichen"?0:-1;if(g==="mol"||g==="crawl")return -1;
+  if(/Culicidae|Blattidae|Blattellidae|Blaberidae|Pholcidae|Dysderidae|Agelenidae|Rhaphidophoridae|Forficulidae|Anisolabididae|Lepismatidae|Entomobryidae|Psychodidae|Trichoniscidae/.test(f))return -1;
+  const sunny=(g==="lep"&&BUTTER.has(f))||g==="odo"||/Acrididae|Cicadidae|Apidae|Halictidae|Megachilidae|Andrenidae|Colletidae|Bombyliidae|Sphecidae|Crabronidae|Pompilidae|Vespidae|Salticidae|Oxyopidae|Asilidae|Coccinellidae|Buprestidae|Mutillidae/.test(f);
+  if(sunny)return T>=93?-1:T<86?1:0;return T>=96?-1:0}
+/* the condition: how well the light around you suits it, scaled by how strong the contrast is. Small, like the wind and humidity factors (about ±12% at most). */
+function shadeF(id,why){if(S.f.shade===0||!SHD.polys.length||!(SHD.k>0)||S.la==null||nightNow())return 1;const pref=sunPref(id);if(!pref)return 1;
+  if(SHD.fr==null)SHD.fr=shadeFrac(S.la,S.lo,Math.min(60,(S.lastCalc&&S.lastCalc.C?S.lastCalc.C.R:60)));const fr=SHD.fr;/* only buildings and mapped trees cast shadows here, so an all-sun or all-shade reading only counts where buildings are mapped all around */if((fr<.05||fr>.95)&&SHD.polys.length<40)return 1;const want=pref<0?fr:1-fr;/* share of ground in the light it wants */
+  const f=1+.24*SHD.k*(want-.5);if(Math.abs(f-1)<.03)return 1;if(Math.abs(f-1)<.05)why=null;
+  if(why)why.push([pref<0?"🌳":"☀️",pref<0?(want>=.5?`Plenty of shade around you (${Math.round(fr*100)}%), which it seeks out`:`Little shade around you (${Math.round(fr*100)}%), and it hides from the sun`):(want>=.5?`Sunny ground around you (${Math.round((1-fr)*100)}% in sun): good for basking`:`Mostly shaded around you (${Math.round(fr*100)}%): it prefers sunny patches`)]);return f}
+/* placing: a modeled bubble moves at most 12 m, and only when the contrast is strong and a better patch is right there. Records, live sightings, your finds, pins, tracked bubbles and micro or seed spots never move. */
+const SHA=new Map();
+function shadeShift(){if(S.f.shade===0||!(SHD.k>=.55)||!SHD.polys.length||S.custom||S.drive||!["auto","walk","hunt"].includes(S.mode)||nightNow())return;const tk=TRK&&TRK.key;
+  for(const b of S.bub||[]){if(b._sh0||b.live||b.pin||b.mine||!b.id||!b.r||b.key===tk||b.col==="grey"||b.ring)continue;const pa=PANCH.get(b.id);if(!pa||pa.k!=="f")continue;/* only bubbles placed by habitat fit; records, hosts, seeds, spots and finds stay put */
+    const pref=sunPref(b.id);if(!pref)continue;b._sh0=[b.la,b.lo];const want=pref<0;const c=SHA.get(b.key);
+    if(c&&c.a[0]===b.la&&c.a[1]===b.lo&&(c.p?inShade(c.p[0],c.p[1])===want:inShade(b.la,b.lo)===want)){if(c.p){b.la=c.p[0];b.lo=c.p[1];b.shz={want,d:c.d}}continue}
+    if(inShade(b.la,b.lo)===want){SHA.set(b.key,{a:[b.la,b.lo],p:null});continue}
+    let best=null;for(const r of [4,8,12])for(let i=0;i<12&&!best;i++){const p=offset(b.la,b.lo,r,i/12*2*Math.PI+(h32(b.key)%6)*.1);if(inShade(p[0],p[1])===want&&shadeFrac(p[0],p[1],3)>=(want?.6:0)&&(want||shadeFrac(p[0],p[1],3)<=.4))best={p,d:r}}
+    SHA.set(b.key,{a:[b.la,b.lo],p:best?best.p:null,d:best?best.d:0});if(best){b.la=best.p[0];b.lo=best.p[1];b.shz={want,d:best.d}}}}
+/* ---------- listening: the microphone picks out a singing, chirping, buzzing or stridulating animal, reads its pitch and rhythm,
+   and matches it to sound types, weighted by what the map says is likely here now. Nothing is recorded or sent anywhere. ---------- */
+const SND=[
+ {k:"fcr",n:"Field or house cricket",e:"🦗",f:[3300,5600],pat:"chirp",alt:["trill"],rate:[.8,5],tonal:1,when:"night",m:id=>sFam(id)==="Gryllidae",how:"Clear, musical chirps of a few quick pulses, repeated a few times a second, from grass, cracks and debris.",dol:1},
+ {k:"tcr",n:"Tree cricket",e:"🦗",f:[1700,3600],pat:"trill",alt:["chirp"],rate:[.8,4],tonal:1,when:"night",m:id=>sFam(id)==="Oecanthidae",how:"A soft, pure, steady trill (or slow even chirps) from shrubs and tall weeds; it seems to come from everywhere.",dol:1},
+ {k:"scl",n:"Scaly cricket",e:"🦗",f:[4500,8500],pat:"trill",alt:["chirp"],tonal:1,when:"night",m:id=>sFam(id)==="Mogoplistidae",how:"A faint, high, buzzy trill from shrubs and leaf litter."},
+ {k:"kat",n:"Katydid",e:"🦗",f:[6000,18000],pat:"tick",alt:["chirp","buzz","crackle"],rate:[.3,8],tonal:0,when:"night",m:id=>sFam(id)==="Tettigoniidae"&&sGen(id)!=="Neoconocephalus",how:"Dry, high ticks, lisps or zips from trees and shrubs. Bush katydids tick slowly; anglewings tick in a speeding series."},
+ {k:"con",n:"Conehead katydid",e:"🦗",f:[8000,16000],pat:"buzz",tonal:0,when:"night",m:id=>sGen(id)==="Neoconocephalus",how:"A loud, continuous high buzz, like an electric wire."},
+ {k:"cic",n:"Cicada",e:"🔊",f:[3000,10000],pat:"buzz",alt:["trill","tick"],tonal:0,when:"day",m:id=>sFam(id)==="Cicadidae",how:"A loud buzz, rattle or click series from shrubs and trees on warm days."},
+ {k:"crp",n:"Band-winged grasshopper in flight",e:"🦗",f:[1500,9000],pat:"crackle",alt:["tick"],tonal:0,when:"day",m:id=>sFam(id)==="Acrididae"&&/^(Trimerotropis|Dissosteira|Arphia|Conozoa|Leprus|Spharagemon|Circotettix|Derotmema|Xanthippus)$/.test(sGen(id)),how:"A dry crackle or snapping in flight (crepitation) over warm, open ground."},
+ {k:"mos",n:"Mosquito",e:"🦟",f:[300,900],pat:"whine",alt:["hum"],tonal:1,when:"any",m:id=>sFam(id)==="Culicidae",how:"A thin, high whine near your ear: females about 400 to 600 beats a second, males higher."},
+ {k:"bmb",n:"Bumble or carpenter bee",e:"🐝",f:[95,215],pat:"hum",alt:["whine"],tonal:1,when:"day",m:id=>/^(Bombus|Xylocopa)$/.test(sGen(id)),how:"A deep, loud drone; carpenter bee males hover and patrol, bumble bees work the flowers."},
+ {k:"bee",n:"Honey bee or other bee",e:"🐝",f:[190,320],pat:"hum",alt:["whine"],tonal:1,when:"day",m:id=>/Apidae|Halictidae|Megachilidae|Andrenidae|Colletidae/.test(sFam(id))&&!/^(Bombus|Xylocopa)$/.test(sGen(id)),how:"A mid-pitched hum around flowers, water or a hive."},
+ {k:"son",n:"Buzz-pollinating bee",e:"🐝",f:[280,450],pat:"burst",alt:["hum","whine"],tonal:1,when:"day",m:id=>/^(Bombus|Xylocopa|Anthophora|Diadasia|Svastra|Melissodes)$/.test(sGen(id)),how:"Short, loud buzz bursts as a bee shakes pollen out of a flower (nightshade, manzanita, tomato)."},
+ {k:"fly",n:"Fly or hover fly",e:"🪰",f:[130,270],pat:"hum",alt:["burst"],tonal:1,when:"day",m:id=>sG(id)==="dip"&&/Syrphidae|Calliphoridae|Muscidae|Sarcophagidae|Bombyliidae|Tabanidae|Stratiomyidae|Asilidae/.test(sFam(id)),how:"A buzzing hum with stops; hover flies hang in one spot, bee flies whine low over bare ground."},
+ {k:"wsp",n:"Wasp",e:"🐝",f:[120,260],pat:"hum",alt:["burst"],tonal:1,when:"day",m:id=>/Vespidae|Sphecidae|Crabronidae|Pompilidae|Scoliidae/.test(sFam(id)),how:"A hum; tarantula hawks and mud daubers make a loud, low drone."},
+ {k:"sqk",n:"Squeak when disturbed",e:"🐜",f:[1800,9500],pat:"squeak",alt:["chirp","burst"],tonal:1,when:"any",m:id=>/Mutillidae|Cerambycidae|Pleocomidae/.test(sFam(id))||sGen(id)==="Polyphylla",how:"Velvet ants, longhorn beetles and ten-lined June beetles squeak or hiss when held or poked."},
+ {k:"hss",n:"Hiss or rasp",e:"🐞",f:[3000,12000],pat:"burst",alt:["crackle"],tonal:0,when:"any",m:id=>/Reduviidae|Belostomatidae|Pleocomidae/.test(sFam(id))||sGen(id)==="Polyphylla",how:"A short rasp: assassin bugs and giant water bugs scrape their beak, June beetles hiss when picked up."},
+ {k:"frg",n:"Pacific chorus frog",e:"🐸",f:[900,2700],pat:"chirp",alt:["trill","burst"],rate:[.6,3],tonal:0,when:"night",nb:1,how:"A two-part “rib-bit”, often a whole chorus near water after rain. Not a bug."},
+ {k:"brd",n:"Bird song",e:"🐦",f:[1200,8500],pat:"varied",alt:["chirp","squeak"],tonal:1,when:"any",nb:1,how:"A song that keeps changing pitch. Mockingbirds sing all night here in spring and summer. Not a bug."},
+ {k:"mch",n:"Machine hum",e:"🔌",f:[100,400],pat:"steady",alt:["hum"],tonal:1,when:"any",nb:1,how:"A perfectly steady hum (fridge, air conditioner, transformer, pool pump). Move away from it."}];
+const PAT={chirp:"chirps in a steady rhythm",trill:"a steady trill",buzz:"a continuous buzz",tick:"ticks or lisps",crackle:"crackling",whine:"a thin whine",hum:"a hum",burst:"short buzz bursts",squeak:"squeaks",varied:"a song that changes pitch",steady:"a perfectly steady tone"};
+/* read the last 3 s of sound: main pitch, how much of the time it's on, its rhythm, and whether it's a pure tone or a hiss */
+function sndFeat(B,fps,binHz){const N=B.length;if(N<fps)return null;const act=B.filter(x=>x.c>=11);const duty=act.length/N;if(act.length<Math.max(3,N*.06))return {quiet:1,duty};
+  const lg=act.map(x=>Math.log2(x.f)).sort((a,b)=>a-b);const hist=new Map();for(const v of lg){const k=Math.round(v*6);hist.set(k,(hist.get(k)||0)+1)}let mk=0,mn=-1;for(const [k,n] of hist)if(n>mn){mn=n;mk=k}
+  const near=act.filter(x=>Math.abs(Math.log2(x.f)-mk/6)<.2);const fs=near.map(x=>x.f).sort((a,b)=>a-b);const fd=fs[Math.floor(fs.length/2)];const ff=near.length/act.length;
+  const mean=lg.reduce((a,b)=>a+b,0)/lg.length;const sd=Math.sqrt(lg.reduce((a,b)=>a+(b-mean)*(b-mean),0)/lg.length);
+  const bw=near.reduce((a,b)=>a+b.bw,0)/Math.max(1,near.length);const tonal=bw<.2;
+  const e=B.map(x=>Math.abs(Math.log2(x.f)-Math.log2(fd))<.2?Math.max(0,x.c):0);const dutyF=e.filter(v=>v>=11).length/N;const m=e.reduce((a,b)=>a+b,0)/N;const v=e.map(x=>x-m);const v0=v.reduce((a,b)=>a+b*b,0)||1;
+  let bl=0,br=0;for(let L=2;L<=Math.min(N/2,fps*1.6);L++){let s=0;for(let i=L;i<N;i++)s+=v[i]*v[i-L];s/=v0;if(s>br+.02){br=s;bl=L}}let rate=br>=.3?fps/bl:0;
+  let ev=0;for(let i=1;i<N;i++)if(e[i]>=11&&e[i-1]<11)ev++;const evs=ev/(N/fps);
+  const fsd=Math.sqrt(near.reduce((a,b)=>a+(Math.log2(b.f)-Math.log2(fd))**2,0)/Math.max(1,near.length));
+  const steady=dutyF>=.9&&fsd<.004&&fd<500&&near.every(x=>Math.abs(x.c-near[0].c)<6);
+  let pat;if(steady)pat="steady";else if(sd>.35&&tonal&&ff<.75)pat="varied";else if(dutyF>=.7)pat=fd<330?"hum":fd<1000&&tonal?"whine":tonal?"trill":"buzz";
+  else if(rate&&dutyF>=.1&&(tonal||fd<3000))pat=fd<1000?"burst":"chirp";else if(fd<1000)pat="burst";else if(!tonal&&fd>=5000&&(rate||evs>=.25))pat="tick";else if(!tonal)pat="crackle";else pat=rate&&dutyF>=.1?"chirp":"squeak";
+  return {fd,duty:dutyF,rate,tonal,bw,pat,sd,evs,steady}}
+/* score each sound type against what was heard, then lean on what the map says is around */
+function sndMatch(X){const lt=lightNow();const N=S.lastCalc;const out=[];
+  for(const P of SND){let s=P.pat===X.pat?1:(P.alt||[]).includes(X.pat)?.5:.06;const lf=Math.log2(X.fd);const lo=Math.log2(P.f[0]),hi=Math.log2(P.f[1]);const o=lf<lo?lo-lf:lf>hi?lf-hi:0;s*=Math.exp(-Math.pow(o/.3,2));
+    if(P.rate&&X.rate&&(X.pat==="chirp"||X.pat==="tick"))s*=X.rate>=P.rate[0]&&X.rate<=P.rate[1]?1:.55;if(P.tonal!=null&&!!P.tonal!==!!X.tonal)s*=.6;
+    if(P.when==="night"&&lt==="day")s*=.3;if(P.when==="day"&&lt==="night")s*=.3;
+    let sp=[];if(!P.nb){for(const id in SP){if(sK(+id)!=="a"||!P.m(+id))continue;const r=N&&N.by.get(+id);const mo=mshare(+id,new Date(tnow()).getMonth());sp.push({id:+id,p:r?r.p:Math.min(.08,.02*mo)})}if(!sp.length)continue;sp.sort((a,b)=>b.p-a.p);const tot=sp.reduce((a,b)=>a+b.p,0);s*=.35+Math.min(1,tot*1.4)}else s*=P.k==="frg"&&N&&N.C&&N.C.H&&N.C.H.wd>400?.25:.55;if(P.k==="sqk"||P.k==="hss")s*=.5;/* only when handled */
+    if(s>.02)out.push({P,s,sp:sp.slice(0,4)})}
+  return out.sort((a,b)=>b.s-a.s)}
+let LSN=null;
+async function openListen(){if(LSN)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!(window.AudioContext||window.webkitAudioContext)){toast("This phone's browser can't listen with the microphone here");return}
+  const ov=document.createElement("div");ov.id="listen";ov.innerHTML=`<div class="lstop"><button class="lvb" id="lsX" aria-label="Stop listening">✕</button><div class="lvst" id="lsSt">Starting the microphone…</div><span></span></div>
+   <canvas id="lsSpec" width="360" height="150"></canvas><div class="lsax"><span>100 Hz</span><span>1 kHz</span><span>10 kHz</span></div>
+   <div class="lsnow" id="lsNow"><b>Listening…</b><small>Hold the phone toward the sound and stay still. Nothing is recorded.</small></div><div id="lsRes" class="lsres"></div>
+   <p class="fine lsnote">Works best outside, away from cars, fans and air conditioners. Very high katydid calls can be beyond a phone's microphone.</p>`;
+  document.body.appendChild(ov);const st={on:true,B:[],ema:new Map(),stream:null,ctx:null,iv:0,wl:null,lastA:0};LSN=st;
+  const close=()=>{st.on=false;clearInterval(st.iv);try{st.stream&&st.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{st.ctx&&st.ctx.close()}catch(e){}try{st.wl&&st.wl.release()}catch(e){}ov.remove();LSN=null};st.close=close;$("#lsX").onclick=close;
+  try{st.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false})}catch(e){close();toast("Microphone is blocked. Allow it for this site in your phone's settings");return}
+  if(!st.on){st.stream.getTracks().forEach(t=>t.stop());return}
+  try{if(navigator.wakeLock)st.wl=await navigator.wakeLock.request("screen")}catch(e){}
+  const AC=window.AudioContext||window.webkitAudioContext;const ctx=new AC();st.ctx=ctx;try{await ctx.resume()}catch(e){}const src=ctx.createMediaStreamSource(st.stream);const an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0;src.connect(an);
+  const sr=ctx.sampleRate,binHz=sr/an.fftSize,nb=an.frequencyBinCount;const spec=new Float32Array(nb);const fps=40;const b0=Math.max(2,Math.round(90/binHz)),b1=Math.min(nb-2,Math.round(Math.min(19000,sr/2-200)/binHz));
+  const cv=$("#lsSpec"),g=cv.getContext("2d");g.fillStyle="#0b1220";g.fillRect(0,0,cv.width,cv.height);const yOf=f=>cv.height-cv.height*Math.log(f/100)/Math.log(200);
+  const CM=[[11,18,32],[88,28,135],[230,70,90],[255,214,110]];const col=v=>{const t=Math.max(0,Math.min(1,(v-4)/34))*3;const i=Math.min(2,Math.floor(t)),f=t-i;const a=CM[i],b=CM[i+1];return `rgb(${Math.round(a[0]+(b[0]-a[0])*f)},${Math.round(a[1]+(b[1]-a[1])*f)},${Math.round(a[2]+(b[2]-a[2])*f)})`};
+  $("#lsSt").textContent="Listening";const sc=[];
+  st.iv=setInterval(()=>{if(!st.on)return;an.getFloatFrequencyData(spec);
+    /* each bin against its neighborhood (about a third of an octave around it), so a song stands out from steady background noise */
+    let pk=-1,pc=-1e9,bw=1;sc.length=0;const W=8;const sorted=Array.from(spec.subarray(b0,b1)).sort((a,b)=>a-b);const med=sorted[Math.floor(sorted.length/2)];
+    for(let i=b0;i<b1;i++){const w=Math.max(W,Math.round(i*.12));let s=0,n=0;for(let j=Math.max(b0,i-w);j<=Math.min(b1-1,i+w);j+=2){if(Math.abs(j-i)<3)continue;s+=spec[j];n++}const loc=n?s/n:med;const c=Math.min(spec[i]-loc,spec[i]-med);sc[i]=c;if(c>pc&&spec[i]>-95){pc=c;pk=i}}
+    let f=pk*binHz;if(pk>b0&&pk<b1-1){const a=spec[pk-1],b=spec[pk],c=spec[pk+1];const d=(a-c)/(2*(a-2*b+c)||1);f=(pk+Math.max(-.5,Math.min(.5,d)))*binHz;/* how spread out the sound is around its peak: share of bins within 10 dB of it across a band ±25% wide (a pure tone fills almost none, a hiss or click most) */const w2=Math.max(14,Math.round(pk*.25)),lo2=Math.max(b0,pk-w2),hi2=Math.min(b1-1,pk+w2);let nn=0;for(let q=lo2;q<=hi2;q++)if(spec[q]>b-10)nn++;bw=nn/Math.max(1,hi2-lo2+1)}
+    st.B.push({f:Math.max(60,f),c:pc,bw});if(st.B.length>fps*3)st.B.shift();
+    g.drawImage(cv,-1,0);for(let y=0;y<cv.height;y++){const fq=100*Math.pow(200,(cv.height-y)/cv.height);const i=Math.round(fq/binHz);g.fillStyle=col(i>=b0&&i<b1?sc[i]||0:0);g.fillRect(cv.width-1,y,1,1)}
+    const now=Date.now();if(now-st.lastA>500){st.lastA=now;lsUpdate(st,fps,binHz)}},1000/fps)}
+function lsUpdate(st,fps,binHz){const X=sndFeat(st.B,fps,binHz);const nowEl=$("#lsNow"),res=$("#lsRes");if(!nowEl)return;
+  const M=X&&!X.quiet?sndMatch(X):[];const z=M.reduce((a,b)=>a+b.s,0)+.25;const cur=new Map(M.map(m=>[m.P.k,m.s/z]));
+  for(const k of new Set([...cur.keys(),...st.ema.keys()])){const v=(st.ema.get(k)||0)*.65+(cur.get(k)||0)*.35;if(v<.01)st.ema.delete(k);else st.ema.set(k,v)}
+  const top=[...st.ema.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>({P:SND.find(p=>p.k===k),v,m:M.find(m=>m.P.k===k)}));
+  if(!X||X.quiet){nowEl.innerHTML=`<b>Listening…</b><small>${top.length?"Quiet right now":"Nothing singing that I can pick out yet"}</small>`}
+  else{const tm=X.pat==="chirp"&&X.rate?` · ${X.rate.toFixed(1)} chirps/s`:"";nowEl.innerHTML=`<b>Hearing ${esc(PAT[X.pat]||X.pat)}</b><small>Main pitch ${X.fd>=1000?(X.fd/1000).toFixed(1)+" kHz":Math.round(X.fd)+" Hz"}${tm}${X.tonal?" · pure tone":" · hissy"}</small>`}
+  if(!top.length){res.innerHTML="";return}
+  const T=S.wx&&S.wx.cur?Math.round(S.wx.cur.temperature_2m):null;
+  res.innerHTML=top.map(({P,v,m},i)=>{const sp=(m&&m.sp)||sndMatch({fd:Math.sqrt(P.f[0]*P.f[1]),pat:P.pat,tonal:P.tonal,rate:0}).find(q=>q.P.k===P.k)?.sp||[];const pct=Math.round(v*100);
+    const dol=P.dol&&X&&X.pat==="chirp"&&X.rate&&m?`<p class="fine">🌡️ Cricket thermometer: about ${Math.round(X.rate*14+40)}°F (chirps in 14 s + 40, a rough rule)${T!=null?`; the weather says ${T}°F`:""}.</p>`:"";
+    return `<div class="lscard${i===0?" best":""}"><div class="lsh"><span class="lse">${P.e}</span><b>${esc(P.n)}</b><em>${pct}%</em></div><p class="fine">${esc(P.how)}</p>${dol}
+     ${P.nb?"":sp.length?`<div class="lssp">${sp.map(q=>`<button type="button" class="trow2" data-id="${q.id}"><span class="th" style="${thumbCss(q.id)||""}">${thumbCss(q.id)?"":gEm(q.id)}</span><b>${esc(sN(q.id))}</b><small>${esc(sS(q.id))} · ${Math.max(1,Math.round(q.p*100))}% here · tap to log as heard</small></button>`).join("")}</div>`:""}</div>`}).join("");
+  res.querySelectorAll(".trow2").forEach(b=>b.onclick=()=>heardSave(+b.dataset.id))}
+function heardSave(id){const card=$("#card");const bf=bestFix();const la=bf[0],lo=bf[1];const t=tnow();const r=S.lastCalc&&S.lastCalc.by.get(id);const ak=la!=null?areaFor(la,lo):null;
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div><span class="pill" style="background:#5f3dc4;color:#fff">👂 Heard, not seen</span></div></div></div>
+   <p class="fine">A sound alone is a good clue, not a sure ID. Save it as heard, and try to see or photograph it to confirm.</p>
+   <label class="rrow" style="margin:6px 0">Note <input id="hdN" type="text" maxlength="200" placeholder="how many calling, from where..."></label>
+   <label class="trow"><input type="checkbox" id="hdPin" ${la!=null?"checked":"disabled"}> Pin it on the map (My finds)</label>
+   <label class="trow"><input type="checkbox" id="hdJ" ${inJ(id)?"":"disabled"}> Check it off in my species list${inJ(id)?"":" (not in your list)"}</label>
+   <div class="cact"><button class="btn" id="hdS">Save as heard</button><button class="btn ghost" id="hdC">Keep listening</button></div>`;
+  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;$("#hdC").onclick=closeCard;
+  $("#hdS").onclick=()=>{if($("#hdPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,heard:1};const n=$("#hdN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
+    if($("#hdJ").checked)queueJ({id,area:ak||"all",t});closeCard();toast("Saved as heard: "+sN(id));habDirty=true;recalc(true)}}
+/* ---------- survey mode: a timed point count. Stand in one spot, count everything you see or hear for 5 to 20 minutes,
+   and the species the map expected but you didn't find are logged as absent. Exports a field data sheet (CSV). ---------- */
+const SURV=LS.get("fm_surv",[]);let SV=LS.get("fm_sv",null),svT=0;
+const DET={s:"👁 seen",h:"👂 heard",p:"📷 photo"};
+function svSave(){LS.set("fm_sv",SV)}
+function surveySetup(){if(SV){openSurvey();return}if(S.la==null){toast("Turn on your location first");return}const card=$("#card");let dur=10,R=25,kinds={a:1,p:0,f:0};
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 4px">📋 Point count survey</h3><p class="fine">Stand in one spot and count every individual you see or hear until the timer ends. The map lists what it expects here, so you can tap as you go; species it expected that you don't find are saved as absent, which teaches the odds. You get a field data sheet (CSV) at the end.</p>
+   <h4 class="zh">How long</h4><div class="ftabs" id="svD">${[5,10,15,20].map(m=>`<button class="ft${m===dur?" on":""}" data-v="${m}">${m} min</button>`).join("")}</div>
+   <h4 class="zh">Count within</h4><div class="ftabs" id="svR">${[10,25,50,100].map(m=>`<button class="ft${m===R?" on":""}" data-v="${m}">${m} m</button>`).join("")}</div>
+   <h4 class="zh">What to count</h4><div class="ftabs" id="svK">${[["a","🐞 Bugs"],["p","🌿 Plants"],["f","🍄 Fungi"]].map(([k,l])=>`<button class="ft${kinds[k]?" on":""}" data-k="${k}">${l}</button>`).join("")}</div>
+   <label class="rrow">Note <input id="svN" type="text" maxlength="200" placeholder="site, sky, who's with you..."></label>
+   <div class="cact"><button class="btn" id="svGo">▶ Start the count</button></div><p class="fine">${esc((HAB[habAt(S.la,S.lo)]||HAB.res)[0])} · ±${Math.round(S.acc||0)} m GPS</p>`;
+  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;
+  const sel=(id,fn)=>$(id).querySelectorAll(".ft").forEach(b=>b.onclick=()=>{fn(b);$(id).querySelectorAll(".ft").forEach(x=>x.classList.toggle("on",x===b))});
+  sel("#svD",b=>dur=+b.dataset.v);sel("#svR",b=>R=+b.dataset.v);$("#svK").querySelectorAll(".ft").forEach(b=>b.onclick=()=>{kinds[b.dataset.k]=kinds[b.dataset.k]?0:1;if(!kinds.a&&!kinds.p&&!kinds.f)kinds[b.dataset.k]=1;b.classList.toggle("on",!!kinds[b.dataset.k])});
+  $("#svGo").onclick=()=>{const bf=bestFix();const w=S.wx&&S.wx.cur;const exp=(S.lastCalc?S.lastCalc.res:[]).filter(r=>kinds[sK(r.id)]&&r.p>=.08).slice(0,30).map(r=>({id:r.id,p:Math.round(r.p*100)/100,p0:r.p0!=null?Math.round(r.p0*100)/100:null}));
+    SV={id:"S"+Date.now().toString(36),t0:tnow(),dur,R,la:+bf[0].toFixed(6),lo:+bf[1].toFixed(6),acc:Math.round(S.acc||0),hab:(HAB[habAt(bf[0],bf[1])]||HAB.res)[0],area:((F.areas.find(a=>a.k===areaFor(bf[0],bf[1]))||{}).name)||"",
+      wx:w?{T:Math.round(w.temperature_2m),ws:Math.round(w.wind_speed_10m),cc:w.cloud_cover,rh:w.relative_humidity_2m,code:w.weather_code}:null,light:lightNow(),kinds,note:$("#svN").value.trim(),exp,cnt:{},det:{}};svSave();closeCard();survTick();openSurvey();toast("Survey started: "+dur+" minutes")}}
+function survLeft(){return SV?SV.t0+SV.dur*60e3-tnow():0}
+function survTick(){clearInterval(svT);const el=$("#survBar");if(!SV){if(el)el.classList.add("hidden");drawSurvRing();return}drawSurvRing();
+  const upd=()=>{if(!SV){clearInterval(svT);return}const ms=survLeft();const n=Object.values(SV.cnt).filter(v=>v>0).length;if(el){el.innerHTML=ms>0?`📋 Survey ${Math.floor(ms/60e3)}:${String(Math.floor(ms/1e3)%60).padStart(2,"0")} · ${n} species`:"📋 Time's up · tap to finish";el.classList.remove("hidden");el.onclick=openSurvey}
+    if(ms<=0&&!SV.done){SV.done=1;svSave();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}toast("Time's up! Finish your count");openSurvey()}};upd();svT=setInterval(upd,1000)}
+function drawSurvRing(){const src=map&&map.getSource("surv");if(!src)return;if(!SV){src.setData({type:"FeatureCollection",features:[]});return}const ring=[];for(let i=0;i<=48;i++){const p=offset(SV.la,SV.lo,SV.R,i/48*2*Math.PI);ring.push([p[1],p[0]])}src.setData({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:ring}})}
+function openSurvey(){if(!SV)return;const card=$("#card");const ids=()=>{const a=SV.exp.map(x=>x.id);for(const k of Object.keys(SV.cnt))if(!a.includes(+k))a.unshift(+k);return a};
+  const row=id=>{const n=SV.cnt[id]||0;const e=SV.exp.find(x=>x.id===id);return `<div class="svrow${n?" on":""}" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><span class="svn"><b>${esc(sN(id))}</b><small>${e?Math.round(e.p*100)+"% expected":"added by you"}${n?` · <button type="button" class="svdet">${DET[SV.det[id]||"s"]}</button>`:""}</small></span><button type="button" class="svm" aria-label="One less">−</button><b class="svc">${n}</b><button type="button" class="svp" aria-label="One more">+</button></div>`};
+  const draw=()=>{const ms=survLeft();card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">📋 Point count · ${ms>0?Math.ceil(ms/60e3)+" min left":"time's up"}</h3><p class="fine">${SV.R} m around your spot · ${esc(SV.hab)}. Tap + for each one you see or hear; tap 👁 to switch to heard or photo.</p>
+     <div class="trkin"><input id="svQ" type="search" placeholder="Add something not on the list" autocomplete="off"></div><div class="lgres" id="svRes"></div><div id="svL">${ids().map(row).join("")}</div>
+     <div class="cact"><button class="btn" id="svF">✓ Finish and save</button><button class="btn ghost" id="svX">Cancel survey</button></div>`;
+    card.classList.remove("hidden");$("#cX").onclick=closeCard;
+    card.querySelectorAll(".svrow").forEach(r=>{const id=+r.dataset.id;r.querySelector(".svp").onclick=e=>{e.stopPropagation();SV.cnt[id]=(SV.cnt[id]||0)+1;svSave();draw()};r.querySelector(".svm").onclick=e=>{e.stopPropagation();SV.cnt[id]=Math.max(0,(SV.cnt[id]||0)-1);svSave();draw()};const d=r.querySelector(".svdet");if(d)d.onclick=e=>{e.stopPropagation();const o=["s","h","p"];SV.det[id]=o[(o.indexOf(SV.det[id]||"s")+1)%3];svSave();draw()}});
+    $("#svQ").oninput=e=>{const q=e.target.value;const L=q.trim()?taxSearch(q,SV.kinds,12).filter(x=>x.t==="sp").map(x=>+x.v):[];$("#svRes").innerHTML=L.map(id=>`<button type="button" class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(sS(id))}</small></button>`).join("");$("#svRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const id=+b.dataset.id;SV.cnt[id]=(SV.cnt[id]||0)+1;svSave();draw()})};
+    $("#svF").onclick=survFinish;$("#svX").onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to discard it";return}SV=null;svSave();survTick();closeCard();toast("Survey discarded")}};draw()}
+function survFinish(){if(!SV)return;const t1=tnow();const mins=Math.max(1,Math.round(Math.min(t1-SV.t0,SV.dur*60e3+5*60e3)/60e3*10)/10);const rec=Object.assign({},SV,{t1,mins});delete rec.done;
+  rec.sp=Object.entries(SV.cnt).filter(([,n])=>n>0).map(([id,n])=>{const e=SV.exp.find(x=>x.id===+id);return {id:+id,n,det:SV.det[id]||"s",p:e?e.p:null}});
+  rec.abs=SV.exp.filter(x=>!(SV.cnt[x.id]>0)).map(x=>({id:x.id,p:x.p}));delete rec.cnt;delete rec.det;delete rec.exp;rec.exp=SV.exp.length;
+  /* presence counts as a find; absence of a species the map gave 30%+ counts as a "Not here", weighted by how long and how wide you looked */
+  const eff=Math.min(8,mins*Math.min(1,SV.R/100));for(const s of rec.sp){const e=SV.exp.find(x=>x.id===s.id);LOG.push({id:s.id,la:SV.la,lo:SV.lo,t:t1,st:"survey",p:e?e.p:null,p0:e?e.p0:null,miss:0,surv:rec.id,n:s.n,heard:s.det==="h"?1:undefined})}
+  for(const a of SV.exp)if(!(SV.cnt[a.id]>0)&&a.p>=.3)LOG.push({id:a.id,la:SV.la,lo:SV.lo,t:t1,st:"survey",p:a.p,p0:a.p0,miss:1,eff,surv:rec.id});LS.set("fm_log",LOG);
+  SURV.unshift(rec);if(SURV.length>300)SURV.length=300;LS.set("fm_surv",SURV);SV=null;svSave();survTick();habDirty=true;recalc(true);survSummary(rec)}
+function survSummary(rec){const card=$("#card");const ind=rec.sp.reduce((a,b)=>a+b.n,0);
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">📋 Survey saved</h3><p class="fine">${new Date(rec.t0).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})} · ${rec.mins} min · ${rec.R} m · ${esc(rec.hab)}${rec.wx?` · ${rec.wx.T}°F, wind ${rec.wx.ws} mph`:""}</p>
+   <div class="svsum"><div><b>${rec.sp.length}</b><small>species</small></div><div><b>${ind}</b><small>individuals</small></div><div><b>${rec.abs.length}</b><small>expected, not found</small></div></div>
+   ${rec.sp.length?`<h4 class="zh">Present</h4><ul class="why">${rec.sp.sort((a,b)=>b.n-a.n).map(s=>`<li data-id="${s.id}"><span>${s.n}×</span><span>${esc(sN(s.id))} <small>${DET[s.det]}</small></span></li>`).join("")}</ul>`:""}
+   ${rec.abs.length?`<h4 class="zh">Expected but not found</h4><p class="fine">${rec.abs.slice(0,15).map(a=>esc(sN(a.id))+" ("+Math.round(a.p*100)+"%)").join(", ")}${rec.abs.length>15?"…":""}</p>`:""}
+   <div class="cact"><button class="btn" id="svCsv">⬇ Field sheet (CSV)</button><button class="btn ghost" id="svAll">All surveys</button></div>`;
+  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;$("#svCsv").onclick=()=>survCSV([rec]);$("#svAll").onclick=()=>survCSV(SURV)}
+function survCSV(L){if(!L.length){toast("No surveys yet");return}const H=["survey_id","date","start","end","minutes","latitude","longitude","gps_accuracy_m","radius_m","area","habitat","light","temp_F","wind_mph","cloud_pct","humidity_pct","note","status","common_name","scientific_name","inat_taxon_id","group","count","detection","map_odds_pct"];
+  const rows=[H.join(",")];for(const r of L){const d=new Date(r.t0);const base=[r.id,ymd(r.t0),hhmm(r.t0),hhmm(r.t1),r.mins,r.la,r.lo,r.acc,r.R,r.area,r.hab,r.light,r.wx?r.wx.T:"",r.wx?r.wx.ws:"",r.wx?r.wx.cc:"",r.wx?r.wx.rh:"",r.note];void d;
+    for(const s of r.sp)rows.push(base.concat(["present",sN(s.id),sS(s.id),s.id,(GROUPS[sG(s.id)]||GROUPS.oth)[0],s.n,{s:"seen",h:"heard",p:"photo"}[s.det],s.p!=null?Math.round(s.p*100):""]).map(csvQ).join(","));
+    for(const a of r.abs)rows.push(base.concat(["absent",sN(a.id),sS(a.id),a.id,(GROUPS[sG(a.id)]||GROUPS.oth)[0],0,"",Math.round(a.p*100)]).map(csvQ).join(","));
+    if(!r.sp.length&&!r.abs.length)rows.push(base.concat(["none","","","","",0,"",""]).map(csvQ).join(","))}
+  saveFile(`field-survey-${L.length===1?L[0].id+"-":""}${ymd(tnow())}.csv`,rows.join("\r\n")+"\r\n","text/csv")}
+/* ---------- bait and trap planner: traps are your own markers (set from My finds), each with targets or the 10 most likely catches for its type,
+   the best night or day to run it from the forecast and the moon, check-back reminders, and catches that feed the odds.
+   The Traps overlay shows only traps, with light reach, scent plumes, the paths bugs take to them, and travel lanes. ---------- */
+const TRAPT={
+ light:{n:"Black-light sheet",e:"💡",when:"night",win:[20,24],chk:[30,"min"],col:"#7048e8",desc:"A white sheet lit with a UV or bright LED light after dark. Moths, beetles, lacewings, caddisflies, true bugs and the spiders that hunt them come in. Check it every half hour."},
+ sugar:{n:"Sugar bait (moth sugaring)",e:"🍯",when:"night",win:[21,25],chk:[60,"min"],col:"#d9480f",desc:"Paint a fermenting mix (brown sugar, very ripe banana, a splash of beer) on tree trunks or posts at dusk, then check with a red-filtered flashlight. Owlet and underwing moths, sap beetles, roaches and ants come to feed."},
+ fruit:{n:"Fermented fruit bait",e:"🍌",when:"day",win:[10,17],chk:[24,"h"],col:"#e67700",desc:"Rotting banana or other fruit on a plate or in a hanging cup, in a sunny, sheltered spot. Draws admirals, ladies and other brush-foots, figeater and sap beetles, fruit flies and wasps."},
+ pitfall:{n:"Pitfall trap (live)",e:"🥤",when:"night",win:[19,31],chk:[12,"h"],col:"#8d5524",desc:"A cup sunk level with the ground with a small roof over it and a stick so tiny animals can climb out. Ground beetles, wolf spiders, isopods, millipedes, crickets and scorpions. Check it every morning and never leave it unchecked."},
+ board:{n:"Cover board",e:"🪵",when:"any",win:null,chk:[3,"d"],col:"#5c3d1e",desc:"A flat board or tile on bare, damp soil. After a week or two, lift it in the cool of the morning to find isopods, millipedes, centipedes, snails, slugs, ground beetles and earwigs, then put it back exactly the same way."},
+ pan:{n:"Pan traps (colored bowls)",e:"🥣",when:"day",win:[9,16],chk:[6,"h"],col:"#f08c00",desc:"Yellow, blue and white bowls of water with a drop of soap, at flower height near blooms, on a sunny, calm day. Small bees, hover flies, bee flies and wasps. Collect them the same afternoon."},
+ berlese:{n:"Leaf-litter funnel (Berlese)",e:"🍂",when:"any",win:null,chk:[2,"d"],col:"#2b8a3e",desc:"Collect damp leaf litter (oak is best) into a funnel with mesh, under a lamp; small animals move down away from the heat into a cup. Springtails, mites, pseudoscorpions, tiny beetles and isopods."}};
+let TRP=LS.get("fm_traps",[]);const saveTRP=()=>LS.set("fm_traps",TRP);
+const TL=LS.get("fm_tl",{});
+const chkMs=ty=>{const c=TRAPT[ty].chk;return c[0]*(c[1]==="min"?6e4:c[1]==="h"?36e5:864e5)};
+/* when the next check is due: ground traps the next morning (a new cover board after a week), lights and baits during their working hours */
+function nextChk(ty,t,first){const D=TRAPT[ty];const at=(d,h)=>{const x=new Date(t);x.setHours(0,0,0,0);return +x+d*864e5+h*36e5};
+  if(ty==="pitfall"){let n=at(0,7);while(n<t+2*36e5)n+=864e5;return n}if(ty==="board"){let n=at(first?7:3,7);return n}
+  if(D.win&&D.when==="night"){const h=new Date(t).getHours();const inWin=h>=D.win[0]||h<D.win[1]-24;if(inWin)return t+chkMs(ty);let n=at(0,D.win[0])+chkMs(ty);if(n<t)n+=864e5;return n}
+  if(D.win&&D.when==="day"&&ty==="pan"){const h=new Date(t).getHours();if(h>=D.win[0]&&h<D.win[1])return Math.min(t+chkMs(ty),at(0,D.win[1]));let n=at(0,D.win[1]);if(n<t)n+=864e5;return n}
+  return t+chkMs(ty)}
+function trapFit0(id,ty){const g=sG(id),f=sFam(id)||"",k=sK(id),fl=SP[id][7]||0,ge=sGen(id),cat=SP[id][5];if(k!=="a")return 0;const nt=!!(fl&4)||!!(fl&8)||cat==="N";const T=(re,v,e)=>re.test(f)?v:e;
+  switch(ty){
+  case "light":if(g==="lep")return BUTTER.has(f)?0:nt?1.5:.7;if(g==="col")return T(/Scarabaeidae|Carabidae|Cerambycidae|Elateridae|Pleocomidae|Dytiscidae|Hydrophilidae|Bostrichidae|Lampyridae|Staphylinidae|Dermestidae|Ptinidae|Tenebrionidae/,nt?1.3:.6,.12);
+    if(g==="hem")return T(/Cicadellidae|Miridae|Corixidae|Belostomatidae|Notonectidae|Lygaeidae|Rhyparochromidae|Delphacidae|Pentatomidae|Reduviidae|Psyllidae|Aphalaridae|Flatidae|Oxycarenidae/,nt?1.1:.55,.08);
+    if(g==="oth")return T(/Chrysopidae|Hemerobiidae|Myrmeleontidae|Raphidiidae|Baetidae|Oligotomidae|Heterotermitidae|Kalotermitidae|Archotermopsidae|Blattidae|Caeciliusidae|Trichopsocidae/,1.1,.06);
+    if(g==="dip")return T(/Culicidae|Chironomidae|Tipulidae|Limoniidae|Psychodidae|Bibionidae|Scatopsidae/,1,.15);if(g==="hym")return T(/Ichneumonidae|Braconidae|Evaniidae|Formicidae|Mutillidae/,.7,.04);
+    if(g==="ort")return T(/Gryllidae|Oecanthidae|Tettigoniidae|Mogoplistidae/,.6,.04);if(g==="spi")return T(/Theridiidae|Araneidae|Pholcidae|Oecobiidae|Uloboridae|Scytodidae|Sparassidae/,.45,.06);return nt?.25:.04;
+  case "sugar":if(g==="lep")return BUTTER.has(f)?.12:T(/Noctuidae|Erebidae|Geometridae|Sphingidae|Notodontidae/,1.5,.35);if(g==="col")return T(/Nitidulidae|Scarabaeidae|Carabidae|Staphylinidae|Tenebrionidae/,.9,.08);
+    if(g==="hym")return f==="Formicidae"?1.1:f==="Vespidae"?.45:.04;if(g==="oth")return T(/Blattidae|Blaberidae|Blattellidae|Forficulidae|Anisolabididae/,1,.06);if(g==="crawl")return T(/Scolopendridae|Lithobiidae|Scutigeridae|Vaejovidae/,.5,.12);
+    if(g==="spi")return T(/Lycosidae|Gnaphosidae|Sparassidae|Corinnidae|Cheiracanthiidae|Anyphaenidae/,.4,.04);if(g==="dip")return T(/Drosophilidae|Muscidae|Calliphoridae|Anthomyiidae|Lonchaeidae|Ulidiidae/,.4,.04);return .04;
+  case "fruit":if(g==="lep")return /^(Vanessa|Nymphalis|Adelpha|Limenitis|Polygonia|Aglais)$/.test(ge)?1.4:f==="Nymphalidae"&&ge!=="Danaus"?.5:T(/Noctuidae|Erebidae/,.3,.06);
+    if(g==="col")return /^(Cotinis|Euphoria|Cremastocheilus)$/.test(ge)?1.5:T(/Nitidulidae/,1.3,T(/Scarabaeidae|Staphylinidae/,.35,.06));
+    if(g==="dip")return T(/Drosophilidae|Ulidiidae|Lonchaeidae|Muscidae|Calliphoridae|Sarcophagidae/,.9,f==="Syrphidae"?.3:.06);if(g==="hym")return f==="Vespidae"?(/^(Vespula|Dolichovespula|Polistes)$/.test(ge)?1.1:.4):f==="Formicidae"?.9:ge==="Apis"?.4:.04;return .04;
+  case "pitfall":if(g==="col")return T(/Carabidae|Tenebrionidae|Staphylinidae|Zopheridae|Scarabaeidae/,1.3,f==="Curculionidae"?.3:.08);
+    if(g==="spi")return T(/Lycosidae|Gnaphosidae|Dysderidae|Corinnidae|Theraphosidae|Euctenizidae|Antrodiaetidae|Halonoproctidae|Trachelidae|Scytodidae/,1.2,f==="Salticidae"?.3:.08);if(g==="crawl")return 1.1;
+    if(g==="ort")return T(/Gryllidae|Rhaphidophoridae|Stenopelmatidae|Tetrigidae/,1.2,f==="Acrididae"?.3:.04);if(g==="oth")return T(/Blattidae|Blaberidae|Blattellidae|Forficulidae|Anisolabididae|Lepismatidae|Entomobryidae|Bourletiellidae|Katiannidae|Dicyrtomidae|Ixodidae/,.9,.08);
+    if(g==="hym")return T(/Formicidae|Mutillidae|Myrmosidae/,1,.04);if(g==="mol")return .4;return .04;
+  case "board":if(g==="crawl")return 1.4;if(g==="mol")return 1.3;if(g==="col")return T(/Carabidae|Tenebrionidae|Staphylinidae|Zopheridae/,1,.08);if(g==="spi")return T(/Gnaphosidae|Dysderidae|Lycosidae|Theridiidae|Trachelidae|Corinnidae|Scytodidae|Pholcidae/,.9,.12);
+    if(g==="oth")return T(/Forficulidae|Anisolabididae|Heterotermitidae|Kalotermitidae|Archotermopsidae|Blattidae|Blattellidae|Blaberidae|Lepismatidae|Scutigerellidae|Entomobryidae|Oligotomidae/,1,.08);if(g==="ort")return T(/Rhaphidophoridae|Gryllidae|Stenopelmatidae/,1,.04);if(g==="hym")return f==="Formicidae"?.8:.04;return .04;
+  case "pan":if(g==="hym")return T(/Halictidae|Andrenidae|Colletidae|Megachilidae|Apidae/,/^(Bombus|Xylocopa)$/.test(ge)?.2:1.3,T(/Crabronidae|Sphecidae|Pompilidae|Chalcididae|Eulophidae|Braconidae|Ichneumonidae|Vespidae/,.6,.12));
+    if(g==="dip")return T(/Syrphidae|Bombyliidae|Tachinidae|Muscidae|Anthomyiidae|Calliphoridae|Dolichopodidae|Stratiomyidae|Tephritidae|Chloropidae|Conopidae|Therevidae/,1,.15);if(g==="hem")return T(/Cicadellidae|Miridae|Lygaeidae|Aphididae|Psyllidae/,.6,.08);
+    if(g==="col")return T(/Melyridae|Mordellidae|Chrysomelidae|Coccinellidae|Cantharidae|Buprestidae|Oedemeridae/,.7,.08);if(g==="oth")return f==="Heterothripidae"?.6:.04;return .04;
+  case "berlese":if(g==="oth")return T(/Entomobryidae|Bourletiellidae|Katiannidae|Dicyrtomidae|Scutigerellidae|Trichopsocidae|Elipsocidae|Caeciliusidae|Heterothripidae|Lepismatidae|Ixodidae/,1.3,.08);
+    if(g==="crawl")return T(/Trichoniscidae|Porcellionidae|Armadillidiidae|Geophilidae|Henicopidae|Lithobiidae|Blaniulidae|Julidae|Paradoxosomatidae|Cryptopidae|Protolophidae/,1.1,.4);if(g==="col")return T(/Staphylinidae|Curculionidae|Carabidae|Ptinidae|Zopheridae/,.8,.08);
+    if(g==="hym")return f==="Formicidae"?.9:.04;if(g==="spi")return T(/Dictynidae|Linyphiidae|Oecobiidae|Dysderidae|Gnaphosidae|Theridiidae/,.6,.08);if(g==="mol")return T(/Discidae|Oxychilidae|Gastrodontidae|Cochlicopidae|Agriolimacidae/,.6,.2);return .04}
+  return 0}
+/* your catches teach each trap type: families you've caught in it rank higher next time */
+function trapFit(id,ty){const v=trapFit0(id,ty);if(!v)return 0;const n=((TL[ty]||{})[sFam(id)]||0);return v*Math.min(1.6,1+.15*n)}
+/* hourly forecast for the next days (Open-Meteo), falling back to the 36-hour one */
+function wxHours(){const W=S.wx;if(!W)return [];if(W.hx&&W.hx.length)return W.hx;return (W.hours||[]).map(h=>({t:h.t,T:h.temperature_2m,pp:h.pp,ws:h.wind_speed_10m,cc:h.cloud_cover,rh:h.relative_humidity_2m}))}
+/* score the next few windows for a trap type: weather in its working hours, plus the moon for lights and baits */
+function trapWindows(ty,la,lo){const D=TRAPT[ty];const H=wxHours().filter(h=>h.t>=tnow()-36e5);const out=[];const soil=S.wx&&S.wx.soil;const rain7=S.wx?S.wx.rain7:0;
+  if(!D.win){/* boards and litter funnels: best after rain, in damp ground; check in the cool morning */let f=1;const why=[];if(soil!=null){f*=soil>=.25?1.3:soil>=.15?1.1:soil>=.08?.8:.55;why.push(`soil moisture ${Math.round(soil*100)}%`)}if(rain7>=5){f*=1.15;why.push(`${Math.round(rain7)} mm rain this week`)}
+    const nx=new Date(tnow());nx.setHours(nx.getHours()<8?7:31,0,0,0);return [{t0:+nx,t1:+nx+2*36e5,s:Math.min(1,.6*f),why,label:"Next morning check"}]}
+  const base=new Date(tnow());base.setHours(0,0,0,0);
+  for(let d=0;d<7;d++){const t0=+base+d*864e5+D.win[0]*36e5,t1=+base+d*864e5+D.win[1]*36e5;if(t1<tnow())continue;const hs=H.filter(h=>h.t>=t0&&h.t<t1);if(!hs.length)break;
+    const av=k=>hs.reduce((a,b)=>a+(b[k]||0),0)/hs.length;const T=av("T"),ws=av("ws"),cc=av("cc"),rh=av("rh"),pp=Math.max(...hs.map(h=>h.pp||0));let s=1;const why=[];
+    if(D.when==="night"){s*=T<45?.15:T<50?.35:T<55?.6:T<60?.85:1;why.push(`${Math.round(T)}°F`)}else{s*=T<58?.3:T<65?.65:T>98?.6:1;why.push(`${Math.round(T)}°F`)}
+    s*=ws>15?.35:ws>10?.65:ws>6?.88:1;why.push(ws<4?"calm":`wind ${Math.round(ws)} mph`);if(pp>=60){s*=.35;why.push(`rain ${pp}%`)}else if(pp>=30){s*=.75;why.push(`rain ${pp}%`)}
+    if(D.when==="day"){s*=cc>75?.6:cc>45?.85:1;why.push(cc>60?"cloudy":"sunny")}
+    if(ty==="light"||ty==="sugar"){const mp=moonPhase((t0+t1)/2);const up=moonUpFrac(t0,t1,la,lo);const br=mp.ill*up;s*=ty==="light"?1-.55*br:1-.2*br;if(cc>70&&ty==="light"){s*=1.08;why.push("clouds keep it dark and warm")}if(rh>=60&&ty==="sugar"){s*=1.1;why.push("humid")}
+      why.push(`${moonEm(mp.ph)} moon ${Math.round(mp.ill*100)}%${up<.15?" (down)":up>.85?" (up all night)":` (up ${Math.round(up*100)}% of it)`}`)}
+    if(ty==="pitfall"){if(soil!=null&&soil>=.15){s*=1.15;why.push("damp ground")}const mp=moonPhase((t0+t1)/2);if(mp.ill>.85){s*=.9;why.push("bright full moon keeps some hunters in")}}
+    const dd=new Date(t0);const day=d===0?(D.when==="night"?"Tonight":"Today"):d===1?(D.when==="night"?"Tomorrow night":"Tomorrow"):dd.toLocaleDateString([], {weekday:"long"})+(D.when==="night"?" night":"");
+    out.push({t0,t1,s:Math.max(0,Math.min(1,s)),why,label:`${day} ${hhmm(t0).replace(":00","")} to ${hhmm(t1).replace(":00","")}`})}
+  return out}
+function trapBestHTML(ty,la,lo){const W=trapWindows(ty,la,lo);if(!W.length)return `<p class="fine">Weather forecast not loaded yet, so no best time.</p>`;const b=W.reduce((a,x)=>x.s>a.s?x:a,W[0]);
+  const q=s=>s>=.75?"great":s>=.5?"good":s>=.3?"fair":"poor";
+  return `<div class="best"><b>🗓️ Best time to run it</b><span>${esc(b.label)}: ${q(b.s)} (${esc(b.why.join(", "))})</span>${W.length>1?`<div class="twin">${W.map(w=>`<span class="${w===b?"on":""}" title="${esc(w.why.join(", "))}"><i style="height:${Math.round(6+w.s*30)}px"></i><small>${esc(w.label.split(" ")[0].slice(0,3))}</small></span>`).join("")}</div>`:""}</div>`}
+/* odds of each species in this trap during its next good window: the map's odds at the trap, re-run for that hour's weather and light, times how well the trap catches it */
+function trapRank(u,n){const N=S.lastCalc;if(!N||dist(u.la,u.lo,N.at[0],N.at[1])>N.C.R*1.5)return null;const W=trapWindows(u.type,u.la,u.lo);const best=W.length?W.reduce((a,x)=>x.s>a.s?x:a,W[0]):null;const mid=best?(best.t0+best.t1)/2:0;
+  const fac=id=>{if(!best||!TRAPT[u.type].win)return 1;const H=hourAct(id);if(!H)return 1;let c=null;for(const h of H)if(!c||Math.abs(h.t-mid)<Math.abs(c.t-mid))c=h;return c&&Math.abs(c.t-mid)<2*36e5?c.f:1};
+  const out=[];for(const r of N.res){if(sK(r.id)!=="a")continue;const tf=trapFit(r.id,u.type);if(tf<.3)continue;const q=Math.max(.001,Math.min(.97,r.p)),o=q/(1-q)*fac(r.id)*tf;const p=Math.min(.97,o/(1+o));if(p>=.02)out.push({id:r.id,p,tf})}
+  out.sort((a,b)=>b.p-a.p);return n?out.slice(0,n):out}
+const tgtOK=(t,id)=>t.t==="sp"?+t.v===+id:t.t==="genus"?sGen(id)===t.v:t.t==="family"?sFam(id)===t.v:t.t==="order"?sOrd(id)===t.v:t.t==="group"?sG(id)===t.v:false;
+/* which trap types suit a set of targets best */
+function trapForTargets(tg){if(!tg.length)return [];const ids=Object.keys(SP).map(Number).filter(id=>sK(id)==="a"&&tg.some(t=>tgtOK(t,id)));if(!ids.length)return [];
+  return Object.keys(TRAPT).map(ty=>[ty,ids.reduce((a,id)=>a+Math.min(1.5,trapFit0(id,ty)),0)/ids.length]).filter(x=>x[1]>=.3).sort((a,b)=>b[1]-a[1])}
+function trapSheet(la,lo,u){const card=$("#card");let ty=u?u.type:"light";let tg=u?u.tg.slice():[];
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">${u?"Edit your trap":"🪤 Set a bait or trap here"}</h3><p class="fine">${esc((HAB[habAt(la,lo)]||HAB.res)[0])} · ${la.toFixed(5)}, ${lo.toFixed(5)}</p>
+   <div class="zgrid">${Object.entries(TRAPT).map(([k,d])=>`<button type="button" class="zt tt${k===ty?" on":""}" data-t="${k}"><span class="tte" style="border-color:${d.col}">${d.e}</span><span>${esc(d.n)}</span></button>`).join("")}</div>
+   <p class="fine" id="tpD"></p><div id="tpB"></div>
+   <h4 class="zh">What are you after? <small>(optional: species, genus, family or order)</small></h4><div class="ftabs wrap" id="tpT"></div><div class="trkin"><input id="tpQ" type="search" placeholder="e.g. Sphingidae, Gryllus, Western Black Widow" autocomplete="off"></div><div class="lgres" id="tpR"></div><p class="fine" id="tpFit"></p>
+   <h4 class="zh">Most likely in this trap <small>(tap to target)</small></h4><div id="tpTop" class="lgres"></div>
+   <label class="rrow">Name <input id="tpN" type="text" maxlength="40" placeholder="e.g. Porch sheet, Oak bait"></label><label class="rrow">Note <input id="tpNo" type="text" maxlength="200" placeholder="optional"></label>
+   <div class="cact"><button class="btn" id="tpS">${u?"Save changes":"🪤 Set it here"}</button>${u?`<button class="btn ghost" id="tpX">🗑 Take it down</button>`:`<button class="btn ghost" id="tpBk">Back</button>`}</div>`;
+  card.classList.remove("hidden");card.scrollTop=0;$("#tpN").value=u&&u.name||"";$("#tpNo").value=u&&u.note||"";
+  const tmp={type:ty,la,lo};
+  const drawT=()=>{$("#tpT").innerHTML=tg.map((t,i)=>`<button type="button" class="ft on" data-i="${i}">${esc(TLAB[t.t])}: ${esc(t.label)} ✕</button>`).join("")||`<span class="fine">None yet: the trap ranks the 10 most likely below.</span>`;$("#tpT").querySelectorAll(".ft").forEach(b=>b.onclick=()=>{tg.splice(+b.dataset.i,1);drawT()});
+    const fit=trapForTargets(tg);$("#tpFit").textContent=tg.length?(fit.length?`Best traps for these: ${fit.slice(0,3).map(([k])=>TRAPT[k].e+" "+TRAPT[k].n).join(", ")}${fit[0][0]!==ty?". The one you picked works less well for them.":"."}`:"None of the traps here catch these well."):""};
+  const drawTy=()=>{tmp.type=ty;$("#tpD").textContent=TRAPT[ty].desc;$("#tpB").innerHTML=trapBestHTML(ty,la,lo);const L=trapRank(tmp,10);
+    $("#tpTop").innerHTML=L?L.map(x=>`<button type="button" class="trow2" data-id="${x.id}"><span class="th" style="${thumbCss(x.id)||""}">${thumbCss(x.id)?"":gEm(x.id)}</span><b>${esc(sN(x.id))}</b><small>${esc(sS(x.id))} · ${Math.max(1,Math.round(x.p*100))}% in its best window</small></button>`).join("")||`<p class="fine">Nothing likely for this trap here right now.</p>`:`<p class="fine">Walk within ${S.lastCalc?Math.round(S.lastCalc.C.R*1.5):400} m of this spot to rank what it will catch.</p>`;
+    $("#tpTop").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const id=+b.dataset.id;if(!tg.some(t=>t.t==="sp"&&+t.v===id)&&tg.length<10){tg.push({t:"sp",v:id,label:sN(id)});drawT()}});drawT()};
+  card.querySelectorAll(".tt").forEach(b=>b.onclick=()=>{ty=b.dataset.t;card.querySelectorAll(".tt").forEach(x=>x.classList.toggle("on",x===b));drawTy()});
+  $("#tpQ").oninput=()=>{const r=taxSearch($("#tpQ").value,{a:1},12);$("#tpR").innerHTML=r.map((x,i)=>`<button type="button" class="trow2" data-i="${i}">${x.thumb?`<span class="th" style="${thumbCss(x.thumb)}"></span>`:`<span class="tt">${esc(TLAB[x.t])}</span>`}<b>${esc(x.label)}</b><small>${x.t==="sp"?esc(sS(x.v)):x.n?x.n+" species":""}</small></button>`).join("");
+    $("#tpR").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const x=r[+b.dataset.i];if(tg.length<10&&!tg.some(t=>t.t===x.t&&String(t.v)===String(x.v)))tg.push({t:x.t,v:x.v,label:x.label});$("#tpQ").value="";$("#tpR").innerHTML="";drawT()})};
+  drawTy();
+  $("#cX").onclick=()=>{closeCard();if(pinM){pinM.remove();pinM=null}};if($("#tpBk"))$("#tpBk").onclick=()=>openLogSheet(la,lo);
+  if($("#tpX"))$("#tpX").onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to remove it";return}TRP=TRP.filter(x=>x!==u);saveTRP();closeCard();toast("Trap taken down");recalc(true)};
+  $("#tpS").onclick=()=>{const name=$("#tpN").value.trim(),note=$("#tpNo").value.trim();if(u){const was=u.type;Object.assign(u,{type:ty,tg,name,note});if(was!==ty)u.next=nextChk(ty,tnow(),true)}else TRP.push({id:Date.now().toString(36),type:ty,la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),next:nextChk(ty,tnow(),true),tg,name,note,checks:[]});
+    saveTRP();if(pinM){pinM.remove();pinM=null}closeCard();toast(u?"Trap updated":S.mode==="traps"?`${TRAPT[ty].n} set`:`${TRAPT[ty].n} set. Open the Traps view to see its reach`);recalc(true)}}
+function trapObjs(){return TRP.map(u=>({key:"T"+u.id,trap:u,la:u.la,lo:u.lo,due:u.next&&tnow()>=u.next}))}
+function trapEl(o){const u=o.trap,d=TRAPT[u.type]||TRAPT.light;const el=document.createElement("div");el.className="trapm"+(o.due?" due":"");el.innerHTML=`<span class="tte" style="border-color:${d.col}">${d.e}</span>`;el.title=u.name||d.n;el.addEventListener("click",e=>{e.stopPropagation();openTrap(u)});return el}
+function openTrap(u){const card=$("#card");const d=TRAPT[u.type];const L=trapRank(u,10);const now=tnow();const due=u.next&&now>=u.next;
+  const allR=u.tg.length?trapRank(u)||[]:[];const tgL=u.tg.length&&S.lastCalc?u.tg.map(t=>{const all=allR;const m=all.filter(x=>tgtOK(t,x.id));const p=m.length?1-m.reduce((a,x)=>a*(1-x.p),1):0;return {t,p,n:m.length}}):[];
+  const caught=new Map();for(const c of u.checks||[])for(const [id,n] of c.n||[])caught.set(id,(caught.get(id)||0)+n);
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph trph" style="border-color:${d.col}">${d.e}</div><div class="nm"><h3>${esc(u.name||d.n)}</h3><i>${esc(d.n)} · set ${ago(u.t)}</i><div><span class="pill ${due?"red":"blue"}">${due?"⏰ Due for a check":"Next check "+(u.next-now<864e5?hhmm(u.next):new Date(u.next).toLocaleDateString([], {weekday:"short"})+" "+hhmm(u.next))}</span></div></div></div>
+   ${u.note?`<p class="fine">📝 ${esc(u.note)}</p>`:""}${trapBestHTML(u.type,u.la,u.lo)}
+   ${tgL.length?`<h4 class="zh">Your targets</h4><ul class="why">${tgL.map(x=>`<li><span>🎯</span><span>${esc(TLAB[x.t.t])}: ${esc(x.t.label)} · ${x.n?Math.max(1,Math.round(x.p*100))+"% chance in its best window":"not likely in this trap here"}</span></li>`).join("")}</ul>`:""}
+   <h4 class="zh">10 most likely catches</h4><div class="lgres" id="trTop">${L?L.map(x=>`<button type="button" class="trow2" data-id="${x.id}"><span class="th" style="${thumbCss(x.id)||""}">${thumbCss(x.id)?"":gEm(x.id)}</span><b>${esc(sN(x.id))}</b><small>${esc(sS(x.id))} · ${Math.max(1,Math.round(x.p*100))}%</small></button>`).join("")||`<p class="fine">Nothing likely right now.</p>`:`<p class="fine">Get within ${S.lastCalc?Math.round(S.lastCalc.C.R*1.5):400} m to rank the likely catches.</p>`}</div>
+   ${caught.size?`<h4 class="zh">Caught here so far (${(u.checks||[]).length} check${(u.checks||[]).length===1?"":"s"})</h4><p class="fine">${[...caught.entries()].sort((a,b)=>b[1]-a[1]).map(([id,n])=>esc(sN(id))+(n>1?" ×"+n:"")).join(", ")}</p>`:""}
+   <div class="cact"><button class="btn" id="trC">✅ Log a check</button><button class="btn ghost" id="trI">📅 Reminder</button></div><div class="cact"><button class="btn ghost" id="trE">✎ Edit or take down</button></div>`;
+  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;$("#trC").onclick=()=>trapCheck(u);$("#trE").onclick=()=>trapSheet(u.la,u.lo,u);$("#trI").onclick=()=>trapICS(u);
+  card.querySelectorAll("#trTop .trow2").forEach(b=>b.onclick=()=>openInfo(+b.dataset.id))}
+function trapCheck(u){const card=$("#card");const cnt=new Map();const L=(trapRank(u,10)||[]).map(x=>x.id);for(const t of u.tg)if(t.t==="sp"&&!L.includes(+t.v))L.unshift(+t.v);
+  const draw=()=>{const ids=[...new Set([...cnt.keys(),...L])];card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">✅ Check: ${esc(u.name||TRAPT[u.type].n)}</h3><p class="fine">Tap + for each one you find. Catches teach the map and this trap type; release them where you found them.</p>
+     <div class="trkin"><input id="tcQ" type="search" placeholder="Add something else" autocomplete="off"></div><div class="lgres" id="tcR"></div>
+     <div>${ids.map(id=>`<div class="svrow${cnt.get(id)?" on":""}" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><span class="svn"><b>${esc(sN(id))}</b><small>${esc(sS(id))}</small></span><button type="button" class="svm">−</button><b class="svc">${cnt.get(id)||0}</b><button type="button" class="svp">+</button></div>`).join("")}</div>
+     <label class="rrow">Note <input id="tcN" type="text" maxlength="200" placeholder="weather, how many moths overall..."></label>
+     <div class="cact"><button class="btn" id="tcS">Save check</button><button class="btn ghost" id="tcB">Back</button></div>`;
+    $("#cX").onclick=closeCard;$("#tcB").onclick=()=>openTrap(u);card.querySelectorAll(".svrow").forEach(r=>{const id=+r.dataset.id;r.querySelector(".svp").onclick=()=>{cnt.set(id,(cnt.get(id)||0)+1);draw()};r.querySelector(".svm").onclick=()=>{const v=(cnt.get(id)||0)-1;if(v>0)cnt.set(id,v);else cnt.delete(id);draw()}});
+    $("#tcQ").oninput=e=>{const r=e.target.value.trim()?taxSearch(e.target.value,{a:1},12).filter(x=>x.t==="sp").map(x=>+x.v):[];$("#tcR").innerHTML=r.map(id=>`<button type="button" class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(sS(id))}</small></button>`).join("");$("#tcR").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{cnt.set(+b.dataset.id,(cnt.get(+b.dataset.id)||0)+1);draw()})};
+    $("#tcS").onclick=()=>{const t=tnow();const n=[...cnt.entries()];const c={t,n};const no=$("#tcN").value.trim();if(no)c.note=no;(u.checks||(u.checks=[])).push(c);
+      const by=S.lastCalc&&S.lastCalc.by;for(const [id,k] of n){const r=by&&by.get(id);LOG.push({id,la:u.la,lo:u.lo,t,st:"trap",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,trap:u.type,n:k});const f=sFam(id);if(f){(TL[u.type]||(TL[u.type]={}))[f]=((TL[u.type]||{})[f]||0)+1}}
+      /* a species you targeted and didn't catch counts as a light "Not here" */
+      for(const tq of u.tg)if(tq.t==="sp"&&!cnt.has(+tq.v)&&SP[tq.v])LOG.push({id:+tq.v,la:u.la,lo:u.lo,t:t+1,st:"trap",p:null,miss:1,custom:1,trap:u.type,eff:2});
+      LS.set("fm_log",LOG);LS.set("fm_tl",TL);u.next=nextChk(u.type,t,false);saveTRP();closeCard();toast(n.length?`Check saved: ${n.reduce((a,x)=>a+x[1],0)} caught`:"Check saved: nothing this time");habDirty=true;recalc(true)}};draw()}
+/* a calendar reminder for the next check (opens in the phone's calendar) */
+function trapICS(u){const d=TRAPT[u.type];const t=Math.max(u.next||0,tnow()+5*6e4);const z=x=>new Date(x).toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");const nm=(u.name||d.n).replace(/[,;\\\n]/g," ");
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Field Map//Traps//EN","BEGIN:VEVENT","UID:trap-"+u.id+"-"+t+"@fieldmap","DTSTAMP:"+z(Date.now()),"DTSTART:"+z(t),"DTEND:"+z(t+15*6e4),"SUMMARY:Check "+nm,"DESCRIPTION:"+d.n+" set "+new Date(u.t).toLocaleDateString()+". Log what you find in Field Map.","GEO:"+u.la+";"+u.lo,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Check "+nm,"TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  saveFile("check-"+(u.name||u.type).replace(/[^A-Za-z0-9]+/g,"-").toLowerCase()+".ics",ics,"text/calendar")}
+/* the Traps overlay: reach, plumes and the routes bugs take, for each trap */
+function lineArrow(a,b,col,t){const ang=Math.atan2((b[0]-a[0])*MLAT,(b[1]-a[1])*mlng(a[0]));const L=6;const p1=offset(b[0],b[1],L,ang+Math.PI-0.45),p2=offset(b[0],b[1],L,ang+Math.PI+0.45);
+  return [{type:"Feature",properties:{t:t||"path",col},geometry:{type:"LineString",coordinates:[[a[1],a[0]],[b[1],b[0]]]}},{type:"Feature",properties:{t:"head",col},geometry:{type:"Polygon",coordinates:[[[b[1],b[0]],[p1[1],p1[0]],[p2[1],p2[0]],[b[1],b[0]]]]}}]}
+function circF(la,lo,r,col,t){return {type:"Feature",properties:{t,col},geometry:{type:"Polygon",coordinates:[circ(la,lo,r,40)]}}}
+function trapGeo(u){const d=TRAPT[u.type];const F2=[];const C=S.lastCalc&&S.lastCalc.C;const w=S.wx&&S.wx.cur;const info=[];
+  const pt=(la,lo)=>[la,lo];const toward=(p,q,stop)=>{const dd=dist(p[0],p[1],q[0],q[1]);if(dd<=stop+2)return null;const f=(dd-stop)/dd;return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]};
+  const wild=["wood","scrub","grass","wet","water"];const patches=()=>{const a=[];for(const h of HABX){if(!wild.includes(h.cl))continue;const cx=(h.b[0]+h.b[2])/2,cy=(h.b[1]+h.b[3])/2;const dd=dist(u.la,u.lo,cy,cx);if(dd<40||dd>450)continue;a.push({la:cy,lo:cx,d:dd,cl:h.cl})}a.sort((x,y)=>x.d-y.d);const out=[];for(const p of a){if(out.some(o=>dist(o.la,o.lo,p.la,p.lo)<120))continue;out.push(p);if(out.length>=3)break}return out};
+  if(u.type==="light"){const mo=moonNow();const hB=C?C.hB:.5;const r=Math.round(Math.max(20,Math.min(90,30+50*(1-mo.ill*(mo.up?1:.3))-25*hB)));F2.push(circF(u.la,u.lo,r,d.col,"reach"));info.push(`light reach about ${r} m`);
+    for(const p of patches()){const e=toward(pt(p.la,p.lo),pt(u.la,u.lo),r);if(e)F2.push(...lineArrow(pt(p.la,p.lo),e,d.col))}}
+  else if(u.type==="sugar"||u.type==="fruit"){const ws=w?w.wind_speed_10m||0:0,wd=w?w.wind_direction_10m:null;F2.push(circF(u.la,u.lo,4,d.col,"area"));
+    if(wd!=null&&ws>=1){const L=Math.min(160,25+7*ws);const ang=(90-((wd+180)%360))*D2R;const ring=[[u.lo,u.la]];for(let i=-6;i<=6;i++){const p=offset(u.la,u.lo,L,ang+i/6*22*D2R);ring.push([p[1],p[0]])}ring.push([u.lo,u.la]);
+      F2.push({type:"Feature",properties:{t:"plume",col:d.col},geometry:{type:"Polygon",coordinates:[ring]}});for(const k of [-12,0,12]){const a=offset(u.la,u.lo,L*.92,ang+k*D2R);const e=offset(u.la,u.lo,7,ang+k*D2R);F2.push(...lineArrow(a,e,d.col))}info.push(`scent drifts about ${Math.round(L)} m downwind; bugs fly up the plume to it`)}
+    else{F2.push(circF(u.la,u.lo,20,d.col,"plume"));info.push("no wind: scent spreads only about 20 m")}}
+  else if(u.type==="pitfall"||u.type==="board"){F2.push(circF(u.la,u.lo,u.type==="board"?5:3,d.col,"area"));for(const l of PATHL){let best=null;for(let i=0;i<l.length;i++){const dd=dist(u.la,u.lo,l[i][1],l[i][0]);if(dd<45&&(!best||dd<best.d))best={i,d:dd}}if(best){const s=l.slice(Math.max(0,best.i-3),best.i+4);if(s.length>1)F2.push({type:"Feature",properties:{t:"lane",col:"#8d5524"},geometry:{type:"LineString",coordinates:s}})}}
+    let wB=null;for(const p of WATERL){const dd=dist(u.la,u.lo,p[1],p[0]);if(dd<150&&(!wB||dd<wB.d))wB={p,d:dd}}if(wB&&wB.d>8){const e=toward([wB.p[1],wB.p[0]],[u.la,u.lo],6);if(e)F2.push(...lineArrow([wB.p[1],wB.p[0]],e,"#1c7ed6"));info.push(`damp ground toward water ${Math.round(wB.d)} m away`)}info.push("ground bugs follow edges and paths: lanes in brown")}
+  else if(u.type==="pan"){F2.push(circF(u.la,u.lo,12,d.col,"reach"));const mon=new Date(tnow()).getMonth();const fl=[];if(C)for(const [id,h] of C.plantNear){if(sK(id)!=="p"||mshare(id,mon)<1)continue;const dd=dist(u.la,u.lo,h.la,h.lo);if(dd>15&&dd<90)fl.push({id,la:h.la,lo:h.lo,d:dd})}
+    fl.sort((a,b)=>a.d-b.d);for(const p of fl.slice(0,4)){const e=toward([p.la,p.lo],[u.la,u.lo],12);if(e)F2.push(...lineArrow([p.la,p.lo],e,d.col))}if(fl.length)info.push(`${Math.min(4,fl.length)} blooming plants nearby send bees its way`)}
+  else if(u.type==="berlese"){F2.push(circF(u.la,u.lo,5,d.col,"area"));let tb=null;for(const [i,dd] of obsNear(u.la,u.lo,150)){const id=OID[i];if(sK(id)==="p"&&/^(Quercus|Juglans|Platanus|Umbellularia)$/.test(sGen(id))&&(!tb||dd<tb.d))tb={la:OLA[i],lo:OLO[i],d:dd,id}}
+    if(tb&&tb.d>6){F2.push(circF(tb.la,tb.lo,6,d.col,"area"));const e=toward([tb.la,tb.lo],[u.la,u.lo],5);if(e)F2.push(...lineArrow([tb.la,tb.lo],e,d.col));info.push(`collect litter under the ${sN(tb.id)} ${Math.round(tb.d)} m away`)}}
+  return {F:F2,info}}
+function drawTrapZones(){const src=map&&map.getSource("trapz");if(!src)return;const on=S.mode==="traps";const feats=[];if(on)for(const u of TRP){if(S.la!=null&&dist(S.la,S.lo,u.la,u.lo)>3000)continue;try{feats.push(...trapGeo(u).F)}catch(e){}}src.setData({type:"FeatureCollection",features:feats})}
+function trapDueBar(){const el=$("#trapBar");if(!el)return;const due=TRP.filter(u=>u.next&&tnow()>=u.next);if(!due.length){el.classList.add("hidden");return}
+  el.innerHTML=`🪤 ${due.length===1?esc(due[0].name||TRAPT[due[0].type].n)+" is":due.length+" traps are"} due for a check`;el.classList.remove("hidden");el.onclick=()=>{const u=due[0];if(map)map.easeTo({center:[u.lo,u.la],zoom:Math.max(map.getZoom(),17)});openTrap(u)}}
+/* ---------- wiring for listening, surveys, sun and shade, and traps ---------- */
+{const EMPTY={type:"FeatureCollection",features:[]};const _pl=place;place=function(C,res){
+  if(S.mode==="traps"){S.bub=[];S.plants=[];S.nests=[];S.micro=[];drawUZ();MIGS=[];const ms=map&&map.getSource("mig");if(ms)ms.setData(EMPTY);const ss=map&&map.getSource("seeds");if(ss)ss.setData(EMPTY);S.traps=trapObjs();drawTrapZones();drawMarkers();renderList();huntBar();trapDueBar();return}
+  S.traps=S.custom?trapObjs():[];drawTrapZones();_pl(C,res);trapDueBar()}}
+{const _dm=drawMarkers;drawMarkers=function(){try{shadeShift()}catch(e){}_dm()}}
+{const _ob=openBubble;openBubble=function(b){_ob(b);if(!b||!b.shz)return;const ul=$("#card ul.why");if(!ul)return;const li=document.createElement("li");li.innerHTML="<span></span><span></span>";li.firstChild.textContent=b.shz.want?"🌳":"☀️";
+  li.lastChild.textContent=b.shz.want?`Shown in the shade ${b.shz.d} m from its usual spot: it's hiding from the sun now`:`Shown in the sun ${b.shz.d} m from its usual spot: it warms up in sunny patches now`;ul.appendChild(li)}}
+{const _oLS2=openLogSheet;openLogSheet=function(la,lo){_oLS2(la,lo);const zb=$("#card .zbtn");if(!zb)return;const b=document.createElement("button");b.type="button";b.className="btn ghost zbtn";b.textContent="🪤 Set a bait or trap here";b.onclick=e=>{e.stopPropagation();trapSheet(la,lo,null)};zb.after(b)}}
+function trapHere(la,lo){if(pinM)pinM.remove();const pe=document.createElement("div");pe.className="newpin";pinM=new maplibregl.Marker({element:pe,anchor:"bottom"}).setLngLat([lo,la]).addTo(map);trapSheet(la,lo,null)}
+{const _rl2=renderList;renderList=function(){if(S.mode!=="traps"){_rl2();return}const el=$("#nlist");if(!el)return;const L=TRP.slice().sort((a,b)=>(a.next||0)-(b.next||0));
+  el.innerHTML=`<p class="fine">Tap the map to set a new trap.</p>`+(L.length?L.map((u,i)=>{const d=TRAPT[u.type];const due=u.next&&tnow()>=u.next;return `<button class="nrow" data-i="${i}"><span class="th trph" style="border-color:${d.col}">${d.e}</span><span class="tx"><b>${esc(u.name||d.n)}</b><span>${due?"⏰ due for a check":"next check "+hhmm(u.next)} · ${(u.checks||[]).length} checks${S.la!=null?" · "+Math.round(dist(S.la,S.lo,u.la,u.lo))+" m":""}</span></span></button>`}).join(""):`<p class="fine">No traps yet.</p>`);
+  el.querySelectorAll(".nrow").forEach(r=>r.onclick=()=>{const u=L[+r.dataset.i];closePanel();map.easeTo({center:[u.lo,u.la],zoom:Math.max(map.getZoom(),17)});openTrap(u)})}}
+{const _ra=renderAcc;renderAcc=function(){_ra();const el=$("#acc");if(!el)return;const d=document.createElement("div");d.className="svpanel";d.innerHTML=`<button class="btn ghost" type="button" id="svStart" style="width:100%;margin:8px 0 4px">📋 ${SV?"Back to your survey":"Start a point count survey"}</button>${SURV.length?`<p class="fine">${SURV.length} survey${SURV.length>1?"s":""} saved · <button class="ft" type="button" id="svExp" style="display:inline-flex">⬇ Export all (CSV)</button></p>`:""}`;el.appendChild(d);
+  $("#svStart").onclick=()=>{closePanel();surveySetup()};if($("#svExp"))$("#svExp").onclick=()=>survCSV(SURV)}}
+setInterval(()=>{try{trapDueBar()}catch(e){}},60e3);setTimeout(()=>{try{survTick();trapDueBar()}catch(e){}},800);
 window.__FMT={get trkM(){return trkM},PANCH:()=>PANCH,camAdj:(g,st,ids)=>camAdj(g,st,ids),camLearn:(a,b)=>camLearn(a,b),get CFX(){return CFX},camResult:(P,a,b)=>camResult(P,a,b),planWalk,get RT(){return RT},addStop,routeTick,refreshRecords:m=>refreshRecords(m),calCurve:()=>calCurve(),calP:p=>calP(p),missW:e=>missW(e),phenShift:()=>phenShift(),zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+Object.assign(window.__FMT,{plaus,lookAlike,laPool,sunPos,moonPos,moonPhase,moonNow,shadeCalc,SHD,inShade,shadeF,sunPref,shadeShift,sndFeat,sndMatch,SND,openListen,heardSave,surveySetup,openSurvey,survFinish,SURV,survCSV,trapSheet,openTrap,trapCheck,trapRank,trapWindows,trapFit,TL,trapGeo,drawTrapZones,trapICS,trapObjs,trapForTargets,saveFile});Object.defineProperties(window.__FMT,{SV:{get:()=>SV},TRP:{get:()=>TRP},LSN:{get:()=>LSN},LV:{get:()=>LV}});
 })();
