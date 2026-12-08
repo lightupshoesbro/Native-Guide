@@ -1137,7 +1137,7 @@ function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&
    <label class="trow"><input type="checkbox" id="cmJ" ${inJ(id)?"checked":"disabled"}> Check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:inJ(id)?" (as found)":" (not in your list)"}</label>
    ${canRoll()?`<label class="trow"><input type="checkbox" id="cmRoll" ${LS.get("fm_roll",1)?"checked":""}> Save the photo to my camera roll</label>`:""}
    <div class="cact"><button class="btn" id="cmSave">Save observation</button><button class="btn ghost" id="cmNat">Copy for iNaturalist</button></div>`;
-  $("#cX").onclick=closeCard;if($("#cmInfo"))$("#cmInfo").onclick=()=>openInfo(id);
+  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;if($("#cmInfo"))$("#cmInfo").onclick=()=>openInfo(id);
   $("#cmNat").onclick=()=>{const txt=sS(id);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied “"+txt+"”. Paste it as the species in iNaturalist")).catch(()=>toast(txt));window.open("https://www.inaturalist.org/observations/upload","_blank","noopener")};
   $("#cmSave").onclick=async()=>{if($("#cmRoll")){LS.set("fm_roll",$("#cmRoll").checked?1:0);if($("#cmRoll").checked)toRoll(P.blob,id,t)}const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
     if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};if($("#cmPatch")&&$("#cmPatch").checked)e.patch=1;const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
@@ -1197,7 +1197,9 @@ async function openLive(){
     else{$("#lvShut").classList.remove("pulse");
       if(deep<0){nm.innerHTML=`<b>Scanning…</b><small>Get closer and hold steady</small>`;$("#lvSt").textContent="Scanning…"}
       else{const k=LRANK[deep];const val=L[deep];nm.innerHTML=`<b>${esc(k)}: ${esc(val)}</b><small>${deep>=3?"Keep steady for a closer ID":"Move closer to see more"}</small>`;$("#lvSt").textContent=k+" found"}}};
-  $("#lvShut").onclick=async()=>{const c=grab(1024);if(!c)return;const best=st.best;const la=S.la,lo=S.lo;
+  $("#lvShut").onclick=async()=>{if(st.shot)return;st.shot=true;st.paused=true;const c=grab(1024);if(!c){st.shot=false;st.paused=false;return}const best=st.best;const la=S.la,lo=S.lo;
+    /* stop the video first so the photo isn't encoded while the camera and model are both busy */
+    if(st.stream)st.stream.getTracks().forEach(t=>t.stop());
     const P={canvas:c,url:c.toDataURL("image/jpeg",.8),blob:await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85))};
     close();
     if(best&&best.deep>=6)camConfirm(P,best.id,la,lo,near(),true);else camResult(P,la,lo)};
