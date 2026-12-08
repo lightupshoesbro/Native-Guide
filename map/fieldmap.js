@@ -1196,8 +1196,9 @@ function startGps(auto){if(!navigator.geolocation){if(auto===true)return;toast("
 function startDemo(){S.demo=true;$("#start").classList.add("hidden");const s=F.areas[0].spots[1]||F.areas[0].spots[0];setPos(s[2],s[3],10,0);toast("Explore mode: tap the map to move your dot")}
 /* ---------- wiring ---------- */
 /* if the page reloaded while the live camera was open, the phone ran out of memory: switch the camera button to photo mode */
-(function(){try{const t=+localStorage.getItem("fm_live_open")||0;localStorage.removeItem("fm_live_open");if(t&&Date.now()-t<15*60e3)LS.set("fm_live_off",1)}catch(e){}})();
+(function(){try{const t=+localStorage.getItem("fm_live_open")||0;localStorage.removeItem("fm_live_open");if(t&&Date.now()-t<15*60e3)LS.set("fm_live_off",Date.now())}catch(e){}})();
 window.addEventListener("pagehide",()=>{try{localStorage.removeItem("fm_live_open")}catch(e){}});
+document.addEventListener("visibilitychange",()=>{if(!LV)return;try{if(document.hidden)localStorage.removeItem("fm_live_open");else localStorage.setItem("fm_live_open",String(Date.now()))}catch(e){}});
 /* v20 fixed the double model load behind the live-camera crashes: give live view another chance once */
 try{if(localStorage.getItem("fm_live_fix")!=="2"){localStorage.setItem("fm_live_fix","2");LS.set("fm_live_off",0)}}catch(e){}
 function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const cp=t.closest(".camph");if(cp&&cp.id!=="mPh"){const m=/url\(["']?(.*?)["']?\)/.exec(cp.style.backgroundImage||"");if(m)viewPhoto(m[1],"Your photo");return}if(t.closest("button,a,input,label"))return;const ch=t.closest(".ch[data-id] .ph,.ch[data-id] h3,.ch[data-id] i,li[data-id]");if(!ch)return;const el=ch.closest("[data-id]");if(el&&+el.dataset.id)openInfo(+el.dataset.id)});$("#goGps").onclick=()=>{startCompass(true);startGps()};startCompass(false);try{if(localStorage.getItem("fm_gps")==="1")setTimeout(()=>{if(S.la==null&&!S.demo)startGps(true)},300)}catch(e){}$("#goDemo").onclick=startDemo;
@@ -1215,7 +1216,7 @@ function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const
   $("#fRad").oninput=e=>{S.f.rad=+e.target.value;$("#fRadV").textContent=S.f.rad>=1000?(S.f.rad/1000).toFixed(1)+" km":S.f.rad+" m"};$("#fRad").onchange=()=>{saveF();recalc(true)};
   $("#fNative").onchange=e=>{S.f.native=e.target.checked;saveF();recalc(true)};$("#fPlants").onchange=e=>{S.f.plants=e.target.checked;saveF();recalc(true)};$("#fNests").onchange=e=>{S.f.nests=e.target.checked?1:0;saveF();recalc(true)};$("#fMig").onchange=e=>{S.f.mig=e.target.checked?1:0;saveF();recalc(true)};$("#fSeeds").onchange=e=>{S.f.seeds=e.target.checked?1:0;saveF();drawSeeds()};$("#fAlerts").onchange=e=>{S.f.alerts=e.target.checked?1:0;saveF()};
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshData()});
-  setInterval(()=>{if(!document.hidden&&S.la!=null){refreshData();recalc(true)}},60000);
+  setInterval(()=>{if(!document.hidden&&S.la!=null&&!LV){refreshData();recalc(true)}},60000);
   setInterval(()=>{if(S.liveAt)setStatus(S.offline)},30000);
   buildPanel();$("#logo").innerHTML=["tree","flower","mushroom"].map(t=>`<img src="${window.FM3D.icon(t)}" alt="">`).join("");
   if("serviceWorker" in navigator&&!TEST)navigator.serviceWorker.register("sw.js").catch(()=>{})}
@@ -1296,8 +1297,13 @@ let LIN=null;async function linLoad(){if(LIN)return LIN;try{const j=await (await
 const LRANK=["Kingdom","Phylum","Class","Order","Family","Genus","Species"];
 function linOf(id){const r=LIN&&LIN.r[id];const a=r?r.map(i=>LIN.n[i]):[];while(a.length<6)a.push("");return [...a,sN(id)]}
 let LV=null;
+/* after live view closed unexpectedly, ask instead of jumping straight to the phone's own camera */
+function liveChoice(){const card=$("#card");card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 6px">📷 Camera ID</h3><p class="fine" style="margin:0 0 10px">Live view closed unexpectedly last time (the phone most likely ran low on memory). You can try it again, or take a normal photo and the camera ID will still identify it on your phone.</p>
+   <div class="cact"><button class="btn" id="lcLive">Try live view again</button><button class="btn ghost" id="lcPhoto">Take a photo instead</button></div><p class="fine" style="margin-top:8px">Tip: closing other apps first helps. Live view turns itself back on tomorrow.</p>`;
+  card.classList.remove("hidden");$("#cX").onclick=closeCard;$("#lcLive").onclick=()=>{LS.set("fm_live_off",0);closeCard();openLive()};$("#lcPhoto").onclick=()=>{closeCard();openCam()}}
 async function openLive(){
-  if(!(window.FM_CAM&&window.FM_CAM.ready)||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||LS.get("fm_live_off",0)){openCam();return}
+  if(!(window.FM_CAM&&window.FM_CAM.ready)||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){openCam();return}
+  {const off=LS.get("fm_live_off",0);if(off&&(off===1||Date.now()-off<24*36e5)){liveChoice();return}if(off)LS.set("fm_live_off",0)}
   await linLoad();
   const ov=document.createElement("div");ov.id="live";ov.innerHTML=`<video id="lvV" playsinline muted autoplay></video><div class="lvframe"></div>
    <div class="lvtop"><button class="lvb" id="lvX">✕</button><div class="lvst" id="lvSt">Starting camera…</div><button class="lvb" id="lvPick" title="Pick a photo">🖼️</button></div>
@@ -1306,7 +1312,8 @@ async function openLive(){
    <button class="lvshut" id="lvShut" aria-label="Take photo"></button><button class="lvupd hidden" id="lvUpd"></button>`;
   document.body.appendChild(ov);
   const st={on:true,n:0,ema:new Map(),top:null,steady:0,busy:false,best:null,stream:null};LV=st;
-  const close=()=>{st.on=false;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());ov.remove();LV=null;try{localStorage.removeItem("fm_live_open")}catch(e){}};
+  const mapEl=$("#map");if(mapEl)mapEl.style.visibility="hidden";
+  const close=()=>{st.on=false;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());ov.remove();LV=null;if(mapEl)mapEl.style.visibility="";try{localStorage.removeItem("fm_live_open")}catch(e){}};
   try{localStorage.setItem("fm_live_open",String(Date.now()))}catch(e){}
   $("#lvX").onclick=close;$("#lvPick").onclick=()=>{close();openCam()};
   // load the camera model first, then start the video, so the two big memory users never start at the same moment
