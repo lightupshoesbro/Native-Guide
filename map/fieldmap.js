@@ -880,8 +880,8 @@ const cells=new Map();const cl=(k,a,b)=>{const key=k+"|"+Math.round(a/.00025)+"|
       const added=z.added.has(id);const mineN=(z.mine.get(id)||0)+(added?1:0),missN=z.miss.get(id)||0;const here=(ids.get(id)||0)+2*mineN;if(here)f=Math.max(f,.6)*(1+.6*Math.min(4,here));
       const lz=zl[id]||0;if(lz)f*=1+.3*Math.min(4,lz);if(missN)f*=Math.pow(.6,Math.min(4,missN));if(z.own&&mineN)f=Math.max(f,1.2);
       if(z.type==="lamp"){const nf=s[7]&12;f*=nf?(night?1.6:.9):(night?.5:.8)}
-      if(k==="p"&&z.type!=="shore"&&!(z.own&&mineN))continue;if(f<.45&&!here)continue;const lk=k60.get(id)||0;const rep0=used.get(z.type+"|"+id)||0;const v=f*(.55*r.p+.6*(1-Math.exp(-.8*lk)))*(rep0?Math.pow(.6,rep0):1);if(v<.06)continue;L.push({r,v,host,here,mineN,lz,added})}
-    L.sort((a,b)=>b.v-a.v);z.sp=L.slice(0,10);for(const o of z.sp){const k2=z.type+"|"+o.r.id;used.set(k2,(used.get(k2)||0)+1)}z.rich=L.slice(0,10).reduce((a,o)=>a+o.v,0)}
+      if(k==="p"&&z.type!=="shore"&&!(z.own&&mineN))continue;const weak=f<.45&&!here;if(weak&&!z.own)continue;const lk=k60.get(id)||0;const rep0=used.get(z.type+"|"+id)||0;const v=f*(.55*r.p+.6*(1-Math.exp(-.8*lk)))*(rep0?Math.pow(.6,rep0):1);if(v<.06&&!z.own)continue;L.push({r,v,host,here,mineN,lz,added,weak:weak||v<.06})}
+    L.sort((a,b)=>(a.weak?1:0)-(b.weak?1:0)||b.v-a.v);z.sp=z.own?L.filter(o=>!o.weak).slice(0,10):L.slice(0,10);if(z.own&&z.sp.length<5)z.sp=z.sp.concat(L.filter(o=>o.weak).slice(0,5-z.sp.length));for(const o of z.sp){const k2=z.type+"|"+o.r.id;used.set(k2,(used.get(k2)||0)+1)}z.rich=L.slice(0,10).reduce((a,o)=>a+o.v,0)}
   return out.filter(z=>z.sp.length||z.own)}
 function microEl(z){const el=document.createElement("div");el.className="microm";const img=document.createElement("img");img.alt=MZT[z.type][0];img.src=window.FM3D.icon("mz_"+z.type);el.appendChild(img);
   const n=document.createElement("span");n.className="n";n.textContent=z.sp.length;el.appendChild(n);el.addEventListener("click",e=>{e.stopPropagation();openMicro(z)});return el}
@@ -1310,27 +1310,34 @@ function zoneSheet(la,lo,u){const card=$("#card");const micro=["yard",...Object.
    <div class="cact"><button class="btn" id="zS">${u?"Save changes":"📍 Save spot"}</button>${u?`<button class="btn ghost" id="zD">🗑 Remove</button>`:`<button class="btn ghost" id="zB">Back</button>`}</div>`;
   card.classList.remove("hidden");card.scrollTop=0;
   const kinds=()=>ty==="plant"?{p:1,f:1}:ty==="nest"?{a:1}:{a:1,p:1,f:1};const need=()=>ty==="plant"||ty==="nest";
-  const spDraw=()=>{$("#zSpH").innerHTML=ty==="plant"?"Which plant or fungus? <small>(required)</small>":ty==="nest"?"Which bug nests or gathers here? <small>(required)</small>":"Main species here <small>(optional, up to 5)</small>";
+  const spDraw=()=>{$("#zSpH").innerHTML=ty==="plant"?"Which plant or fungus? <small>(required)</small>":ty==="nest"?"Which bug nests or gathers here? <small>(required)</small>":"Main species here <small>(optional, up to 10)</small>";
     $("#zSp").innerHTML=sp.map((id,i)=>`<button type="button" class="ft on" data-i="${i}">${esc(sN(id))} ✕</button>`).join("");$("#zSp").querySelectorAll(".ft").forEach(b=>b.onclick=()=>{sp.splice(+b.dataset.i,1);spDraw()});$("#zRw").style.display=ty==="plant"?"none":""};
   const run=()=>{const q=$("#zQ").value;const K=kinds();const ids=q.trim()?taxSearch(q,K,20).filter(x=>x.t==="sp").map(x=>+x.v).filter(id=>SP[id]&&K[sK(id)==="a"?"a":sK(id)]):[];
     $("#zRes").innerHTML=ids.map(id=>`<button type="button" class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(sS(id))}</small></button>`).join("");
-    $("#zRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const id=+b.dataset.id;if(need())sp=[id];else if(!sp.includes(id)&&sp.length<5)sp.push(id);$("#zQ").value="";run();spDraw()})};
+    $("#zRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const id=+b.dataset.id;if(need())sp=[id];else if(!sp.includes(id)&&sp.length<10)sp.push(id);$("#zQ").value="";run();spDraw()})};
   $("#zQ").oninput=run;
   const r=$("#zR");r.value=u?u.r:25;const rv=()=>{$("#zRv").textContent=`about ${Math.round(r.value*2)} m across`};r.oninput=()=>{r.dataset.set=1;rv()};rv();$("#zN").value=u&&u.name||"";$("#zT").value=u&&u.note||"";
   card.querySelectorAll(".zt").forEach(b=>b.onclick=()=>{const was=need();ty=b.dataset.t;card.querySelectorAll(".zt").forEach(x=>x.classList.toggle("on",x===b));
     if(need())sp=sp.filter(id=>kinds()[sK(id)==="a"?"a":sK(id)]).slice(0,1);if(!u&&!r.dataset.set){r.value=ty==="yard"?25:ty==="nest"?6:ty==="lawn"||ty==="lamp"?20:12;rv()}spDraw();run()});spDraw();
   $("#cX").onclick=()=>{closeCard();if(pinM){pinM.remove();pinM=null}};if($("#zB"))$("#zB").onclick=()=>openLogSheet(la,lo);
-  if($("#zD"))$("#zD").onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to remove";return}UZ=UZ.filter(x=>x!==u);saveUZ();closeCard();toast("Spot removed");recalc(true)};
+  const drop=()=>{if(!u)return;if(u._log){const i=LOG.indexOf(u._log);if(i>=0)LOG.splice(i,1);LS.set("fm_log",LOG);habDirty=true}else{UZ=UZ.filter(x=>x!==u);saveUZ()}};
+  if($("#zD"))$("#zD").onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to remove";return}drop();closeCard();toast("Removed");recalc(true)};
   $("#zS").onclick=()=>{if(need()&&!sp.length){$("#zErr").textContent=ty==="plant"?"Pick the plant or fungus first.":"Pick the bug first.";return}const name=$("#zN").value.trim(),note=$("#zT").value.trim();
     if(ty==="plant"){// a plant or fungus patch is your own find with a 3D marker, so it feeds hosts, odds and learning like any find
-      if(u){UZ=UZ.filter(x=>x!==u);saveUZ()}const e={id:sp[0],la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),st:"custom",p:null,miss:0,custom:1,patch:1,zone:1};if(name)e.name=name;if(note)e.note=note;LOG.push(e);LS.set("fm_log",LOG);
+      if(u&&u._log){const e=u._log;e.id=sp[0];if(name)e.name=name;else delete e.name;if(note)e.note=note;else delete e.note;LS.set("fm_log",LOG);
+        for(const q of S.plants||[])if(MN[q.key]&&dist(q.la,q.lo,e.la,e.lo)<25){delete MN[q.key];LS.set("fm_mnote",MN)}closeCard();toast("Patch updated");habDirty=true;recalc(true);setTimeout(()=>{for(const q of S.plants||[])if(dist(q.la,q.lo,e.la,e.lo)<30)remark(q)},900);return}
+      drop();const e={id:sp[0],la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),st:"custom",p:null,miss:0,custom:1,patch:1,zone:1};if(name)e.name=name;if(note)e.note=note;LOG.push(e);LS.set("fm_log",LOG);
       if(pinM){pinM.remove();pinM=null}closeCard();toast("Patch saved: "+sN(sp[0]));habDirty=true;recalc(true);if(name||note)setTimeout(()=>{let b=null;for(const q of S.plants||[]){const d=dist(q.la,q.lo,e.la,e.lo);if(d<25&&(!b||d<b.d))b={q,d}}if(b){MN[b.q.key]={name,note};LS.set("fm_mnote",MN);remark(b.q)}},900);return}
-    const v={type:ty,r:+r.value,name,note,sp};if(u)Object.assign(u,v);else UZ.push(Object.assign({id:Date.now().toString(36),la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow()},v));saveUZ();
+    if(u&&u._log){drop();u=null}const v={type:ty,r:+r.value,name,note,sp};if(u)Object.assign(u,v);else UZ.push(Object.assign({id:Date.now().toString(36),la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow()},v));saveUZ();
     if(pinM){pinM.remove();pinM=null}closeCard();toast(u?"Spot updated":ty==="nest"?"Nest spot saved. It shows with the nest markers":"Spot saved. It shows in Micro mode and My finds");recalc(true)}}
 const _oNE=openNest;openNest=function(q){_oNE(q);if(!q.own)return;const card=$("#card");const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
   const i=card.querySelector(".nm i");if(i)i.textContent="Marked by you"+(q.mine?` · ${q.mine} find${q.mine>1?"s":""} here since`:"");const h=card.querySelector(".nm h3");if(h&&q.own.name)h.textContent=q.own.name;
   if(q.own.note){const ul=card.querySelector("ul.why");if(ul){const n=document.createElement("li");n.innerHTML=`<span>📝</span><span></span>`;n.lastChild.textContent=q.own.note;ul.appendChild(n)}}
-  const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneSheet(q.la,q.lo,q.own)};card.appendChild(b)};
+  const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneSheet(q.la,q.lo,q.own)};const ch=card.querySelector(".ch");if(ch)ch.after(b);else card.appendChild(b)};
+const _oPL=openPlant;openPlant=function(p){_oPL(p);if(!p.mine)return;const card=$("#card");const ch=card.querySelector(".ch");if(!ch)return;
+  const mine=LOG.filter(e=>e.patch&&!e.miss&&SP[e.id]&&dist(p.la,p.lo,e.la,e.lo)<30&&(!p.sp||p.sp.has(e.id)));
+  for(const e of mine.slice(0,3).reverse()){const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.style.margin="4px 0";b.textContent="✎ Edit or remove your patch: "+(e.name||sN(e.id));
+    b.onclick=ev=>{ev.stopPropagation();zoneSheet(e.la,e.lo,{type:"plant",sp:[e.id],name:e.name||"",note:e.note||"",r:10,_log:e})};ch.after(b)}};
 const _oLS=openLogSheet;openLogSheet=function(la,lo){_oLS(la,lo);const h=$("#card h3");if(!h)return;const b=document.createElement("button");b.type="button";b.className="btn ghost zbtn";b.textContent="🔍 Mark a micro spot or your own territory here";b.onclick=e=>{e.stopPropagation();zoneSheet(la,lo,null)};const pf=$("#card .fine");(pf||h).after(b)};
 const _oMZ=openMicro;openMicro=function(z){_oMZ(z);if(!z.own)return;const card=$("#card");const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
   const h=card.querySelector(".nm h3");if(h&&z.own.name){h.textContent=z.own.name;const i=card.querySelector(".nm i");if(i)i.textContent=MZT[z.type][0]+" · "+i.textContent}
@@ -1338,7 +1345,7 @@ const _oMZ=openMicro;openMicro=function(z){_oMZ(z);if(!z.own)return;const card=$
   if(ul){const li=document.createElement("li");li.innerHTML=`<span>🧠</span><span></span>`;li.lastChild.textContent=mine.length||miss.length?`Learned here: ${mine.reduce((a,x)=>a+x[1],0)} finds of ${mine.length} species${miss.length?`, ${miss.reduce((a,x)=>a+x[1],0)} "not here"`:""}. Those species rank higher here and in every spot of this kind.`:"No finds logged inside it yet. Each find or Not here inside the circle teaches it.";ul.appendChild(li);
     if(z.own.note){const n=document.createElement("li");n.innerHTML=`<span>📝</span><span></span>`;n.lastChild.textContent=z.own.note;ul.appendChild(n)}}
   if(!z.sp.length){const p=document.createElement("p");p.className="fine";p.textContent="Nothing scores well here right now. Check back at another time of day, or log what you find.";card.appendChild(p)}
-  const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneSheet(z.la,z.lo,z.own)};card.appendChild(b)};
+  const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneSheet(z.la,z.lo,z.own)};const ch=card.querySelector(".ch");if(ch)ch.after(b);else card.appendChild(b)};
 /* ---------- tracking: a pointer over a bubble or marker, a line to it, and a guide chip with distance and which way to turn ---------- */
 let TRK=null,trkM=null;
 function trkKey(o,la,lo){return o&&o.key?o.key:"pt:"+(+la).toFixed(5)+","+(+lo).toFixed(5)}
@@ -1371,7 +1378,7 @@ function addTrackBtn(o,la,lo,n){const card=$("#card");if(!card||la==null)return;
   const b=document.createElement("button");b.type="button";b.className="btn ghost trackbtn";b.textContent=on?"⏹ Stop tracking":TRK?"🎯 Track this instead":"🎯 Track this on the map";b.onclick=e=>{e.stopPropagation();if(on){trackSet(null);toast("Stopped tracking")}else{trackSet({la,lo,n,key});toast("Tracking "+n);S.follow=true}closeCard()};ch.after(b)}
 const _oB=openBubble;openBubble=function(b){_oB(b);addTrackBtn(b,b.la,b.lo,b.id?sN(b.id):(b.o&&b.o.n)||"Sighting")};
 const _oM=openMine;openMine=function(b){_oM(b);const d=b.id?sN(b.id):"Your find";addTrackBtn(b,b.la,b.lo,mkName(b,d));addNoteBtn(b,d)};
-const _oP=openPlant;openPlant=function(p){_oP(p);const d=PTN[p.type]||"Plants";addTrackBtn(p,p.la,p.lo,mkName(p,d));addNoteBtn(p,d)};
+const _oP=openPlant;openPlant=function(p){_oP(p);const d=PTN[p.type]||"Plants";addTrackBtn(p,p.la,p.lo,mkName(p,d));if(!p.mine)addNoteBtn(p,d)};
 const _oN=openNest;openNest=function(q){_oN(q);const d="Nest or gathering spot";addTrackBtn(q,q.la,q.lo,mkName(q,d));if(!q.own)addNoteBtn(q,d)};
 const _oZ=openMicro;openMicro=function(z){_oZ(z);const d=MZT[z.type][0];addTrackBtn(z,z.la,z.lo,mkName(z,d));if(!z.own)addNoteBtn(z,d)};
 const _oS=openSeedZone;openSeedZone=function(z){_oS(z);addTrackBtn(null,z.la,z.lo,"Seed spot")};
