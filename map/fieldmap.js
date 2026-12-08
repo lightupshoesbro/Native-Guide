@@ -49,7 +49,7 @@ function style(){const st=style0();st.layers=addPat(st.layers);return st}
 function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(sub?[["in",["get","subclass"],["literal",sub]]]:[]);
   const SCRUB=["scrub","heath","shrubbery"],GRASS=["grassland","meadow","fell","tundra"];
   return {version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},mig:{type:"geojson",data:{type:"FeatureCollection",features:[]}},seeds:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
+  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},mig:{type:"geojson",data:{type:"FeatureCollection",features:[]}},trk:{type:"geojson",data:{type:"FeatureCollection",features:[]}},seeds:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
   layers:[{id:"bg",type:"background",paint:{"background-color":"#efe8da"}},
    {id:"lu-res",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["residential","neighbourhood","suburb"]]],paint:{"fill-color":HAB.res[1]}},
    {id:"lu-urban",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["commercial","retail","industrial","railway","garages","military","dam"]]],paint:{"fill-color":HAB.urban[1]}},
@@ -96,6 +96,7 @@ function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(
    {id:"seed-route-a",type:"symbol",source:"seeds",filter:["==",["get","t"],"route"],layout:{"symbol-placement":"line","symbol-spacing":110,"icon-image":"seedarrow","icon-size":.6,"icon-allow-overlap":true,"icon-rotation-alignment":"map"}},
    {id:"seed-hop",type:"line",source:"seeds",filter:["==",["get","t"],"hop"],layout:{"line-cap":"round"},paint:{"line-color":["match",["get","m"],"fur","#7c5e3c","cache","#8d5524","#c2410c"],"line-width":["interpolate",["linear"],["zoom"],11,1.2,16,2.6],"line-dasharray":[.4,2],"line-opacity":.7}},
    {id:"seed-hit",type:"line",source:"seeds",filter:["in",["get","t"],["literal",["route","hop"]]],paint:{"line-color":"#000","line-width":16,"line-opacity":0}},
+   {id:"trk-line",type:"line",source:"trk",layout:{"line-cap":"round"},paint:{"line-color":"#f76707","line-width":3,"line-dasharray":[1.5,1.5],"line-opacity":.85}},
    {id:"mig-line",type:"line",source:"mig",layout:{"line-cap":"round"},paint:{"line-color":"#7b3fe4","line-width":["interpolate",["linear"],["zoom"],11,2,16,4],"line-dasharray":[.1,1.8],"line-opacity":.85}},
    {id:"mig-hit",type:"line",source:"mig",paint:{"line-color":"#7b3fe4","line-width":18,"line-opacity":0}},
    {id:"mig-arrow",type:"symbol",source:"mig",layout:{"symbol-placement":"line","symbol-spacing":140,"icon-image":"migarrow","icon-size":.8,"icon-allow-overlap":true,"icon-rotation-alignment":"map"}},
@@ -234,7 +235,7 @@ function initMap(la,lo){
   map.on("load",()=>{const at=document.querySelector(".maplibregl-ctrl-attrib");if(at)at.classList.remove("maplibregl-compact-show");const ring=HULL.map(p=>[p[1],p[0]]);ring.push(ring[0]);
     map.getSource("region").setData({type:"FeatureCollection",features:[{type:"Feature",properties:{k:"mask"},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]],ring.slice().reverse()]}},{type:"Feature",properties:{k:"edge"},geometry:{type:"LineString",coordinates:ring}}]});
     map.getSource("spots").setData({type:"FeatureCollection",features:F.areas.flatMap(a=>a.spots.map(s=>({type:"Feature",properties:{n:s[1]},geometry:{type:"Point",coordinates:[s[3],s[2]]}})))});
-    loadEcoLayers();mapReady=true;habDirty=true;recalc(true)});
+    loadEcoLayers();mapReady=true;{const t=LS.get("fm_trk",null);if(t)setTimeout(()=>trackSet(t),500)}habDirty=true;recalc(true)});
   map.on("sourcedata",e=>{if(e.sourceId==="ofm"&&e.isSourceLoaded){habDirty=true;clearTimeout(habT);habT=setTimeout(()=>{if(S.la!=null)recalc()},700)}});
   map.on("styleimagemissing",e=>{const id=e.id||"";if(id==="seedarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#1c7ed6";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id==="migarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#7b3fe4";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id.startsWith("pat-")&&!map.hasImage(id)){try{map.addImage(id,makePat(id.slice(4)),{pixelRatio:2})}catch(x){}}});
   map.on("click",e=>{const oe=e.originalEvent;if(oe&&oe.target&&oe.target.closest&&oe.target.closest(".bub,.plant,.maplibregl-marker"))return;setTimeout(()=>{if(oe.__fm)return;if(S.custom){openLogSheet(e.lngLat.lat,e.lngLat.lng);return}if(S.demo){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}tapHab(e)},0)});
@@ -933,7 +934,7 @@ function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.s
   for(const [k,m] of MK)if(!want.has(k)){m.remove();MK.delete(k)}
   for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){old.setLngLat(ll);continue}
     const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);MK.set(k,m)}}
-function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div");el.className="me"+(S.demo?" demo":"");meM=new maplibregl.Marker({element:el}).setLngLat([S.lo,S.la]).addTo(map)}else meM.setLngLat([S.lo,S.la])}
+function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div");el.className="mew";el.innerHTML=`<div class="cone" style="display:none"></div><div class="me${S.demo?" demo":""}"></div>`;meM=new maplibregl.Marker({element:el,rotationAlignment:"map",pitchAlignment:"map"}).setLngLat([S.lo,S.la]).addTo(map);paintHead()}else meM.setLngLat([S.lo,S.la]);trackPaint()}
 function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset(la,lo,R,i/64*2*Math.PI);ring.push([p[1],p[0]])}const src=map.getSource("rad");if(src)src.setData({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}})}
 /* ---------- cards ---------- */
 function oddsTxt(p){return p>=.75?"Very likely":p>=.5?"Likely":p>=.28?"Possible":"Unlikely now"}
@@ -1061,8 +1062,8 @@ function refreshData(force){if(S.la==null)return;const t=tnow();
   if(force||!S.nearAt||t-S.nearT>600e3||dist(S.la,S.lo,S.nearAt[0],S.nearAt[1])>800)fetchNear().then(()=>recalc(true));
   if(force||!S.wx||t-(S.wx.t||0)>900e3)fetchWx().then(()=>recalc(true))}
 function startGps(auto){if(!navigator.geolocation){if(auto===true)return;toast("No GPS here, so starting in explore mode");return startDemo()}
-  let got=false;navigator.geolocation.watchPosition(p=>{if(!got)try{localStorage.setItem("fm_gps","1")}catch(e){}got=true;$("#start").classList.add("hidden");setPos(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed)},
-    e=>{if(!got){if(auto===true){try{localStorage.removeItem("fm_gps")}catch(e){}return}toast("Location is off, so starting in explore mode. Tap the map to move.");startDemo()}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+  let got=false;navigator.geolocation.watchPosition(p=>{if(!got)try{localStorage.setItem("fm_gps","1")}catch(e){}got=true;$("#start").classList.add("hidden");const f=smoothFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed,p.timestamp);if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&(p.coords.speed||0)>.8)headTo(p.coords.heading,"gps");if(!f)return;setPos(f[0],f[1],f[2],p.coords.speed)},
+    e=>{if(!got){if(auto===true){try{localStorage.removeItem("fm_gps")}catch(e){}return}toast("Location is off, so starting in explore mode. Tap the map to move.");startDemo()}},{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}
 function startDemo(){S.demo=true;$("#start").classList.add("hidden");const s=F.areas[0].spots[1]||F.areas[0].spots[0];setPos(s[2],s[3],10,0);toast("Explore mode: tap the map to move your dot")}
 /* ---------- wiring ---------- */
 /* if the page reloaded while the live camera was open, the phone ran out of memory: switch the camera button to photo mode */
@@ -1070,9 +1071,9 @@ function startDemo(){S.demo=true;$("#start").classList.add("hidden");const s=F.a
 window.addEventListener("pagehide",()=>{try{localStorage.removeItem("fm_live_open")}catch(e){}});
 /* v20 fixed the double model load behind the live-camera crashes: give live view another chance once */
 try{if(localStorage.getItem("fm_live_fix")!=="2"){localStorage.setItem("fm_live_fix","2");LS.set("fm_live_off",0)}}catch(e){}
-function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const cp=t.closest(".camph");if(cp&&cp.id!=="mPh"){const m=/url\(["']?(.*?)["']?\)/.exec(cp.style.backgroundImage||"");if(m)viewPhoto(m[1],"Your photo");return}if(t.closest("button,a,input,label"))return;const ch=t.closest(".ch[data-id] .ph,.ch[data-id] h3,.ch[data-id] i,li[data-id]");if(!ch)return;const el=ch.closest("[data-id]");if(el&&+el.dataset.id)openInfo(+el.dataset.id)});$("#goGps").onclick=()=>startGps();try{if(localStorage.getItem("fm_gps")==="1")setTimeout(()=>{if(S.la==null&&!S.demo)startGps(true)},300)}catch(e){}$("#goDemo").onclick=startDemo;
+function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const cp=t.closest(".camph");if(cp&&cp.id!=="mPh"){const m=/url\(["']?(.*?)["']?\)/.exec(cp.style.backgroundImage||"");if(m)viewPhoto(m[1],"Your photo");return}if(t.closest("button,a,input,label"))return;const ch=t.closest(".ch[data-id] .ph,.ch[data-id] h3,.ch[data-id] i,li[data-id]");if(!ch)return;const el=ch.closest("[data-id]");if(el&&+el.dataset.id)openInfo(+el.dataset.id)});$("#goGps").onclick=()=>{startCompass(true);startGps()};startCompass(false);try{if(localStorage.getItem("fm_gps")==="1")setTimeout(()=>{if(S.la==null&&!S.demo)startGps(true)},300)}catch(e){}$("#goDemo").onclick=startDemo;
   $("#btnPanel").onclick=openPanel;$("#panelX").onclick=closePanel;$("#scrim").onclick=closePanel;
-  $("#btnCam").onclick=openLive;$("#btnMe").onclick=()=>{if(S.scout){S.scout=null;recalc(true);scoutBtn()}S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
+  $("#btnCam").onclick=openLive;$("#btnMe").onclick=()=>{startCompass(true);if(S.scout){S.scout=null;recalc(true);scoutBtn()}S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
   $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);map.easeTo({pitch:S.pitch?50:0});$("#btn3d").textContent=S.pitch?"3D":"2D"};$("#btn3d").textContent=S.pitch?"3D":"2D";
   const MODES=[["auto","🔄","Auto","Walking, switches to driving above 15 mph"],["walk","🚶","Walking","Everything within your radius"],["drive","🚗","Driving","Wider radius, fewer, bigger bubbles"],["hunt","🏹","Hunt","Only today’s Daily Hunt targets and species your challenges need"],["seeds","🌰","Seed flow","Native seeds on the move, where they land and sprout, and the bugs that follow them"],["micro","🔍","Micro ecosystems","Close-up spots around you (rocks, walls, trees, lights, drains, lawns, flowers) and what lives in each"],["custom","📌","My finds","Only your own pins. Tap the map to log a find"]];
   const mm=$("#modeMenu");const drawMM=()=>{mm.innerHTML=MODES.map(([k,e,t,d])=>`<button data-m="${k}" class="${S.mode===k?"on":""}"><span>${e}</span><b>${t}</b><small>${d}</small></button>`).join("");mm.querySelectorAll("button").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");setMode(b.dataset.m)})};
@@ -1202,6 +1203,47 @@ async function openLive(){
     if(best&&best.deep>=6)camConfirm(P,best.id,la,lo,near(),true);else camResult(P,la,lo)};
   tick()}
 
+/* ---------- steadier GPS: drop poor fixes and blend each new fix by its accuracy (a small Kalman filter), so the dot stops jumping ---------- */
+const KF={la:null,lo:null,v:0,t:0};
+function smoothFix(la,lo,acc,spd,t){acc=Math.max(3,acc||30);t=t||Date.now();
+  if(KF.la==null||t-KF.t>60e3){Object.assign(KF,{la,lo,v:acc*acc,t});return [la,lo,acc]}
+  const dt=Math.max(0,(t-KF.t)/1000);const sp=spd!=null&&spd>=0?Math.max(1.2,spd):1.5;
+  // drop a fix much worse than what we have, unless the last good one is getting old
+  if(acc>Math.max(40,3*Math.sqrt(KF.v))&&dt<20)return null;
+  // a jump far faster than walking or driving with a weak fix is a glitch
+  const d=dist(KF.la,KF.lo,la,lo);if(dt>0&&d/dt>45&&acc>15)return null;
+  const v=KF.v+dt*sp*sp;const k=v/(v+acc*acc);KF.la+=k*(la-KF.la);KF.lo+=k*(lo-KF.lo);KF.v=(1-k)*v;KF.t=t;return [KF.la,KF.lo,Math.sqrt(KF.v)]}
+/* ---------- which way you're facing: compass when the phone allows it, else your walking direction ---------- */
+const HD={h:null,src:null,t:0,ask:false};
+function headTo(h,src){if(h==null||isNaN(h))return;h=((h%360)+360)%360;if(src==="gps"&&HD.src==="compass"&&Date.now()-HD.t<5000)return;
+  if(HD.h==null)HD.h=h;else{let d=((h-HD.h+540)%360)-180;HD.h=((HD.h+d*(src==="compass"?.25:.6))+360)%360}HD.src=src;HD.t=Date.now();paintHead()}
+let headRAF=0;function paintHead(){if(headRAF)return;headRAF=requestAnimationFrame(()=>{headRAF=0;if(!meM)return;const c=meM.getElement().querySelector(".cone");if(!c)return;
+  if(HD.h==null||Date.now()-HD.t>30000){c.style.display="none";return}c.style.display="";meM.setRotation(HD.h);trackPaint()})}
+function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
+  const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;headTo(h+so,"compass")}
+let oriOn=false;function startCompass(fromTap){if(oriOn)return;const go=()=>{oriOn=true;if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",onOri);window.addEventListener("deviceorientation",onOri)};
+  const D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==="function"){if(!fromTap)return;D.requestPermission().then(r=>{if(r==="granted")go();else toast("Compass is off, so the cone follows your walking direction")}).catch(()=>{})}else go()}
+/* ---------- tracking: a pointer over a bubble or marker, a line to it, and a guide chip with distance and which way to turn ---------- */
+let TRK=null,trkM=null;
+function trackSet(t){TRK=t;LS.set("fm_trk",t);if(!t){if(trkM){trkM.remove();trkM=null}const s=map&&map.getSource("trk");if(s)s.setData({type:"FeatureCollection",features:[]});$("#trackChip").classList.add("hidden");return}
+  if(!trkM){const el=document.createElement("div");el.className="trkm";el.innerHTML="<i></i>";trkM=new maplibregl.Marker({element:el,anchor:"bottom",offset:[0,-26]}).setLngLat([t.lo,t.la]).addTo(map)}else trkM.setLngLat([t.lo,t.la]);TRK.arrived=false;trackPaint()}
+function bearing(la1,lo1,la2,lo2){const y=(lo2-lo1)*mlng(la1),x=(la2-la1)*MLAT;return (Math.atan2(y,x)*180/Math.PI+360)%360}
+function trackPaint(){if(!TRK||S.la==null||!map)return;const s=map.getSource("trk");if(s)s.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[[S.lo,S.la],[TRK.lo,TRK.la]]}}]});
+  const d=dist(S.la,S.lo,TRK.la,TRK.lo);const br=bearing(S.la,S.lo,TRK.la,TRK.lo);const rel=HD.h!=null&&Date.now()-HD.t<30000?((br-HD.h+540)%360)-180:null;
+  const turn=rel==null?`to the ${cmp(br)}`:Math.abs(rel)<25?"straight ahead":Math.abs(rel)>155?"behind you":rel<0?(rel<-70?"to your left":"ahead, a bit left"):(rel>70?"to your right":"ahead, a bit right");
+  const el=$("#trackChip");el.classList.remove("hidden");el.innerHTML=`<span class="tca" style="transform:rotate(${rel==null?br-(map.getBearing()||0):rel}deg)">➤</span><span class="tct"><b>${esc(TRK.n)}</b><small>${d<1000?Math.round(d)+" m":(d/1000).toFixed(2)+" km"} · ${turn}</small></span><button class="tcx" aria-label="Stop tracking">✕</button>`;
+  el.querySelector(".tca").style.transform=`rotate(${(rel==null?br-(map.getBearing()||0):rel)-90}deg)`;
+  el.onclick=e=>{if(e.target.closest(".tcx")){trackSet(null);toast("Stopped tracking");return}map.easeTo({center:[TRK.lo,TRK.la],zoom:Math.max(map.getZoom(),17)})};
+  if(d<=Math.max(10,(S.acc||10)*.8)&&!TRK.arrived){TRK.arrived=true;try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}toast("You're there: "+TRK.n+". Look around closely")}}
+function addTrackBtn(la,lo,n){const card=$("#card");if(!card||la==null)return;const ch=card.querySelector(".ch");if(!ch||card.querySelector(".trackbtn"))return;const on=TRK&&Math.abs(TRK.la-la)<1e-6&&Math.abs(TRK.lo-lo)<1e-6;
+  const b=document.createElement("button");b.className="btn ghost trackbtn";b.textContent=on?"⏹ Stop tracking":"🎯 Track this on the map";b.onclick=e=>{e.stopPropagation();if(on){trackSet(null);toast("Stopped tracking")}else{trackSet({la,lo,n});toast("Tracking "+n);S.follow=true}closeCard()};ch.after(b)}
+const _oB=openBubble;openBubble=function(b){_oB(b);addTrackBtn(b.dla!=null?b.dla:b.la,b.dlo!=null?b.dlo:b.lo,b.id?sN(b.id):(b.o&&b.o.n)||"Sighting")};
+const _oM=openMine;openMine=function(b){_oM(b);addTrackBtn(b.la,b.lo,b.id?sN(b.id):"Your find")};
+const _oP=openPlant;openPlant=function(p){_oP(p);addTrackBtn(p.la,p.lo,PTN[p.type]||"Plants")};
+const _oN=openNest;openNest=function(q){_oN(q);addTrackBtn(q.la,q.lo,"Nest or gathering spot")};
+const _oZ=openMicro;openMicro=function(z){_oZ(z);addTrackBtn(z.la,z.lo,MZT[z.type][0])};
+const _oS=openSeedZone;openSeedZone=function(z){_oS(z);addTrackBtn(z.la,z.lo,"Seed spot")};
+
 wire();
-window.__FMT={camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={trackSet,headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();
