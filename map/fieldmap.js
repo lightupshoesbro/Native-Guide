@@ -280,6 +280,7 @@ function habAt(la,lo){const fx=fixAt(la,lo);if(fx)return fx.k;const b=baseAt(la,
 function habAtX(la,lo){const b=baseAt(la,lo);const wd=waterDist(la,lo);const fx=fixAt(la,lo);if(fx)return {k:fx.k,inferred:false,fixed:true,s:ECO.ind(la,lo,90),base:b,wd};return Object.assign(ECO.refine(b,la,lo,wd,drainDist(la,lo)),{base:b,wd})}
 /* your own finds: map Found it taps plus species-list check-offs that saved a GPS fix (Field Journal web edition) */
 function myFinds(){const out=[];for(const e of LOG)if(!e.miss)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"map",patch:e.patch});
+  for(const u of UZ)for(const id of u.sp||[])if(SP[id])out.push({id,la:u.la,lo:u.lo,t:tnow(),src:"zone",zone:u});
   try{const g=JSON.parse(localStorage.getItem("fj-geo-finds")||"[]");for(const e of g)if(SP[e.id]&&e.la)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"list"})}catch(e){}return out}
 function learnMine(){const done=HL.mine||(HL.mine={});let n=0;for(const e of myFinds()){const k=e.id+"@"+e.la.toFixed(4)+","+e.lo.toFixed(4);if(done[k])continue;if(!HABX.length)break;done[k]=1;hlAdd(e.id,habAt(e.la,e.lo),3);n++}if(n)LS.set("fm_hl",HL)}
 function drainDist(la,lo){let m=1e9;const k=mlng(la);for(const q of DRAINL){const x=(q[0]-lo)*k,y=(q[1]-la)*MLAT;const d=x*x+y*y;if(d<m)m=d}return Math.sqrt(m)}
@@ -409,7 +410,8 @@ function score(id,C){const why=[];const s=SP[id];const k=s[2];
   const recs=C.byS.get(id)||[];let ker=0,best=null,nR=0,last=0;
   for(const [i,d] of recs){const m=(OYM[i]%100)-1;const dm=Math.min(Math.abs(m-C.mon),12-Math.abs(m-C.mon));const sw=m<0?.5:dm<=1?1:dm<=2?.55:.25;const yrs=(C.yy-Math.floor(OYM[i]/100));const rw=yrs<=4?1:.7;const sig=k==="p"?60:C.sig;
     const v=Math.exp(-Math.pow(d/sig,2))*sw*rw;ker+=v;if(d<=C.R){nR++;if(OYM[i]>last)last=OYM[i]}if(!best||v>best[1])best=[i,v,d]}
-  const mine=C.mine.get(id)||[];let nMine=0;for(const e of mine){const m=new Date(e.t).getMonth();const dm=Math.min(Math.abs(m-C.mon),12-Math.abs(m-C.mon));const v=2*Math.exp(-Math.pow(e.d/(k==="p"?60:C.sig),2))*(dm<=1?1:dm<=2?.6:.35);ker+=v;if(e.d<=C.R)nMine++}
+  const mine=C.mine.get(id)||[];let nMine=0,nZone=null;for(const e of mine){if(e.src==="zone"){const v=1.5*Math.exp(-Math.pow(Math.max(0,e.d-e.zone.r)/(k==="p"?60:C.sig),2));ker+=v;if(e.d<=C.R&&!nZone)nZone=e.zone;continue}const m=new Date(e.t).getMonth();const dm=Math.min(Math.abs(m-C.mon),12-Math.abs(m-C.mon));const v=2*Math.exp(-Math.pow(e.d/(k==="p"?60:C.sig),2))*(dm<=1?1:dm<=2?.6:.35);ker+=v;if(e.d<=C.R)nMine++}
+  if(nZone)why.push(["📌",`You added it to your spot${nZone.name?" “"+nZone.name+"”":""}`]);
   if(nMine)why.push(["⭐",`You found it ${nMine===1?"once":nMine+" times"} within ${C.R>=1000?(C.R/1000).toFixed(1)+" km":C.R+" m"}`]);
   const loc=1-Math.exp(-ker*.9);
   if(nR){why.push(["📍",`Logged ${nR===1?"once":nR+" times"} within ${C.R>=1000?(C.R/1000).toFixed(1)+" km":C.R+" m"} on iNaturalist${last?", most recently "+ymTxt(last):""}`])}
@@ -460,6 +462,7 @@ function recalc0(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S
   learnMine();if(HABX.length)learnFromView();loadTargets(la,lo);
   const C={R,mon:d.getMonth(),yy:d.getFullYear()-2000,sig:S.drive?300:Math.max(120,R*.35),W:areaW(la,lo),H:habMix(la,lo,R),byS:new Map(),plantNear:new Map(),hostAt:new Map(),trend:new Map(),trK:S.nearAt?S.nearAt[2]:2,mine:new Map()};C.hB=hereBuilt(C.H);
   for(const e of myFinds()){const dd=dist(la,lo,e.la,e.lo);if(dd>Math.max(R*1.6,500))continue;let a=C.mine.get(e.id);if(!a)C.mine.set(e.id,a=[]);a.push(Object.assign({d:dd},e))}
+  C.zoneAt=new Map();for(const u of UZ){if(dist(la,lo,u.la,u.lo)>R)continue;for(const id of u.sp||[])if(SP[id]&&!C.zoneAt.has(id))C.zoneAt.set(id,u)}
   const plantMine=[];for(const [id,a] of C.mine)if(sK(id)==="p"||sK(id)==="f")for(const e of a)if(e.d<=R*1.2)plantMine.push([id,e]);
   const near=obsNear(la,lo,Math.max(R*1.6,500));for(const [i,dd] of near){const id=OID[i];let a=C.byS.get(id);if(!a)C.byS.set(id,a=[]);a.push([i,dd]);
     if(dd<=R*1.2&&(sK(id)==="p"||sK(id)==="f")){const h=C.plantNear.get(id);if(!h||dd<h.d)C.plantNear.set(id,{d:dd,la:OLA[i],lo:OLO[i]})}}
@@ -525,6 +528,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
     if(blue||green){if(greens.length>=nG&&!blue&&!mine)continue;let pos,logged=false;
       if(mine){pos=[mine.la,mine.lo];logged=true}
       else if(micro&&C.microAt.has(id)){const z=C.microAt.get(id).z;pos=offset(z.la,z.lo,h32(id)%Math.max(5,Math.round(z.r*.8)),h32(id+"m")%628/100)}
+      else if(C.zoneAt&&C.zoneAt.has(id)){const u=C.zoneAt.get(id);pos=offset(u.la,u.lo,h32(id)%Math.max(4,Math.round(u.r*.7)),h32(id+"u")%628/100)}
       else if(rec){pos=[OLA[rec[0]],OLO[rec[0]]];logged=true}
       else if(C.seedAt.has(id)){const z=C.seedAt.get(id);pos=offset(z.la,z.lo,h32(id)%Math.max(6,Math.round(z.r*.7)),h32(id+"s")%628/100)}
       else if(hb&&hb.d<=R){pos=offset(hb.la,hb.lo,8+h32(id)%10,h32(id+"a")%628/100)}
@@ -578,7 +582,7 @@ function nestMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=.0008;const cl=ne
   for(const [id,arr] of C.byS){const N=nestOf(id);if(!N||!trackOK(id)||!S.f.kind.a)continue;if(S.f.native&&isIntro(id))continue;
     for(const [i,d] of arr){if(d>R*1.1)continue;const key=N.k+Math.round(OLA[i]/cell)+"_"+Math.round(OLO[i]/cell);let c=cl.get(key);if(!c)cl.set(key,c={N,la:0,lo:0,n:0,sp:new Map(),ym:new Set(),yr:new Set()});
       c.la+=OLA[i];c.lo+=OLO[i];c.n++;c.ym.add(OYM[i]);c.yr.add(Math.floor(OYM[i]/100));const e=c.sp.get(id)||{n:0,last:0};e.n++;if(OYM[i]>e.last)e.last=OYM[i];c.sp.set(id,e)}}
-  for(const e of myFinds()){const N=nestOf(e.id);if(!N)continue;const dd=dist(la,lo,e.la,e.lo);if(dd>R*1.1)continue;const key=N.k+Math.round(e.la/cell)+"_"+Math.round(e.lo/cell);const c=cl.get(key);if(c){c.mine=(c.mine||0)+1;c.ym.add("m"+e.t)}}
+  for(const e of myFinds()){if(e.src==="zone")continue;const N=nestOf(e.id);if(!N)continue;const dd=dist(la,lo,e.la,e.lo);if(dd>R*1.1)continue;const key=N.k+Math.round(e.la/cell)+"_"+Math.round(e.lo/cell);const c=cl.get(key);if(c){c.mine=(c.mine||0)+1;c.ym.add("m"+e.t)}}
   const out=[];for(const [key,c] of cl){// a nest spot = the same kind of nester logged here on at least 2 different visits (3+ records)
     // likely: logged once, on ground that suits that kind of nest
     c.la/=c.n;c.lo/=c.n;const sure=c.n>=2&&c.ym.size>=2;const hk=habAt(c.la,c.lo);const fits=(" "+c.N.hab+" ").includes(" "+hk+" ");if(!sure&&!fits)continue;
@@ -866,7 +870,8 @@ const cells=new Map();const cl=(k,a,b)=>{const key=k+"|"+Math.round(a/.00025)+"|
     for(const [id,arr] of C.mine)if(sK(id)==="p"||sK(id)==="f")for(const e of arr)if(dist(u.la,u.lo,e.la,e.lo)<=u.r+8)z.plants.set(id,(z.plants.get(id)||0)+2);out.push(z)}
   // 3c. learning: your finds and "not here" taps inside a spot count for that spot, and teach the map about every spot of that kind
   let zlCh=false;for(const z of out){z.mine=new Map();z.miss=new Map();z.added=new Set(z.own&&z.own.sp?z.own.sp.filter(x=>SP[x]):[]);for(const e of LOG){if(!SP[e.id])continue;if(dist(z.la,z.lo,e.la,e.lo)>z.r+12)continue;const m=e.miss?z.miss:z.mine;m.set(e.id,(m.get(e.id)||0)+1);
-    if(!e.miss){const k=e.t+"|"+e.id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;const T=ZL[z.type]||(ZL[z.type]={});T[e.id]=(T[e.id]||0)+1;zlCh=true}}}}
+    if(!e.miss){const k=e.t+"|"+e.id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;const T=ZL[z.type]||(ZL[z.type]={});T[e.id]=(T[e.id]||0)+1;zlCh=true}}}
+    if(z.own)for(const id of z.added){const k="add|"+z.own.id+"|"+id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;const T=ZL[z.type]||(ZL[z.type]={});T[id]=(T[id]||0)+1;zlCh=true}}}
   if(zlCh)LS.set("fm_zl",ZL);
   // 4. what lives in each: habitat group fit, families known for that spot, hosts among its plants, records inside it, and time of day for lights
   const top=res.filter(r=>r.p>=.04).slice(0,500);const night=lt!=="day";const inZ=new Map();
@@ -881,8 +886,10 @@ const cells=new Map();const cl=(k,a,b)=>{const key=k+"|"+Math.round(a/.00025)+"|
       const lz=zl[id]||0;if(lz)f*=1+.3*Math.min(4,lz);if(missN)f*=Math.pow(.6,Math.min(4,missN));if(z.own&&mineN)f=Math.max(f,1.2);
       if(z.type==="lamp"){const nf=s[7]&12;f*=nf?(night?1.6:.9):(night?.5:.8)}
       if(k==="p"&&z.type!=="shore"&&!(z.own&&mineN))continue;const weak=f<.45&&!here;if(weak&&!z.own)continue;const lk=k60.get(id)||0;const rep0=used.get(z.type+"|"+id)||0;const v=f*(.55*r.p+.6*(1-Math.exp(-.8*lk)))*(rep0?Math.pow(.6,rep0):1);if(v<.06&&!z.own)continue;L.push({r,v,host,here,mineN,lz,added,weak:weak||v<.06})}
+    if(z.own){z.addL=[...z.added].map(id=>({id,r:byId.get(id)||null,mineN:z.mine.get(id)||0}));for(let i=L.length-1;i>=0;i--)if(z.added.has(L[i].r.id))L.splice(i,1)}
     L.sort((a,b)=>(a.weak?1:0)-(b.weak?1:0)||b.v-a.v);z.sp=z.own?L.filter(o=>!o.weak).slice(0,10):L.slice(0,10);if(z.own&&z.sp.length<5)z.sp=z.sp.concat(L.filter(o=>o.weak).slice(0,5-z.sp.length));for(const o of z.sp){const k2=z.type+"|"+o.r.id;used.set(k2,(used.get(k2)||0)+1)}z.rich=L.slice(0,10).reduce((a,o)=>a+o.v,0)}
   return out.filter(z=>z.sp.length||z.own)}
+function addedListHTML(L,id0){if(!L||!L.length)return "";return `<h4 style="margin:12px 0 4px">Species you added</h4><ul class="plist">${L.map(o=>{const id=o.id;return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${o.r?esc(oddsTxt(o.r.p))+" here now · "+Math.round(o.r.p*100)+"%":"out of season or not active now"}${o.mineN?` · found here ${o.mineN===1?"once":o.mineN+" times"}`:""}</small></li>`}).join("")}</ul>`}
 function microEl(z){const el=document.createElement("div");el.className="microm";const img=document.createElement("img");img.alt=MZT[z.type][0];img.src=window.FM3D.icon("mz_"+z.type);el.appendChild(img);
   const n=document.createElement("span");n.className="n";n.textContent=z.sp.length;el.appendChild(n);el.addEventListener("click",e=>{e.stopPropagation();openMicro(z)});return el}
 function openMicro(z){const card=$("#card");const T=MZT[z.type];const night=lightNow()!=="day";
@@ -1330,7 +1337,7 @@ function zoneSheet(la,lo,u){const card=$("#card");const micro=["yard",...Object.
       if(pinM){pinM.remove();pinM=null}closeCard();toast("Patch saved: "+sN(sp[0]));habDirty=true;recalc(true);if(name||note)setTimeout(()=>{let b=null;for(const q of S.plants||[]){const d=dist(q.la,q.lo,e.la,e.lo);if(d<25&&(!b||d<b.d))b={q,d}}if(b){MN[b.q.key]={name,note};LS.set("fm_mnote",MN);remark(b.q)}},900);return}
     if(u&&u._log){drop();u=null}const v={type:ty,r:+r.value,name,note,sp};if(u)Object.assign(u,v);else UZ.push(Object.assign({id:Date.now().toString(36),la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow()},v));saveUZ();
     if(pinM){pinM.remove();pinM=null}closeCard();toast(u?"Spot updated":ty==="nest"?"Nest spot saved. It shows with the nest markers":"Spot saved. It shows in Micro mode and My finds");recalc(true)}}
-const _oNE=openNest;openNest=function(q){_oNE(q);if(!q.own)return;const card=$("#card");const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
+const _oNE=openNest;openNest=function(q){_oNE(q);if(!q.own)return;const card=$("#card");{const h=[...card.querySelectorAll("h4")].find(x=>/Species here/.test(x.textContent));if(h)h.textContent="Species you added"}const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
   const i=card.querySelector(".nm i");if(i)i.textContent="Marked by you"+(q.mine?` · ${q.mine} find${q.mine>1?"s":""} here since`:"");const h=card.querySelector(".nm h3");if(h&&q.own.name)h.textContent=q.own.name;
   if(q.own.note){const ul=card.querySelector("ul.why");if(ul){const n=document.createElement("li");n.innerHTML=`<span>📝</span><span></span>`;n.lastChild.textContent=q.own.note;ul.appendChild(n)}}
   const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneSheet(q.la,q.lo,q.own)};const ch=card.querySelector(".ch");if(ch)ch.after(b);else card.appendChild(b)};
@@ -1339,7 +1346,8 @@ const _oPL=openPlant;openPlant=function(p){_oPL(p);if(!p.mine)return;const card=
   for(const e of mine.slice(0,3).reverse()){const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.style.margin="4px 0";b.textContent="✎ Edit or remove your patch: "+(e.name||sN(e.id));
     b.onclick=ev=>{ev.stopPropagation();zoneSheet(e.la,e.lo,{type:"plant",sp:[e.id],name:e.name||"",note:e.note||"",r:10,_log:e})};ch.after(b)}};
 const _oLS=openLogSheet;openLogSheet=function(la,lo){_oLS(la,lo);const h=$("#card h3");if(!h)return;const b=document.createElement("button");b.type="button";b.className="btn ghost zbtn";b.textContent="🔍 Mark a micro spot or your own territory here";b.onclick=e=>{e.stopPropagation();zoneSheet(la,lo,null)};const pf=$("#card .fine");(pf||h).after(b)};
-const _oMZ=openMicro;openMicro=function(z){_oMZ(z);if(!z.own)return;const card=$("#card");const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
+const _oMZ=openMicro;openMicro=function(z){_oMZ(z);if(!z.own)return;const card=$("#card");
+  if(z.addL&&z.addL.length){const h=[...card.querySelectorAll("h4")].find(x=>/Likely in this spot/.test(x.textContent));const w=document.createElement("div");w.innerHTML=addedListHTML(z.addL);if(h)h.before(...w.childNodes);else card.appendChild(w)}const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
   const h=card.querySelector(".nm h3");if(h&&z.own.name){h.textContent=z.own.name;const i=card.querySelector(".nm i");if(i)i.textContent=MZT[z.type][0]+" · "+i.textContent}
   const mine=[...z.mine.entries()],miss=[...z.miss.entries()];const ul=card.querySelector("ul.why");
   if(ul){const li=document.createElement("li");li.innerHTML=`<span>🧠</span><span></span>`;li.lastChild.textContent=mine.length||miss.length?`Learned here: ${mine.reduce((a,x)=>a+x[1],0)} finds of ${mine.length} species${miss.length?`, ${miss.reduce((a,x)=>a+x[1],0)} "not here"`:""}. Those species rank higher here and in every spot of this kind.`:"No finds logged inside it yet. Each find or Not here inside the circle teaches it.";ul.appendChild(li);
