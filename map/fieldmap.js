@@ -895,7 +895,7 @@ MZFAM.yard=[...new Set([MZFAM.wall,MZFAM.litter,MZFAM.bloom,MZFAM.lawn].join(","
 /* your own marked spots (fm_zones) and what the map has learned about each kind of spot from your finds (fm_zl) */
 let UZ=LS.get("fm_zones",[]);const ZL=LS.get("fm_zl",{_s:{}});if(!ZL._s)ZL._s={};
 const MZFS={};for(const k in MZFAM)MZFS[k]=new Set(MZFAM[k].split(","));
-let MZRAW=null;
+let MZRAW=null;const ZSTICK=[];
 function mzRaw(){if(MZRAW)return MZRAW;const R={poly:[],line:[]};if(!map||!map.getSource("ofm"))return R;
   const ring=g=>g.type==="Polygon"?[g.coordinates[0]]:g.type==="MultiPolygon"?g.coordinates.map(p=>p[0]):[];const lines=g=>g.type==="LineString"?[g.coordinates]:g.type==="MultiLineString"?g.coordinates:[];
   const q=L=>{try{return map.querySourceFeatures("ofm",{sourceLayer:L})}catch(e){return []}};const seen=new Set();
@@ -908,7 +908,8 @@ function mzRaw(){if(MZRAW)return MZRAW;const R={poly:[],line:[]};if(!map||!map.g
   MZRAW=R;return R}
 function nearPt(la,lo,pts){let b=null;for(const p of pts){const d=dist(la,lo,p[1],p[0]);if(!b||d<b.d)b={la:p[1],lo:p[0],d}}return b}
 function microZones(C,res,ownOnly){const la=S.la,lo=S.lo,R=Math.min(C.R,600);const raw=ownOnly?{poly:[],line:[]}:mzRaw();const Z=[];const mon=C.mon;const lt=lightNow();
-  const add=(type,a,b,r,ev,extra)=>{if(dist(la,lo,a,b)>R)return;for(const z of Z)if(z.type===type&&dist(z.la,z.lo,a,b)<Math.max(30,r)){z.ev.push(...ev);return}Z.push(Object.assign({type,la:a,lo:b,r,ev:ev.slice(),plants:new Map(),key:"Z"+type+a.toFixed(5)+b.toFixed(5)},extra||{}))};
+  /* a spot found from the map (nearest corner of a wall, middle of a lot...) keeps the place it first appeared at, so it doesn't hop as the map tiles or your position change */
+  const add=(type,a,b,r,ev,extra)=>{{const st=ZSTICK.find(s=>s.type===type&&dist(s.la,s.lo,a,b)<Math.max(40,r*2));if(st){a=st.la;b=st.lo}else{ZSTICK.push({type,la:a,lo:b});if(ZSTICK.length>400)ZSTICK.shift()}}if(dist(la,lo,a,b)>R)return;for(const z of Z)if(z.type===type&&dist(z.la,z.lo,a,b)<Math.max(30,r)){z.ev.push(...ev);return}Z.push(Object.assign({type,la:a,lo:b,r,ev:ev.slice(),plants:new Map(),key:"Z"+type+a.toFixed(5)+b.toFixed(5)},extra||{}))};
   // 1. from the map itself: buildings, bridges, culverts, drains, ponds, lots, lawns, gardens, small groves
   const bl=raw.poly.filter(p=>p.t==="bld").map(p=>Object.assign({},p,{n:nearPt(la,lo,p.o)})).filter(p=>p.n.d<=R).sort((a,b)=>a.n.d-b.n.d);
   for(const p of bl.slice(0,4))add("wall",p.n.la,p.n.lo,14,["Building wall on the map"]);
@@ -1066,13 +1067,17 @@ function bubEl(b){const el=document.createElement("div");const id=b.id;
   const cls=["bub",b.col];if(b.ring)cls.push(b.ring==="blue"?"rb":b.ring==="red"?"rr":"rg");if(b.live)cls.push("live");if(b.mine&&b.mine.custom)cls.push("mypin");if(id&&ARROW.has(id))cls.push("alerted");if(id&&S.mode==="hunt"&&isTgt(id))cls.push(TGT.hunt.has(id)?"tgt":"tgc");if(S.drive)cls.push("lg");else if(b.small||(b.col==="grey"&&!b.ring))cls.push("sm");el.className=cls.join(" ");
   if(id&&thumbCss(id))el.setAttribute("style",thumbCss(id));else if(b.o&&b.o.ph)el.style.backgroundImage=`url("${b.o.ph.replace(/"/g,"")}")`;else el.innerHTML=`<span class="em">${id?gEm(id):"❔"}</span>`;
   el.title=id?sN(id):(b.o?b.o.n:"");el.addEventListener("click",e=>{e.stopPropagation();if(id)arrowOff(id);if(b.pin||(b.mine&&b.mine.custom))openMine(b);else openBubble(b)});return el}
+/* the 3D icons stand on a little ground disc; put the middle of that disc (not the image's edge) on the marker's spot, so the icon doesn't drift over the ground as you zoom.
+   Rows of the disc's widest line out of 128, measured from fm3d.js v9 icons. */
+const GROUNDY={tree:100,shrub:83,flower:79,grass:83,brome:83,reed:95,aquatic:70,cactus:92,mushroom:77,lichen:76,mz_yard:73,mz_lamp:95,mz_lawn:70,mz_tree:79,mz_water:79,mz_garden:79,mz_rocks:74,mz_wall:86};
+function mkOff(o){if(o.type&&!o.nest&&!(o.sp&&o.ev)){const g=GROUNDY[o.type]||82;return [0,Math.round((128-g)/128*56)]}if(o.sp&&o.ev){const g=GROUNDY["mz_"+o.type]||80;return [0,Math.round((128-g)/128*58)]}return [0,0]}
 function plantEl(p){const el=document.createElement("div");el.className="plantm"+(p.n?"":" dim");const img=document.createElement("img");img.alt=PTN[p.type]||"";img.src=window.FM3D.icon(p.type);el.appendChild(img);
   if(p.sp.size>1){const n=document.createElement("span");n.className="n";n.textContent=p.sp.size;el.appendChild(n)}
   const sz=p.n?Math.min(64,40+p.sp.size*3):36;el.style.width=el.style.height=sz+"px";el.addEventListener("click",e=>{e.stopPropagation();openPlant(p)});return el}
 function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":"")+(S.mode==="hunt"?"h":"")+(ARROW.has(b.id)?"a":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);for(const q of S.nests||[])if(!q.hide)want.set(q.key+"|"+q.visits,q);for(const z of S.micro||[])if(!z.hide)want.set(z.key+"|"+z.sp.length,z);
   for(const [k,m] of MK)if(!want.has(k)){m.remove();MK.delete(k)}
   for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){old.setLngLat(ll);old.getElement().style.display=o.zhide?"none":"";continue}
-    const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);if(o.own||(o.type&&o.mine))el.classList.add("ownm");{const nm=(o.type||o.nest||o.sp&&o.ev||o.pin)?mnOf(o):null;if(nm&&nm.name){const lb=document.createElement("span");lb.className="mlab";lb.textContent=nm.name;el.appendChild(lb)}}const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);if(o.zhide)el.style.display="none";MK.set(k,m)}trkSync(want)}
+    const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);if(o.own||(o.type&&o.mine&&!(o.sp&&o.ev)))el.classList.add("ownm");{const nm=(o.type||o.nest||o.sp&&o.ev||o.pin)?mnOf(o):null;if(nm&&nm.name){const lb=document.createElement("span");lb.className="mlab";lb.textContent=nm.name;el.appendChild(lb)}}const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",offset:mkOff(o),pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);if(o.zhide)el.style.display="none";MK.set(k,m)}trkSync(want)}
 function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div");el.className="mew";el.innerHTML=`<div class="cone" style="display:none"></div><div class="me${S.demo?" demo":""}"></div>`;meM=new maplibregl.Marker({element:el,rotationAlignment:"map",pitchAlignment:"map"}).setLngLat([S.lo,S.la]).addTo(map);paintHead()}else meM.setLngLat([S.lo,S.la]);trackPaint()}
 function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset(la,lo,R,i/64*2*Math.PI);ring.push([p[1],p[0]])}const src=map.getSource("rad");if(src)src.setData({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}})}
 /* ---------- cards ---------- */

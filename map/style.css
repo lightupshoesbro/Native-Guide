@@ -240,3 +240,5 @@ small.up{color:#2f9e44;font-size:12px}small.dn{color:#c92a2a;font-size:12px}
 .rtpin{z-index:7;width:28px;height:28px;border-radius:50%;background:#2b8a3e;color:#fff;font:700 14px/28px system-ui;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}.rtpin.done{background:#8aa08f}
 .rtbtn{margin-top:6px}
 .maplibregl-marker:has(.rtpin){z-index:7}
+/* markers must stay absolutely placed: a "position:relative" on a marker class (own-marker badge, nests, your dot) put it into the page flow, so it was drawn hundreds of pixels away from its spot */
+.maplibregl-marker{position:absolute!important}
