@@ -882,7 +882,7 @@ function arrowOff(id){if(ARROW.delete(id)){LS.set("fm_arrow",[...ARROW]);const m
 function wkSrc(w0){const A=LS.get("fm_wksrc",{});const k=String(w0||weekStart(tnow()));if(!A[k]){A[k]={live:[],near:[],hl0:hlCount(),pulls:0};const ks=Object.keys(A).sort();while(ks.length>6)delete A[ks.shift()];LS.set("fm_wksrc",A)}return [A,k]}
 function hlCount(){let n=0;for(const v of Object.values(HL.sp))if(Object.values(v).reduce((a,b)=>a+b,0)>=5)n++;return n}
 function wkNote(kind,list){try{const [A,k]=wkSrc();const W=A[k];const set=new Set(W[kind]);for(const o of list)if(o&&o.oid)set.add(o.oid);W[kind]=[...set].slice(-3000);W.pulls++;LS.set("fm_wksrc",A)}catch(e){}}
-function weekStats(t0,t1){const L=LOG.filter(e=>e.t>=t0&&e.t<t1);const found=L.filter(e=>!e.miss);const pred=L.filter(e=>!e.custom);const ok=pred.filter(e=>!e.miss).length;
+function weekStats(t0,t1){const L=LOG.filter(e=>e.t>=t0&&e.t<t1);const found=L.filter(e=>!e.miss&&!e.dup);const pred=L.filter(e=>!e.custom);const ok=pred.filter(e=>!e.miss).length;
   const before=new Set(LOG.filter(e=>e.t<t0&&!e.miss).map(e=>e.id));const newS=[...new Set(found.map(e=>e.id))].filter(id=>!before.has(id));
   const byA={};for(const e of found){const a=areaFor(e.la,e.lo);const k=a?(F.areas.find(x=>x.k===a)||{}).name:"Between your areas";byA[k]=(byA[k]||0)+1}
   const byD={};for(const e of found){const d=new Date(e.t).toLocaleDateString([], {weekday:"long"});byD[d]=(byD[d]||0)+1}
@@ -1140,7 +1140,10 @@ function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&
   $("#cmNat").onclick=()=>{const txt=sS(id);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied “"+txt+"”. Paste it as the species in iNaturalist")).catch(()=>toast(txt));window.open("https://www.inaturalist.org/observations/upload","_blank","noopener")};
   $("#cmSave").onclick=async()=>{if($("#cmRoll")){LS.set("fm_roll",$("#cmRoll").checked?1:0);if($("#cmRoll").checked)toRoll(P.blob,id,t)}const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
     if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};if($("#cmPatch")&&$("#cmPatch").checked)e.patch=1;const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
-    if($("#cmJ").checked)queueJ({id,area:ak||"all",t});closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
+    // the same species already has a bubble within half your radius: count it as "Found it here" for that bubble
+    let hit=null;if(la!=null&&S.lastCalc){const R2=S.lastCalc.C.R/2;for(const b of S.bub||[]){if(b.id!==id||(b.mine&&b.mine.custom)||b.pin)continue;const d=dist(la,lo,b.la,b.lo);if(d<=R2&&(!hit||d<hit.d))hit={b,d}}}
+    if(hit){const b=hit.b;const pinned=$("#cmPin").checked;LOG.push({id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:t+1,st:b.live?"live":b.ring||b.col,p:b.r?Math.round(b.r.p*100)/100:null,miss:0,cam:1,auto:1,dup:pinned?1:0});LS.set("fm_log",LOG)}
+    if($("#cmJ").checked)queueJ({id,area:ak||"all",t});closeCard();toast(hit?`Saved: ${sN(id)}. Its bubble ${Math.round(hit.d)} m away is marked found`:"Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
 
 /* ---------- live camera: Seek-style ladder that climbs while the camera is open ---------- */
 let LIN=null;async function linLoad(){if(LIN)return LIN;try{const j=await (await fetch("cam/lin.json")).json();LIN=j}catch(e){LIN={n:[],r:{}}}return LIN}
@@ -1200,5 +1203,5 @@ async function openLive(){
   tick()}
 
 wire();
-window.__FMT={openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();
