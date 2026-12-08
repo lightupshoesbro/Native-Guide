@@ -521,7 +521,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
   // your own finds
   for(const e of LOG){if(e.miss||!SP[e.id]||!okF(e.id)||!(e.custom||f.col.grey))continue;if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
     const r=S.lastCalc.by.get(e.id);const p=freeSpot(taken,e.la,e.lo,h32(e.id));greys.push({key:"Y"+e.id,id:e.id,r,la:p[0],lo:p[1],col:e.custom?"blue":"grey",ring:e.custom?null:r&&r.p>=.28?"green":null,mine:e,d:dist(la,lo,p[0],p[1])})}
-  S.bub=blockCap(out.concat(greens,plB,greys),drive?6:20);huntBar();
+  {const _all=out.concat(greens,plB,greys);S.bub=trkPin(blockCap(_all,drive?6:20),_all);}huntBar();
   S.plants=f.plants&&!micro?plantMarkers(C):[];S.nests=f.nests!==0&&!micro?nestMarkers(C):[];drawMig(C);drawSeeds();
   drawMarkers()}
 /* plant and fungus markers: one per real-life patch, from research-grade records, plus habitat patches with no records */
@@ -933,7 +933,7 @@ function plantEl(p){const el=document.createElement("div");el.className="plantm"
 function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":"")+(S.mode==="hunt"?"h":"")+(ARROW.has(b.id)?"a":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);for(const q of S.nests||[])if(!q.hide)want.set(q.key+"|"+q.visits,q);for(const z of S.micro||[])if(!z.hide)want.set(z.key+"|"+z.sp.length,z);
   for(const [k,m] of MK)if(!want.has(k)){m.remove();MK.delete(k)}
   for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){old.setLngLat(ll);continue}
-    const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);MK.set(k,m)}}
+    const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);MK.set(k,m)}trkSync(want)}
 function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div");el.className="mew";el.innerHTML=`<div class="cone" style="display:none"></div><div class="me${S.demo?" demo":""}"></div>`;meM=new maplibregl.Marker({element:el,rotationAlignment:"map",pitchAlignment:"map"}).setLngLat([S.lo,S.la]).addTo(map);paintHead()}else meM.setLngLat([S.lo,S.la]);trackPaint()}
 function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset(la,lo,R,i/64*2*Math.PI);ring.push([p[1],p[0]])}const src=map.getSource("rad");if(src)src.setData({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}})}
 /* ---------- cards ---------- */
@@ -1225,25 +1225,38 @@ let oriOn=false;function startCompass(fromTap){if(oriOn)return;const go=()=>{ori
   const D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==="function"){if(!fromTap)return;D.requestPermission().then(r=>{if(r==="granted")go();else toast("Compass is off, so the cone follows your walking direction")}).catch(()=>{})}else go()}
 /* ---------- tracking: a pointer over a bubble or marker, a line to it, and a guide chip with distance and which way to turn ---------- */
 let TRK=null,trkM=null;
-function trackSet(t){TRK=t;LS.set("fm_trk",t);if(!t){if(trkM){trkM.remove();trkM=null}const s=map&&map.getSource("trk");if(s)s.setData({type:"FeatureCollection",features:[]});$("#trackChip").classList.add("hidden");return}
-  if(!trkM){const el=document.createElement("div");el.className="trkm";el.innerHTML="<i></i>";trkM=new maplibregl.Marker({element:el,anchor:"bottom",offset:[0,-26]}).setLngLat([t.lo,t.la]).addTo(map)}else trkM.setLngLat([t.lo,t.la]);TRK.arrived=false;trackPaint()}
+function trkKey(o,la,lo){return o&&o.key?o.key:"pt:"+(+la).toFixed(5)+","+(+lo).toFixed(5)}
+function trackChipInit(){const el=$("#trackChip");if(el.dataset.ok)return el;el.dataset.ok=1;
+  el.innerHTML=`<span class="tca">➤</span><span class="tct"><b></b><small></small></span><button class="tcx" type="button" aria-label="Stop tracking">✕</button>`;
+  const stop=e=>{e.preventDefault();e.stopPropagation();trackSet(null);toast("Stopped tracking")};
+  el.querySelector(".tcx").addEventListener("pointerup",stop);el.querySelector(".tcx").addEventListener("click",stop);
+  el.addEventListener("click",e=>{if(e.target.closest(".tcx")||!TRK)return;map.easeTo({center:[TRK.lo,TRK.la],zoom:Math.max(map.getZoom(),17)})});return el}
+function trackSet(t){TRK=t;LS.set("fm_trk",t);if(!t){if(trkM){trkM.remove();trkM=null}const s=map&&map.getSource("trk");if(s)s.setData({type:"FeatureCollection",features:[]});$("#trackChip").classList.add("hidden");if(map&&S.bub)drawMarkers();return}
+  if(!TRK.key)TRK.key=trkKey(null,t.la,t.lo);
+  if(!trkM){const el=document.createElement("div");el.className="trkm";el.innerHTML="<i></i>";trkM=new maplibregl.Marker({element:el,anchor:"bottom",offset:[0,-26]}).setLngLat([t.lo,t.la]).addTo(map)}else trkM.setLngLat([t.lo,t.la]);TRK.arrived=false;trackPaint();if(map&&S.bub)drawMarkers()}
+/* keep a tracked bubble where it was when you picked it, so the pointer and the bubble stay together while you walk */
+function trkPin(capped,all){if(!TRK||!TRK.key||TRK.key.startsWith("pt:"))return capped;let b=capped.find(x=>x.key===TRK.key);
+  if(!b){b=(all||[]).find(x=>x.key===TRK.key);if(b)capped=capped.concat([b])}
+  if(b){b.la=TRK.la;b.lo=TRK.lo;b.d=S.la!=null?dist(S.la,S.lo,b.la,b.lo):b.d}TRK.gone=!b;return capped}
+function trkSync(want){if(!TRK||!trkM)return;let o=null;for(const v of want.values())if(v.key===TRK.key){o=v;break}
+  const ll=o?[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la]:[TRK.lo,TRK.la];trkM.setLngLat(ll)}
 function bearing(la1,lo1,la2,lo2){const y=(lo2-lo1)*mlng(la1),x=(la2-la1)*MLAT;return (Math.atan2(y,x)*180/Math.PI+360)%360}
 function trackPaint(){if(!TRK||S.la==null||!map)return;const s=map.getSource("trk");if(s)s.setData({type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[[S.lo,S.la],[TRK.lo,TRK.la]]}}]});
   const d=dist(S.la,S.lo,TRK.la,TRK.lo);const br=bearing(S.la,S.lo,TRK.la,TRK.lo);const rel=HD.h!=null&&Date.now()-HD.t<30000?((br-HD.h+540)%360)-180:null;
   const turn=rel==null?`to the ${cmp(br)}`:Math.abs(rel)<25?"straight ahead":Math.abs(rel)>155?"behind you":rel<0?(rel<-70?"to your left":"ahead, a bit left"):(rel>70?"to your right":"ahead, a bit right");
-  const el=$("#trackChip");el.classList.remove("hidden");el.innerHTML=`<span class="tca" style="transform:rotate(${rel==null?br-(map.getBearing()||0):rel}deg)">➤</span><span class="tct"><b>${esc(TRK.n)}</b><small>${d<1000?Math.round(d)+" m":(d/1000).toFixed(2)+" km"} · ${turn}</small></span><button class="tcx" aria-label="Stop tracking">✕</button>`;
+  const el=trackChipInit();el.classList.remove("hidden");el.querySelector(".tct b").textContent=TRK.n;
+  el.querySelector(".tct small").textContent=(d<1000?Math.round(d)+" m":(d/1000).toFixed(2)+" km")+" · "+turn+(TRK.gone?" · bubble hidden, spot kept":"");
   el.querySelector(".tca").style.transform=`rotate(${(rel==null?br-(map.getBearing()||0):rel)-90}deg)`;
-  el.onclick=e=>{if(e.target.closest(".tcx")){trackSet(null);toast("Stopped tracking");return}map.easeTo({center:[TRK.lo,TRK.la],zoom:Math.max(map.getZoom(),17)})};
   if(d<=Math.max(10,(S.acc||10)*.8)&&!TRK.arrived){TRK.arrived=true;try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}toast("You're there: "+TRK.n+". Look around closely")}}
-function addTrackBtn(la,lo,n){const card=$("#card");if(!card||la==null)return;const ch=card.querySelector(".ch");if(!ch||card.querySelector(".trackbtn"))return;const on=TRK&&Math.abs(TRK.la-la)<1e-6&&Math.abs(TRK.lo-lo)<1e-6;
-  const b=document.createElement("button");b.className="btn ghost trackbtn";b.textContent=on?"⏹ Stop tracking":"🎯 Track this on the map";b.onclick=e=>{e.stopPropagation();if(on){trackSet(null);toast("Stopped tracking")}else{trackSet({la,lo,n});toast("Tracking "+n);S.follow=true}closeCard()};ch.after(b)}
-const _oB=openBubble;openBubble=function(b){_oB(b);addTrackBtn(b.dla!=null?b.dla:b.la,b.dlo!=null?b.dlo:b.lo,b.id?sN(b.id):(b.o&&b.o.n)||"Sighting")};
-const _oM=openMine;openMine=function(b){_oM(b);addTrackBtn(b.la,b.lo,b.id?sN(b.id):"Your find")};
-const _oP=openPlant;openPlant=function(p){_oP(p);addTrackBtn(p.la,p.lo,PTN[p.type]||"Plants")};
-const _oN=openNest;openNest=function(q){_oN(q);addTrackBtn(q.la,q.lo,"Nest or gathering spot")};
-const _oZ=openMicro;openMicro=function(z){_oZ(z);addTrackBtn(z.la,z.lo,MZT[z.type][0])};
-const _oS=openSeedZone;openSeedZone=function(z){_oS(z);addTrackBtn(z.la,z.lo,"Seed spot")};
+function addTrackBtn(o,la,lo,n){const card=$("#card");if(!card||la==null)return;const ch=card.querySelector(".ch");if(!ch||card.querySelector(".trackbtn"))return;const key=trkKey(o,la,lo);const on=!!(TRK&&TRK.key===key);
+  const b=document.createElement("button");b.type="button";b.className="btn ghost trackbtn";b.textContent=on?"⏹ Stop tracking":TRK?"🎯 Track this instead":"🎯 Track this on the map";b.onclick=e=>{e.stopPropagation();if(on){trackSet(null);toast("Stopped tracking")}else{trackSet({la,lo,n,key});toast("Tracking "+n);S.follow=true}closeCard()};ch.after(b)}
+const _oB=openBubble;openBubble=function(b){_oB(b);addTrackBtn(b,b.la,b.lo,b.id?sN(b.id):(b.o&&b.o.n)||"Sighting")};
+const _oM=openMine;openMine=function(b){_oM(b);addTrackBtn(b,b.la,b.lo,b.id?sN(b.id):"Your find")};
+const _oP=openPlant;openPlant=function(p){_oP(p);addTrackBtn(p,p.la,p.lo,PTN[p.type]||"Plants")};
+const _oN=openNest;openNest=function(q){_oN(q);addTrackBtn(q,q.la,q.lo,"Nest or gathering spot")};
+const _oZ=openMicro;openMicro=function(z){_oZ(z);addTrackBtn(z,z.la,z.lo,MZT[z.type][0])};
+const _oS=openSeedZone;openSeedZone=function(z){_oS(z);addTrackBtn(null,z.la,z.lo,"Seed spot")};
 
 wire();
-window.__FMT={trackSet,headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();
