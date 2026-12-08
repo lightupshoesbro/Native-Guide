@@ -53,8 +53,8 @@ mz_trees(G,R){ground(G,"#9f9a6a",1.3);[[-.5,0,-.2,1],[.45,0,-.1,.85],[0,0,.45,.7
   for(let k=0;k<4;k++){const a=k/4*PI*2+R();G.add(mesh(lumpy(new T.IcosahedronGeometry(1,1),.25,R),["#4f7d3a","#5f8f44","#6a9a4a"][(i+k)%3],[x+Math.cos(a)*.22*s,1.45*s+R()*.1,z+Math.sin(a)*.22*s],[.45*s,.38*s,.45*s]))}});
   for(let i=0;i<10;i++){const a=R()*PI*2,r=R()*1.1;G.add(mesh(GEO.sph,["#b07a3a","#8a6a2a","#c9a05a"][i%3],[Math.cos(a)*r,.04,Math.sin(a)*r],[.08,.015,.05],[0,R()*3,0]))}},
 mz_lamp(G,R){ground(G,"#9a978f");G.add(mesh(GEO.cyl,"#4a4f55",[0,.9,0],[.05,1.8,.05]));G.add(mesh(GEO.cyl,"#4a4f55",[.2,1.8,0],[.03,.4,.03],[0,0,PI/2]));
-  G.add(mesh(GEO.cap,"#3a3f45",[.38,1.78,0],[.16,.1,.16],[PI,0,0]));G.add(mesh(GEO.sph,"#fff3b0",[.38,1.72,0],[.12,.05,.12],{emissive:"#ffe680",emissiveIntensity:1.2}));
-  G.add(mesh(GEO.cone,"#fff6c8",[.38,.9,0],[.6,1.6,.6],{transparent:true,opacity:.18,emissive:"#fff0a0",emissiveIntensity:.6}));
+  G.add(mesh(GEO.cap,"#3a3f45",[.38,1.78,0],[.16,.1,.16],[PI,0,0]));G.add(mesh(GEO.sph,"#fff3b0",[.38,1.72,0],[.12,.05,.12],null,{emissive:"#ffe680",emissiveIntensity:1.2}));
+  G.add(mesh(GEO.cone,"#fff6c8",[.38,.9,0],[.6,1.6,.6],null,{transparent:true,opacity:.18,emissive:"#fff0a0",emissiveIntensity:.6}));
   for(let i=0;i<7;i++){const a=R()*PI*2,r=.15+R()*.3;G.add(mesh(GEO.sph,"#d8cbb0",[.38+Math.cos(a)*r,1.45+R()*.35,Math.sin(a)*r],[.06,.012,.04],[0,a,0]))}},
 mz_drain(G,R){ground(G,"#a7a397");G.add(mesh(new T.BoxGeometry(1,1,1),"#bdb8aa",[0,.35,-.3],[1.6,.7,.3]));const pipe=new T.CylinderGeometry(.32,.32,.5,16,1,true);G.add(mesh(pipe,"#8f8b82",[0,.35,-.05],[1,1,1],[PI/2,0,0],{side:T.DoubleSide}));
   G.add(mesh(GEO.disk,"#1e1e1e",[0,.35,-.14],[.29,.01,.29],[PI/2,0,0]));G.add(mesh(GEO.disk,"#5e9ab8",[0,.05,.45],[.55,.03,.5]));for(let i=0;i<8;i++){const a=R()*PI*2;G.add(mesh(GEO.sph,"#5f8f3e",[Math.cos(a)*.75,.06,.35+Math.sin(a)*.4],[.1,.05,.1]))}},
@@ -69,6 +69,11 @@ mz_bloom(G,R){G.add(mesh(GEO.disk,"#8a6a44",[0,.04,0],[1.05,.08,1.05]));G.add(me
 mz_litter(G,R){ground(G,"#7a5a36");G.add(mesh(GEO.cyl,"#6b4a2e",[0,.18,0],[.22,1.5,.22],[PI/2,0,.5]));G.add(mesh(GEO.disk,"#c9a77a",[-.52,.18,-.28],[.2,.01,.2],[0,0,PI/2+.5]));
   for(let i=0;i<40;i++){const a=R()*PI*2,r=R()*1.05;G.add(mesh(GEO.sph,["#a0692e","#c08a3a","#7a4f22","#d0a050"][i%4],[Math.cos(a)*r,.05+R()*.05,Math.sin(a)*r],[.09,.012,.05],[R(),R()*3,R()]))}
   G.add(mesh(GEO.sph,"#9a9aa2",[.5,.08,.35],[.07,.05,.1]))},
+mz_yard(G,R){ground(G,"#7fa257",1.2);for(let i=0;i<7;i++){const x=-1+i*.33;G.add(mesh(new T.BoxGeometry(1,1,1),"#c9a874",[x,.35,-.75],[.08,.7,.06]))}
+  G.add(mesh(new T.BoxGeometry(1,1,1),"#b8955f",[0,.55,-.75],[2.05,.06,.04]));G.add(mesh(new T.BoxGeometry(1,1,1),"#b8955f",[0,.25,-.75],[2.05,.06,.04]));
+  G.add(mesh(lumpy(new T.IcosahedronGeometry(1,1),.3,R),"#4f7d3a",[-.55,.35,-.2],[.4,.35,.4]));G.add(mesh(lumpy(new T.IcosahedronGeometry(1,1),.3,R),"#5f8f44",[.6,.3,-.25],[.32,.3,.32]));
+  for(let i=0;i<6;i++){const a=R()*PI*2,r=.3+R()*.5;G.add(mesh(GEO.sph,["#e8c93a","#e07a9a","#f2f2f2"][i%3],[Math.cos(a)*r,.12,.2+Math.sin(a)*r*.6],[.07,.05,.07]))}
+  G.add(mesh(GEO.cyl,"#d9534f",[.35,.45,.45],[.03,.9,.03]));G.add(mesh(new T.BoxGeometry(1,1,1),"#d9534f",[.5,.82,.45],[.28,.18,.02]))},
 lichen(G,R){ground(G,"#9a9488");G.add(mesh(lumpy(new T.IcosahedronGeometry(1,1),.3,R),"#8f8a82",[0,.35,0],[.75,.45,.6]));
   for(let i=0;i<14;i++){const a=R()*PI*2,b=R()*1.2;G.add(mesh(GEO.sph,["#c9c35a","#9fb38a","#e2a83a","#b9c6a0"][i%4],[Math.cos(a)*.62*Math.cos(b),.35+Math.sin(b)*.4,Math.sin(a)*.5*Math.cos(b)],[.14,.04,.14],[R(),R(),R()]))}}};
 function build(){let R0;try{R0=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){return}

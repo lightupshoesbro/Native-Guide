@@ -49,7 +49,7 @@ function style(){const st=style0();st.layers=addPat(st.layers);return st}
 function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(sub?[["in",["get","subclass"],["literal",sub]]]:[]);
   const SCRUB=["scrub","heath","shrubbery"],GRASS=["grassland","meadow","fell","tundra"];
   return {version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},mig:{type:"geojson",data:{type:"FeatureCollection",features:[]}},trk:{type:"geojson",data:{type:"FeatureCollection",features:[]}},seeds:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
+  sources:{ofm:{type:"vector",url:(TEST&&TEST.tilejson)||OFM,maxzoom:14},region:{type:"geojson",data:{type:"FeatureCollection",features:[]}},mig:{type:"geojson",data:{type:"FeatureCollection",features:[]}},trk:{type:"geojson",data:{type:"FeatureCollection",features:[]}},uz:{type:"geojson",data:{type:"FeatureCollection",features:[]}},seeds:{type:"geojson",data:{type:"FeatureCollection",features:[]}},rad:{type:"geojson",data:{type:"FeatureCollection",features:[]}},spots:{type:"geojson",data:{type:"FeatureCollection",features:[]}},refined:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burns:{type:"geojson",data:{type:"FeatureCollection",features:[]}},inv:{type:"geojson",data:{type:"FeatureCollection",features:[]}},burnpts:{type:"geojson",data:{type:"FeatureCollection",features:[]}},nightsrc:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]]]}}}},
   layers:[{id:"bg",type:"background",paint:{"background-color":"#efe8da"}},
    {id:"lu-res",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["residential","neighbourhood","suburb"]]],paint:{"fill-color":HAB.res[1]}},
    {id:"lu-urban",type:"fill",source:"ofm","source-layer":"landuse",filter:["in",["get","class"],["literal",["commercial","retail","industrial","railway","garages","military","dam"]]],paint:{"fill-color":HAB.urban[1]}},
@@ -96,6 +96,7 @@ function style0(){const lc=(cls,sub)=>["all",["==",["get","class"],cls]].concat(
    {id:"seed-route-a",type:"symbol",source:"seeds",filter:["==",["get","t"],"route"],layout:{"symbol-placement":"line","symbol-spacing":110,"icon-image":"seedarrow","icon-size":.6,"icon-allow-overlap":true,"icon-rotation-alignment":"map"}},
    {id:"seed-hop",type:"line",source:"seeds",filter:["==",["get","t"],"hop"],layout:{"line-cap":"round"},paint:{"line-color":["match",["get","m"],"fur","#7c5e3c","cache","#8d5524","#c2410c"],"line-width":["interpolate",["linear"],["zoom"],11,1.2,16,2.6],"line-dasharray":[.4,2],"line-opacity":.7}},
    {id:"seed-hit",type:"line",source:"seeds",filter:["in",["get","t"],["literal",["route","hop"]]],paint:{"line-color":"#000","line-width":16,"line-opacity":0}},
+   {id:"uz-fill",type:"fill",source:"uz",paint:{"fill-color":"#5c7f3a","fill-opacity":.10}},{id:"uz-line",type:"line",source:"uz",paint:{"line-color":"#5c7f3a","line-width":2,"line-dasharray":[2,1.5],"line-opacity":.8}},
    {id:"trk-line",type:"line",source:"trk",layout:{"line-cap":"round"},paint:{"line-color":"#f76707","line-width":3,"line-dasharray":[1.5,1.5],"line-opacity":.85}},
    {id:"mig-line",type:"line",source:"mig",layout:{"line-cap":"round"},paint:{"line-color":"#7b3fe4","line-width":["interpolate",["linear"],["zoom"],11,2,16,4],"line-dasharray":[.1,1.8],"line-opacity":.85}},
    {id:"mig-hit",type:"line",source:"mig",paint:{"line-color":"#7b3fe4","line-width":18,"line-opacity":0}},
@@ -388,6 +389,20 @@ const ago=t=>{const m=Math.round((tnow()-t)/60000);if(m<1)return "just now";if(m
 function setStatus(failed){const el=$("#stText"),dot=$("#stDot");if(S.offline||failed){dot.className="off";el.textContent=S.liveAt?"Offline · using data saved "+ago(S.liveAt):"Offline · showing saved records only"}
   else{dot.className="live";el.textContent="Live · iNaturalist updated "+(S.liveAt?ago(S.liveAt):"…")+(S.drive?" · driving":"")}}
 /* ---------- the model ---------- */
+/* a find you just logged counts like a brand-new iNaturalist post: 100% at that spot for a while (longer for things that stay put,
+   shorter for fast fliers), then it fades back into the normal odds. The find itself keeps teaching the map after that. */
+function holdMin(id){const s=SP[id];const k=s[2],g=s[3],fam=s[4]||"";
+  if(k==="p")return 24*60;if(k==="f")return fam&&/lichen/i.test(g)?24*60:6*60;
+  if(/Araneidae|Theridiidae|Pholcidae|Agelenidae|Filistatidae|Oecobiidae|Uloboridae|Linyphiidae/.test(fam))return 90;
+  if(g==="mol"||/Porcellionidae|Armadillidiidae|Julidae|Polydesmidae|Aphididae|Coccidae|Diaspididae|Psyllidae|Membracidae|Cynipidae|Pseudococcidae/.test(fam))return 60;
+  if(g==="odo"||/Sphingidae|Apidae|Syrphidae|Bombyliidae|Tabanidae|Vespidae|Pieridae|Papilionidae|Nymphalidae|Hesperiidae|Lycaenidae|Hirundinidae/.test(fam))return 20;
+  if(g==="lep"||g==="hym"||g==="dip")return 25;return 30}
+function freshBoost(id,C){const arr=C.mine.get(id);if(!arr)return null;const now=tnow();const H=holdMin(id);let best=null;
+  for(const e of arr){if(e.src!=="map"&&e.src!=="list")continue;const age=(now-e.t)/60e3;if(age<0||age>H*8)continue;
+    const loc=Math.exp(-Math.pow(Math.max(0,e.d-(sK(id)==="p"?20:60))/(sK(id)==="p"?60:180),2));if(loc<.05)continue;
+    const tv=age<=H?1:Math.exp(-(age-H)/(H*1.2));const v=Math.min(1,tv*loc);if(!best||v>best.v)best={v,age,d:e.d}}
+  if(!best||best.v<.2)return null;const ag=best.age<60?Math.round(best.age)+" min":(best.age/60).toFixed(1)+" h";
+  return {v:best.v,txt:best.age<=H?`You logged it ${Math.round(best.d)} m from here ${ag} ago: treated as certain for about ${H>=120?Math.round(H/60)+" h":H+" min"} (how long this kind usually stays put)`:`You logged it ${Math.round(best.d)} m from here ${ag} ago: fading back to the usual odds`}}
 const cal=id=>{let c=1;for(const e of LOG)if(e.id===id)c+=e.miss?-.12:.15;return Math.max(.5,Math.min(1.6,c))};
 function score(id,C){const why=[];const s=SP[id];const k=s[2];
   // 1. records right here
@@ -429,6 +444,7 @@ function score(id,C){const why=[];const s=SP[id];const k=s[2];
   let p=(1-Math.exp(-z))*(ht>=15&&ms<.15?.5:1)*Math.min(1.25,act)*cal(id)*(fF<1?fF:1);
   if(cal(id)!==1){const n=LOG.filter(e=>e.id===id);why.push(["✅",`Your log: found ${n.filter(e=>!e.miss).length}, missed ${n.filter(e=>e.miss).length}`])}
   p=Math.max(0,Math.min(.97,p));
+  const fb=freshBoost(id,C);if(fb&&fb.v>p){p=fb.v;why.unshift(["📸",fb.txt])}
   return {id,p,loc,ar,hf,bF,hostF,sw,act,tr,why,best,nR,last,fF,nMine,seedF}}
 /* ---------- recalculation ---------- */
 let lastAt=null,calcT=0;
@@ -449,6 +465,7 @@ function recalc0(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S
     if(dd<=R*1.2&&(sK(id)==="p"||sK(id)==="f")){const h=C.plantNear.get(id);if(!h||dd<h.d)C.plantNear.set(id,{d:dd,la:OLA[i],lo:OLO[i]})}}
   for(const o of S.near){if(!o.fid)continue;if(S.nearAt&&dist(o.la,o.lo,S.nearAt[0],S.nearAt[1])>C.trK*1000)continue;C.trend.set(o.fid,(C.trend.get(o.fid)||0)+1);
     if((sK(o.fid)==="p"||sK(o.fid)==="f")){const dd=dist(la,lo,o.la,o.lo);if(dd<=R*1.2){const h=C.plantNear.get(o.fid);if(!h||dd<h.d)C.plantNear.set(o.fid,{d:dd,la:o.la,lo:o.lo})}}}
+  {const cut=tnow()-12*3600e3;for(const e of LOG){if(e.miss||e.t<cut||!SP[e.id])continue;if(dist(la,lo,e.la,e.lo)>C.trK*1000)continue;C.trend.set(e.id,(C.trend.get(e.id)||0)+2)}}
   for(const [id,e] of plantMine){const h=C.plantNear.get(id);if(!h||e.d<h.d)C.plantNear.set(id,{d:e.d,la:e.la,lo:e.lo})}
   try{C.seed=SEEDS=computeSeeds(C,la,lo)}catch(e){C.seed=SEEDS=null}C.seedAt=new Map();
   // candidates: species with records nearby or in the weighted areas
@@ -485,9 +502,9 @@ function blockCap(arr,cap){const rank=b=>(b.live?3:0)+(b.blue?1.5:0)+(b.col==="b
   const blk=new Map();for(const b of arr.slice().sort((x,y)=>rank(y)-rank(x))){const k=Math.floor(b.la/.0014)+"_"+Math.floor(b.lo/.0017);const L=blk.get(k)||[];if(L.length<cap){b.small=L.length>=8;L.push(b);blk.set(k,L)}}
   const keep=new Set();for(const L of blk.values())for(const b of L)keep.add(b);return arr.filter(b=>keep.has(b))}
 function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];const f=S.f;const drive=S.drive;
-  if(S.custom){S.nests=[];S.micro=[];MIGS=[];const ms=map&&map.getSource("mig");if(ms)ms.setData({type:"FeatureCollection",features:[]});const ss=map&&map.getSource("seeds");if(ss)ss.setData({type:"FeatureCollection",features:[]});placeMine();return}
+  if(S.custom){try{S.nests=ownNests(C)}catch(e){S.nests=[]}try{S.micro=microZones(C,res,true)}catch(e){S.micro=[]}drawUZ();MIGS=[];const ms=map&&map.getSource("mig");if(ms)ms.setData({type:"FeatureCollection",features:[]});const ss=map&&map.getSource("seeds");if(ss)ss.setData({type:"FeatureCollection",features:[]});placeMine();return}
   const okF=id=>{const k=sK(id);if(!f.kind[k==="a"?"a":k])return false;if(f.native&&isIntro(id))return false;const g=sG(id);if(f.grp[g]===0)return false;if(!trackOK(id))return false;if(S.mode==="hunt"&&!isTgt(id))return false;if(S.mode==="seeds"&&!(k==="p"&&!isIntro(id))&&!seedRole(id))return false;return true};
-  const micro=S.mode==="micro"&&!drive;if(micro){S.micro=microZones(C,res);const mAt=new Map();for(const z of S.micro)for(const o of z.sp){const b0=mAt.get(o.r.id);if(!b0||o.v>b0.v)mAt.set(o.r.id,{z,v:o.v})}C.microAt=mAt}else{S.micro=[];C.microAt=new Map()}
+  const micro=S.mode==="micro"&&!drive;if(micro){S.micro=microZones(C,res);drawUZ();const mAt=new Map();for(const z of S.micro)for(const o of z.sp){const b0=mAt.get(o.r.id);if(!b0||o.v>b0.v)mAt.set(o.r.id,{z,v:o.v})}C.microAt=mAt}else{S.micro=[];C.microAt=new Map();drawUZ()}
   // live (last 12 h): blue anywhere in the region
   const cut=tnow()-12*3600e3;const liveIds=new Map();
   for(const o of S.live){if(o.t<cut&&!(o.c>=cut&&ymd(o.t)===ymd(tnow())))continue;const id=o.fid;if(id&&!okF(id))continue;if(!id&&(trackOn()||S.mode==="hunt"||S.mode==="seeds"))continue;if(!id&&!f.kind[o.ic==="Plantae"?"p":o.ic==="Fungi"?"f":"a"])continue;
@@ -496,7 +513,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
   const plB=[];const nPl=drive?2:Math.round(2+8*C.hB);let nFu=0;const capFu=drive?1:Math.max(3,Math.round(nPl*.8));
   for(const r of res){const id=r.id;const kk=sK(id);if(!okF(id))continue;if(liveIds.has(id))continue;if(micro&&!C.microAt.has(id)&&!LOG.some(e=>!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R))continue;
     if(kk==="p"){// plant bubbles: likely plants with a real record (or your find) close by
-      if(plB.length<nPl&&r.p>=.3-.12*C.hB){const h=C.plantNear.get(id);if(h&&h.d<=R){const mine=LOG.find(e=>!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R);if(!f.col[r.p>=.78?"blue":"green"]&&!mine)continue;
+      if(plB.length<nPl&&r.p>=.3-.12*C.hB){const h=C.plantNear.get(id);if(h&&h.d<=R){let mine=null;for(const e of LOG)if(!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R&&(!mine||e.t>mine.t))mine=e;if(!f.col[r.p>=.78?"blue":"green"]&&!mine)continue;
         plB.push({key:"S"+id,id,r,la:h.la,lo:h.lo,col:mine&&mine.custom?"blue":"grey",ring:r.p>=.78?"blue":"green",mine,d:dist(la,lo,h.la,h.lo),blue:r.p>=.78})}}
       continue}
     if(kk==="f"){const mine0=LOG.some(e=>!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R);if(!mine0&&(r.p<.5||nFu>=capFu))continue;if(!mine0)nFu++}
@@ -504,7 +521,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
     const blue=r.p>=.78&&(r.loc>=.5||(spec&&hb&&hb.d<=60&&r.sw>=.8));
     const green=r.p>=(drive?.45:.2);
     const rec=r.best&&r.best[2]<=R?r.best:null;
-    const mine=LOG.find(e=>!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R);
+    let mine=null;for(const e of LOG)if(!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R&&(!mine||e.t>mine.t))mine=e;
     if(blue||green){if(greens.length>=nG&&!blue&&!mine)continue;let pos,logged=false;
       if(mine){pos=[mine.la,mine.lo];logged=true}
       else if(micro&&C.microAt.has(id)){const z=C.microAt.get(id).z;pos=offset(z.la,z.lo,h32(id)%Math.max(5,Math.round(z.r*.8)),h32(id+"m")%628/100)}
@@ -566,7 +583,11 @@ function nestMarkers(C){const la=S.la,lo=S.lo,R=C.R;const cell=.0008;const cl=ne
     // likely: logged once, on ground that suits that kind of nest
     c.la/=c.n;c.lo/=c.n;const sure=c.n>=2&&c.ym.size>=2;const hk=habAt(c.la,c.lo);const fits=(" "+c.N.hab+" ").includes(" "+hk+" ");if(!sure&&!fits)continue;
     out.push({key:"N"+key,nest:1,sure,hab:hk,la:c.la,lo:c.lo,N:c.N,sp:c.sp,n:c.n,visits:c.ym.size,years:c.yr.size,mine:c.mine||0,d:dist(la,lo,c.la,c.lo)})}
-  return out.sort((a,b)=>(b.sure?1:0)-(a.sure?1:0)||b.visits-a.visits||a.d-b.d).slice(0,S.drive?4:12)}
+  return out.sort((a,b)=>(b.sure?1:0)-(a.sure?1:0)||b.visits-a.visits||a.d-b.d).slice(0,S.drive?4:12).concat(ownNests(C))}
+function ownNests(C){const la=S.la,lo=S.lo;const out=[];for(const u of UZ){if(u.type!=="nest"||!(u.sp&&u.sp.length))continue;const d=dist(la,lo,u.la,u.lo);if(d>Math.max(C.R*1.2,400))continue;const id=u.sp[0];if(!SP[id])continue;
+  const N=nestOf(id)||{k:"own",n:"Nest or gathering spot",e:"🪺",tip:"Check it at the same time of day you found it, and look for comings and goings.",hab:""};const sp=new Map();let mine=0;
+  for(const x of u.sp)if(SP[x])sp.set(x,{n:1,last:0});for(const e of LOG){if(e.miss||!sp.has(e.id))continue;if(dist(u.la,u.lo,e.la,e.lo)<=u.r+12){mine++;sp.get(e.id).n++}}
+  out.push({key:"UN"+u.id,nest:1,sure:true,own:u,hab:habAt(u.la,u.lo),la:u.la,lo:u.lo,N,sp,n:sp.size,visits:1+mine,years:1,mine,d})}return out}
 const NESTSVG=(e)=>`<svg viewBox="0 0 48 40" width="100%" height="100%"><ellipse cx="24" cy="30" rx="20" ry="8" fill="#7a5532"/><path d="M5 27c5 6 33 6 38 0" stroke="#a87a4a" stroke-width="3" fill="none"/><path d="M7 25c6-3 10 3 17 0s11 3 17 0M9 31c6-2 9 2 15 0s10 2 15 0" stroke="#c49a63" stroke-width="2" fill="none"/><ellipse cx="24" cy="25" rx="13" ry="4" fill="#4a3220"/><text x="24" y="21" font-size="16" text-anchor="middle">${e}</text></svg>`;
 function nestEl(q){const el=document.createElement("div");el.className="nestm"+(q.sure?"":" dim");el.innerHTML=NESTSVG(q.N.e);if(q.visits>2){const n=document.createElement("span");n.className="n";n.textContent=q.visits;el.appendChild(n)}el.addEventListener("click",e=>{e.stopPropagation();openNest(q)});return el}
 function openNest(q){const card=$("#card");const rows=[...q.sp.entries()].sort((a,b)=>b[1].n-a[1].n);const M=S.lastCalc;
@@ -777,9 +798,10 @@ const MZT={
  shore:["Pond or creek edge","Scan the reeds and the water surface, then the wet mud and stones along the edge."],
  lawn:["Lawn and open turf","Walk slowly and watch what hops or flies up. Check the edges where the grass meets beds and paths."],
  bloom:["Flowers in bloom","Watch the flowers for a few minutes in sun: visitors come and go. Check under petals for crab spiders."],
+ yard:["Your yard or territory","Your own patch: check the same spots often (porch light, wall base, beds, under pots, flowers). Every find here teaches the map what lives in your spot."],
  litter:["Leaf litter and mulch","Scrape the top layer of mulch or leaves aside and look into the damp layer underneath."]};
 const MZFIT={rocks:{aG:1.7,aS:1.1,aH:.6,fL:1.5,fG:.6},wall:{aH:1.8,aS:1.5,aN:.8,fL:1.1},bridge:{aH:1.3,aS:1.6,aN:1,aW:.6,fL:.8},trees:{aP:1.5,aS:1.1,aF:.5,aA:.7,fM:1.7,fW:1.3,fL:1.2,fP:1.1},
- lamp:{aN:2.2,aS:.9,aH:.8},drain:{aW:1.6,aG:.9,aH:.5},shore:{aW:2,aF:.7,pR:1.6},lawn:{aO:1.6,aG:.7,aA:.6,fG:1.6},bloom:{aF:2,aA:1.3,aS:.6},litter:{aG:1.6,aP:.4,fG:1.3,fW:1.4}};
+ lamp:{aN:2.2,aS:.9,aH:.8},drain:{aW:1.6,aG:.9,aH:.5},shore:{aW:2,aF:.7,pR:1.6},lawn:{aO:1.6,aG:.7,aA:.6,fG:1.6},bloom:{aF:2,aA:1.3,aS:.6},litter:{aG:1.6,aP:.4,fG:1.3,fW:1.4},yard:{aH:1.4,aG:1.2,aF:1.4,aP:1.2,aS:1.1,aA:1,aO:1,aN:1,aW:.5,fL:1.2,fG:1.3,fW:1,fM:.8}};
 const MZFAM={rocks:"Vaejovidae,Lycosidae,Gnaphosidae,Tenebrionidae,Carabidae,Porcellionidae,Armadillidiidae,Julidae,Geophilidae,Scolopendridae,Formicidae,Rhaphidophoridae,Dysderidae,Zopheridae,Geoplanidae,Antrodiaetidae,Euctenizidae,Theraphosidae",
  wall:"Salticidae,Pholcidae,Theridiidae,Agelenidae,Oecobiidae,Scytodidae,Lepismatidae,Blattidae,Scutigeridae,Sphecidae,Vespidae,Dermestidae,Tineidae,Oecophoridae,Desidae",
  bridge:"Pholcidae,Theridiidae,Araneidae,Sphecidae,Vespidae,Rhaphidophoridae,Gryllidae,Noctuidae,Erebidae,Scutigeridae,Tetragnathidae",
@@ -790,6 +812,9 @@ const MZFAM={rocks:"Vaejovidae,Lycosidae,Gnaphosidae,Tenebrionidae,Carabidae,Por
  lawn:"Acrididae,Lycosidae,Formicidae,Gryllidae,Cicadellidae,Bourletiellidae,Hesperiidae,Lycaenidae,Pieridae,Crambidae,Halictidae,Agriolimacidae",
  bloom:"Apidae,Halictidae,Megachilidae,Andrenidae,Colletidae,Syrphidae,Bombyliidae,Nymphalidae,Lycaenidae,Hesperiidae,Pieridae,Thomisidae,Melyridae,Mordellidae,Coccinellidae,Scoliidae,Pompilidae,Sphecidae",
  litter:"Porcellionidae,Armadillidiidae,Trichoniscidae,Julidae,Polydesmidae,Paradoxosomatidae,Forficulidae,Anisolabididae,Staphylinidae,Carabidae,Geophilidae,Lithobiidae,Helicidae,Agriolimacidae,Entomobryidae,Formicidae,Dysderidae"};
+MZFAM.yard=[...new Set([MZFAM.wall,MZFAM.litter,MZFAM.bloom,MZFAM.lawn].join(",").split(","))].join(",");
+/* your own marked spots (fm_zones) and what the map has learned about each kind of spot from your finds (fm_zl) */
+let UZ=LS.get("fm_zones",[]);const ZL=LS.get("fm_zl",{_s:{}});if(!ZL._s)ZL._s={};
 const MZFS={};for(const k in MZFAM)MZFS[k]=new Set(MZFAM[k].split(","));
 let MZRAW=null;
 function mzRaw(){if(MZRAW)return MZRAW;const R={poly:[],line:[]};if(!map||!map.getSource("ofm"))return R;
@@ -803,7 +828,7 @@ function mzRaw(){if(MZRAW)return MZRAW;const R={poly:[],line:[]};if(!map||!map.g
   for(const f of q("waterway")){const p=f.properties||{};for(const l of lines(f.geometry)){if(p.brunnel==="tunnel"){for(const e of [l[0],l[l.length-1]])R.line.push({t:"culvert",l:[e],c:[e[1],e[0]],n:p.name||""})}else if(p.class==="drain"||p.class==="ditch")R.line.push({t:"drain",l,c:[l[0][1],l[0][0]],n:p.name||""})}}
   MZRAW=R;return R}
 function nearPt(la,lo,pts){let b=null;for(const p of pts){const d=dist(la,lo,p[1],p[0]);if(!b||d<b.d)b={la:p[1],lo:p[0],d}}return b}
-function microZones(C,res){const la=S.la,lo=S.lo,R=Math.min(C.R,600);const raw=mzRaw();const Z=[];const mon=C.mon;const lt=lightNow();
+function microZones(C,res,ownOnly){const la=S.la,lo=S.lo,R=Math.min(C.R,600);const raw=ownOnly?{poly:[],line:[]}:mzRaw();const Z=[];const mon=C.mon;const lt=lightNow();
   const add=(type,a,b,r,ev,extra)=>{if(dist(la,lo,a,b)>R)return;for(const z of Z)if(z.type===type&&dist(z.la,z.lo,a,b)<Math.max(30,r)){z.ev.push(...ev);return}Z.push(Object.assign({type,la:a,lo:b,r,ev:ev.slice(),plants:new Map(),key:"Z"+type+a.toFixed(5)+b.toFixed(5)},extra||{}))};
   // 1. from the map itself: buildings, bridges, culverts, drains, ponds, lots, lawns, gardens, small groves
   const bl=raw.poly.filter(p=>p.t==="bld").map(p=>Object.assign({},p,{n:nearPt(la,lo,p.o)})).filter(p=>p.n.d<=R).sort((a,b)=>a.n.d-b.n.d);
@@ -817,8 +842,10 @@ function microZones(C,res){const la=S.la,lo=S.lo,R=Math.min(C.R,600);const raw=m
     else if(p.t==="lawn"){if(dist(la,lo,p.c[0],p.c[1])<=R)add("lawn",p.c[0],p.c[1],30,["Lawn or turf on the map"])}}
   for(const l of raw.line){const q=nearPt(la,lo,l.l);if(!q||q.d>R)continue;
     if(l.t==="bridge")add("bridge",q.la,q.lo,20,["Bridge or overpass on the map"]);else if(l.t==="culvert")add("drain",q.la,q.lo,15,[`Culvert mouth${l.n?" on "+l.n:""}`]);else if(l.t==="drain")add("drain",q.la,q.lo,15,[`Drainage ditch${l.n?" ("+l.n+")":""}`]);else if(l.t==="lot")add("lamp",q.la,q.lo,25,["Parking lot aisle (lit at night)"])}
+  const near=obsNear(la,lo,Math.max(R,400));
+  if(!ownOnly){
   // 2. from records: tree groups, flowers in bloom, and spots where ground bugs keep turning up under cover
-  const near=obsNear(la,lo,R);const cells=new Map();const cl=(k,a,b)=>{const key=k+"|"+Math.round(a/.00025)+"|"+Math.round(b/.00025);let c=cells.get(key);if(!c)cells.set(key,c={k,la:0,lo:0,n:0,ids:new Map()});return c};
+const cells=new Map();const cl=(k,a,b)=>{const key=k+"|"+Math.round(a/.00025)+"|"+Math.round(b/.00025);let c=cells.get(key);if(!c)cells.set(key,c={k,la:0,lo:0,n:0,ids:new Map()});return c};
   for(const [i] of near){const id=OID[i];if(!SP[id])continue;const s=SP[id];const a=OLA[i],b=OLO[i];
     if(s[2]==="p"&&!isIntro(id)){const g=(s[1]||"").split(" ")[0];if(TREES.has(g)){const c=cl("trees",a,b);c.la+=a;c.lo+=b;c.n++;c.ids.set(id,(c.ids.get(id)||0)+1)}
       else if(mshare(id,mon)>=1.1&&s[5]!=="R"){const c=cl("bloom",a,b);c.la+=a;c.lo+=b;c.n++;c.ids.set(id,(c.ids.get(id)||0)+1)}}
@@ -827,22 +854,35 @@ function microZones(C,res){const la=S.la,lo=S.lo,R=Math.min(C.R,600);const raw=m
     const names=[...c.ids.entries()].sort((x,y)=>y[1]-x[1]).slice(0,3).map(([id])=>sN(id));
     const ev=c.k==="trees"?[`${c.n} records of ${names.join(", ")} within about 25 m`]:c.k==="bloom"?[`Flowering now: ${names.join(", ")} (${c.n} records here)`]:[`${c.n} records of ground and under-cover bugs here (${names.join(", ")})`];
     add(c.k,a,b,c.k==="trees"?22:18,ev);const z=Z.find(z=>z.type===c.k&&dist(z.la,z.lo,a,b)<30);if(z&&c.k!=="rocks")for(const [id,n] of c.ids)z.plants.set(id,(z.plants.get(id)||0)+n)}
+  }
   // your own plant finds join the tree or flower spots
   for(const [id,arr] of C.mine)if(sK(id)==="p")for(const e of arr){const z=Z.find(z=>(z.type==="trees"||z.type==="bloom")&&dist(z.la,z.lo,e.la,e.lo)<30);if(z)z.plants.set(id,(z.plants.get(id)||0)+2)}
   // 3. keep the closest dozen and a half, no more than 4 of a kind
   for(const z of Z)z.d=dist(la,lo,z.la,z.lo);Z.sort((a,b)=>a.d-b.d);const per={};const out=[];for(const z of Z){per[z.type]=(per[z.type]||0)+1;if(per[z.type]>4)continue;out.push(z);if(out.length>=18)break}
+  // 3b. spots you marked yourself: always shown nearby, they replace an automatic spot of the same kind on top of them, and pick up the plants inside
+  const near0=near;for(const u of UZ){if(!MZT[u.type])continue;const d=dist(la,lo,u.la,u.lo);if(d>Math.max(R*1.5,400))continue;for(let i=out.length-1;i>=0;i--)if(out[i].type===u.type&&dist(out[i].la,out[i].lo,u.la,u.lo)<Math.max(30,u.r))out.splice(i,1);
+    const z={type:u.type,la:u.la,lo:u.lo,r:u.r,ev:[u.name?"Your spot: "+u.name:"A spot you marked"],plants:new Map(),key:"U"+u.id,own:u,d};
+    for(const [i] of near0){const id=OID[i];if(sK(id)!=="p"||isIntro(id))continue;if(dist(u.la,u.lo,OLA[i],OLO[i])<=u.r+8)z.plants.set(id,(z.plants.get(id)||0)+1)}
+    for(const [id,arr] of C.mine)if(sK(id)==="p"||sK(id)==="f")for(const e of arr)if(dist(u.la,u.lo,e.la,e.lo)<=u.r+8)z.plants.set(id,(z.plants.get(id)||0)+2);out.push(z)}
+  // 3c. learning: your finds and "not here" taps inside a spot count for that spot, and teach the map about every spot of that kind
+  let zlCh=false;for(const z of out){z.mine=new Map();z.miss=new Map();z.added=new Set(z.own&&z.own.sp?z.own.sp.filter(x=>SP[x]):[]);for(const e of LOG){if(!SP[e.id])continue;if(dist(z.la,z.lo,e.la,e.lo)>z.r+12)continue;const m=e.miss?z.miss:z.mine;m.set(e.id,(m.get(e.id)||0)+1);
+    if(!e.miss){const k=e.t+"|"+e.id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;const T=ZL[z.type]||(ZL[z.type]={});T[e.id]=(T[e.id]||0)+1;zlCh=true}}}}
+  if(zlCh)LS.set("fm_zl",ZL);
   // 4. what lives in each: habitat group fit, families known for that spot, hosts among its plants, records inside it, and time of day for lights
   const top=res.filter(r=>r.p>=.04).slice(0,500);const night=lt!=="day";const inZ=new Map();
   const loc=new Map();for(const z of out){const rr=z.r+12;const ids=new Map(),k60=new Map();for(const [i] of near){const d=dist(z.la,z.lo,OLA[i],OLO[i]);if(d>90)continue;const id=OID[i];if(d<=rr)ids.set(id,(ids.get(id)||0)+1);k60.set(id,(k60.get(id)||0)+Math.exp(-Math.pow(d/55,2)))}inZ.set(z,ids);loc.set(z,k60)}
   const used=new Map();
-  for(const z of out){const ids=inZ.get(z),k60=loc.get(z);const fit=MZFIT[z.type];const L=[];
-    for(const r of top){const id=r.id;const s=SP[id];const k=s[2];let f=fit[k+s[5]]||(k==="p"?0:.15);if(MZFS[z.type].has(s[4]))f=Math.max(f,1)*1.6;
+  const byId=new Map(res.map(r=>[r.id,r]));
+  for(const z of out){const ids=inZ.get(z),k60=loc.get(z);const fit=MZFIT[z.type];const L=[];const zl=ZL[z.type]||{};
+    const pool=top.slice();for(const id of [...z.mine.keys(),...z.added]){const r=byId.get(id);if(r&&!pool.includes(r))pool.push(r)}
+    for(const r of pool){const id=r.id;const s=SP[id];const k=s[2];let f=fit[k+s[5]]||(k==="p"?0:.15);if(MZFS[z.type].has(s[4]))f=Math.max(f,1)*1.6;
       let host=null;if(z.plants.size)for(const [hid,rel] of (s[9]||[]))if(z.plants.has(hid)){host=[hid,rel];break}if(host)f=Math.max(f,.8)*2.2;
-      const here=ids.get(id)||0;if(here)f=Math.max(f,.6)*(1+.6*Math.min(4,here));
+      const added=z.added.has(id);const mineN=(z.mine.get(id)||0)+(added?1:0),missN=z.miss.get(id)||0;const here=(ids.get(id)||0)+2*mineN;if(here)f=Math.max(f,.6)*(1+.6*Math.min(4,here));
+      const lz=zl[id]||0;if(lz)f*=1+.3*Math.min(4,lz);if(missN)f*=Math.pow(.6,Math.min(4,missN));if(z.own&&mineN)f=Math.max(f,1.2);
       if(z.type==="lamp"){const nf=s[7]&12;f*=nf?(night?1.6:.9):(night?.5:.8)}
-      if(k==="p"&&z.type!=="shore")continue;if(f<.45&&!here)continue;const lk=k60.get(id)||0;const rep0=used.get(z.type+"|"+id)||0;const v=f*(.55*r.p+.6*(1-Math.exp(-.8*lk)))*(rep0?Math.pow(.6,rep0):1);if(v<.06)continue;L.push({r,v,host,here})}
+      if(k==="p"&&z.type!=="shore"&&!(z.own&&mineN))continue;if(f<.45&&!here)continue;const lk=k60.get(id)||0;const rep0=used.get(z.type+"|"+id)||0;const v=f*(.55*r.p+.6*(1-Math.exp(-.8*lk)))*(rep0?Math.pow(.6,rep0):1);if(v<.06)continue;L.push({r,v,host,here,mineN,lz,added})}
     L.sort((a,b)=>b.v-a.v);z.sp=L.slice(0,10);for(const o of z.sp){const k2=z.type+"|"+o.r.id;used.set(k2,(used.get(k2)||0)+1)}z.rich=L.slice(0,10).reduce((a,o)=>a+o.v,0)}
-  return out.filter(z=>z.sp.length)}
+  return out.filter(z=>z.sp.length||z.own)}
 function microEl(z){const el=document.createElement("div");el.className="microm";const img=document.createElement("img");img.alt=MZT[z.type][0];img.src=window.FM3D.icon("mz_"+z.type);el.appendChild(img);
   const n=document.createElement("span");n.className="n";n.textContent=z.sp.length;el.appendChild(n);el.addEventListener("click",e=>{e.stopPropagation();openMicro(z)});return el}
 function openMicro(z){const card=$("#card");const T=MZT[z.type];const night=lightNow()!=="day";
@@ -850,7 +890,7 @@ function openMicro(z){const card=$("#card");const T=MZT[z.type];const night=ligh
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph migph" style="background:#eef3e8"><img src="${window.FM3D.icon("mz_"+z.type)}" style="width:62px;height:62px"></div><div class="nm"><h3>${esc(T[0])}</h3><i>${Math.round(z.d)} m away · about ${Math.round(z.r*2)} m across</i><div><span class="pill" style="background:#5c7f3a;color:#fff">Micro spot</span></div></div></div>
    <ul class="why">${ev.map(t=>`<li><span>📍</span><span>${esc(t)}</span></li>`).join("")}${z.plants.size&&z.type!=="rocks"?`<li><span>🌱</span><span>${esc("Plants here: "+[...z.plants.keys()].slice(0,5).map(sN).join(", "))}</span></li>`:""}${z.type==="lamp"&&!night?`<li><span>🌙</span><span>Best after dark: the list leans on night-active species.</span></li>`:""}</ul>
    <div class="tip">🔎 ${esc(T[1])}</div>
-   <h4 style="margin:12px 0 4px">Likely in this spot</h4><ul class="plist">${z.sp.map(o=>{const id=o.r.id;const why=o.here?`logged ${o.here===1?"once":o.here+" times"} right here`:o.host?`${({host:"feeds on",gall:"galls on",nectar:"visits",seed:"eats seeds of",hunt:"hunts on",near:"lives near",myco:"grows with",decay:"breaks down"})[o.host[1]]||"uses"} ${sN(o.host[0])} here`:MZFS[z.type].has(SP[id][4])?"typical of spots like this":"fits this kind of spot";
+   <h4 style="margin:12px 0 4px">Likely in this spot</h4><ul class="plist">${z.sp.map(o=>{const id=o.r.id;const why=o.added&&!(o.mineN>1)?"you added it to this spot":o.here?`logged ${o.here===1?"once":o.here+" times"} right here`:o.host?`${({host:"feeds on",gall:"galls on",nectar:"visits",seed:"eats seeds of",hunt:"hunts on",near:"lives near",myco:"grows with",decay:"breaks down"})[o.host[1]]||"uses"} ${sN(o.host[0])} here`:MZFS[z.type].has(SP[id][4])?"typical of spots like this":"fits this kind of spot";
      return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(why)} · ${esc(oddsTxt(o.r.p).toLowerCase())}</small></li>`}).join("")}</ul>
    <p class="fine">Spots come from the map (buildings, bridges, culverts, lots, water, lawns, gardens) and from where iNaturalist records cluster (tree groups, flowers in bloom, under-cover bugs). Species lists use the same odds as the bubbles, weighted for this kind of spot.</p>`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard}
@@ -933,7 +973,7 @@ function plantEl(p){const el=document.createElement("div");el.className="plantm"
 function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.set(b.key+"|"+b.col+"|"+(b.ring||"")+"|"+(S.drive?1:0)+(b.small?"s":"")+(S.mode==="hunt"?"h":"")+(ARROW.has(b.id)?"a":""),b);for(const p of S.plants)if(!p.hide)want.set(p.key+"|"+p.type+"|"+p.sp.size,p);for(const q of S.nests||[])if(!q.hide)want.set(q.key+"|"+q.visits,q);for(const z of S.micro||[])if(!z.hide)want.set(z.key+"|"+z.sp.length,z);
   for(const [k,m] of MK)if(!want.has(k)){m.remove();MK.delete(k)}
   for(const [k,o] of want){const ll=[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la];const old=MK.get(k);if(old){old.setLngLat(ll);continue}
-    const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);MK.set(k,m)}trkSync(want)}
+    const el=o.sp&&o.ev?microEl(o):o.nest?nestEl(o):o.type?plantEl(o):bubEl(o);if(o.own||(o.type&&o.mine))el.classList.add("ownm");{const nm=(o.type||o.nest||o.sp&&o.ev||o.pin)?mnOf(o):null;if(nm&&nm.name){const lb=document.createElement("span");lb.className="mlab";lb.textContent=nm.name;el.appendChild(lb)}}const m=new maplibregl.Marker({element:el,anchor:o.type||o.nest?"bottom":"center",pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat(ll).addTo(map);MK.set(k,m)}trkSync(want)}
 function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div");el.className="mew";el.innerHTML=`<div class="cone" style="display:none"></div><div class="me${S.demo?" demo":""}"></div>`;meM=new maplibregl.Marker({element:el,rotationAlignment:"map",pitchAlignment:"map"}).setLngLat([S.lo,S.la]).addTo(map);paintHead()}else meM.setLngLat([S.lo,S.la]);trackPaint()}
 function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset(la,lo,R,i/64*2*Math.PI);ring.push([p[1],p[0]])}const src=map.getSource("rad");if(src)src.setData({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}})}
 /* ---------- cards ---------- */
@@ -1079,6 +1119,7 @@ function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const
   const mm=$("#modeMenu");const drawMM=()=>{mm.innerHTML=MODES.map(([k,e,t,d])=>`<button data-m="${k}" class="${S.mode===k?"on":""}"><span>${e}</span><b>${t}</b><small>${d}</small></button>`).join("");mm.querySelectorAll("button").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");setMode(b.dataset.m)})};
   document.addEventListener("click",e=>{if(!mm.classList.contains("hidden")&&!e.target.closest("#modeMenu,#btnMode"))mm.classList.add("hidden")});
   $("#btnMode").onclick=()=>{drawMM();mm.classList.toggle("hidden")};
+  window.__fmSetMode=m=>setMode(m);
   function setMode(m){if(m===S.mode)return;S.mode=m;LS.set("fm_mode",S.mode);toast((MODES.find(x=>x[0]===m)||[])[2]+" view");if(S.mode!=="custom"&&S.la==null)recalc(true);trackBar();if(S.la!=null)setPos(S.la,S.lo,S.acc,S.spd);recalc(true)};
   $("#btnLegend").onclick=()=>{const l=$("#legend");if(l.classList.contains("hidden")){legend();l.classList.remove("hidden")}else l.classList.add("hidden")};
   $("#btnWind").onclick=openWind;$("#btnWx").onclick=()=>{const w=S.wx&&S.wx.cur;toast(w?`${Math.round(w.temperature_2m)}°F, wind ${Math.round(w.wind_speed_10m)} mph, ${Math.round(S.wx.rain7)} mm rain this week`:"Weather unavailable")};
@@ -1225,6 +1266,70 @@ function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHe
   const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;headTo(h+so,"compass")}
 let oriOn=false;function startCompass(fromTap){if(oriOn)return;const go=()=>{oriOn=true;if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",onOri);window.addEventListener("deviceorientation",onOri)};
   const D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==="function"){if(!fromTap)return;D.requestPermission().then(r=>{if(r==="granted")go();else toast("Compass is off, so the cone follows your walking direction")}).catch(()=>{})}else go()}
+/* ---------- your own marked spots (My finds mode: tap the map, then "Mark a spot") and names/notes on any marker ---------- */
+function saveUZ(){LS.set("fm_zones",UZ)}
+function drawUZ(){const src=map&&map.getSource("uz");if(!src)return;const show=S.custom||S.mode==="micro";
+  src.setData({type:"FeatureCollection",features:show?UZ.map(u=>({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[circ(u.la,u.lo,u.r,36)]}})):[]})}
+const MN=LS.get("fm_mnote",{});
+function mnOf(o){if(!o)return null;if(o.own)return {name:o.own.name||"",note:o.own.note||""};if(o.pin&&o.mine)return {name:o.mine.name||"",note:o.mine.note||""};if(o.key&&MN[o.key])return MN[o.key];if(o.type&&o.mine){for(const e of LOG)if(e.patch&&!e.miss&&(e.name||e.note)&&dist(o.la,o.lo,e.la,e.lo)<25)return {name:e.name||"",note:e.note||""}}return o.key?MN[o.key]||null:null}
+function mkName(o,def){const m=mnOf(o);return m&&m.name?m.name:def}
+function remark(o){for(const k of [...MK.keys()])if(k.startsWith(o.key+"|")){MK.get(k).remove();MK.delete(k)}drawMarkers()}
+function addNoteBtn(o,def){const card=$("#card");if(!card||!o||!o.key||card.querySelector(".mnbox"))return;const ch=card.querySelector(".ch");if(!ch)return;const m=mnOf(o)||{};
+  const box=document.createElement("div");box.className="mnbox";
+  const show=()=>{box.innerHTML=`${m.name?`<div class="mnname">🏷️ <b></b> <small></small></div>`:""}${m.note?`<div class="mnnote">📝 <span></span></div>`:""}<button class="btn ghost mnbtn" type="button">✎ ${m.name||m.note?"Edit name or note":"Rename or add a note"}</button>`;
+    if(m.name){box.querySelector(".mnname b").textContent=m.name;box.querySelector(".mnname small").textContent="("+def+")"}if(m.note)box.querySelector(".mnnote span").textContent=m.note;
+    box.querySelector(".mnbtn").onclick=e=>{e.stopPropagation();edit()}};
+  const edit=()=>{box.innerHTML=`<label class="rrow">Name <input class="mnN" type="text" maxlength="40" placeholder="${esc(def)}"></label><label class="rrow">Note <input class="mnT" type="text" maxlength="200" placeholder="what's here, when to check..."></label><div class="cact"><button class="btn mnS" type="button">Save</button><button class="btn ghost mnC" type="button">Cancel</button></div>`;
+    box.querySelector(".mnN").value=m.name||"";box.querySelector(".mnT").value=m.note||"";
+    box.querySelector(".mnC").onclick=e=>{e.stopPropagation();show()};
+    box.querySelector(".mnS").onclick=e=>{e.stopPropagation();m.name=box.querySelector(".mnN").value.trim();m.note=box.querySelector(".mnT").value.trim();
+      if(o.own){o.own.name=m.name;o.own.note=m.note;saveUZ()}else if(o.pin&&o.mine){o.mine.name=m.name;o.mine.note=m.note;LS.set("fm_log",LOG)}else{if(m.name||m.note)MN[o.key]={name:m.name,note:m.note};else delete MN[o.key];LS.set("fm_mnote",MN)}
+      if(TRK&&TRK.key===o.key){TRK.n=m.name||def;LS.set("fm_trk",TRK);trackPaint(true)}remark(o);show();toast("Saved")}};
+  show();ch.after(box)}
+const ZMAP=[["plant","Plant or fungus patch","Shows as a 3D plant marker in the normal map modes","p"],["nest","Nest or gathering spot","Shows as a nest marker in the normal map modes","a"]];
+function zoneSheet(la,lo,u){const card=$("#card");const micro=["yard",...Object.keys(MZT).filter(k=>k!=="yard")];let ty=u?u.type:"yard";let sp=u&&u.sp?u.sp.slice():[];
+  const icon=t=>t==="plant"?window.FM3D.icon("flower"):t==="nest"?"data:image/svg+xml,"+encodeURIComponent(NESTSVG("🪺")):window.FM3D.icon("mz_"+t);
+  const btn=(t,l)=>`<button type="button" class="zt${t===ty?" on":""}" data-t="${t}"><img src="${icon(t)}" alt=""><span>${esc(l)}</span></button>`;
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">${u?"Edit your spot":"Mark a spot here"}</h3><p class="fine">Pick what kind of spot it is. It uses the same odds as the map's own markers, and every find or "Not here" inside it teaches the map.</p>
+   <h4 class="zh">Map markers <small>(normal modes)</small></h4><div class="zgrid">${ZMAP.map(z=>btn(z[0],z[1])).join("")}</div>
+   <h4 class="zh">Micro spots <small>(Micro mode)</small></h4><div class="zgrid">${micro.map(t=>btn(t,MZT[t][0])).join("")}</div>
+   <div id="zSpW"><h4 class="zh" id="zSpH"></h4><div class="ftabs wrap" id="zSp"></div><div class="trkin"><input id="zQ" type="search" placeholder="Search your species list" autocomplete="off"></div><div class="lgres" id="zRes"></div></div>
+   <label class="rrow">Name <input id="zN" type="text" maxlength="40" placeholder="e.g. Backyard, Porch light, Big oak"></label>
+   <label class="rrow">Note <input id="zT" type="text" maxlength="200" placeholder="optional"></label>
+   <label class="rrow" id="zRw">Size <input id="zR" type="range" min="6" max="80" step="1"> <b id="zRv"></b></label>
+   <p class="fine" id="zErr" style="color:#b42318"></p>
+   <div class="cact"><button class="btn" id="zS">${u?"Save changes":"📍 Save spot"}</button>${u?`<button class="btn ghost" id="zD">🗑 Remove</button>`:`<button class="btn ghost" id="zB">Back</button>`}</div>`;
+  card.classList.remove("hidden");card.scrollTop=0;
+  const kinds=()=>ty==="plant"?{p:1,f:1}:ty==="nest"?{a:1}:{a:1,p:1,f:1};const need=()=>ty==="plant"||ty==="nest";
+  const spDraw=()=>{$("#zSpH").innerHTML=ty==="plant"?"Which plant or fungus? <small>(required)</small>":ty==="nest"?"Which bug nests or gathers here? <small>(required)</small>":"Main species here <small>(optional, up to 5)</small>";
+    $("#zSp").innerHTML=sp.map((id,i)=>`<button type="button" class="ft on" data-i="${i}">${esc(sN(id))} ✕</button>`).join("");$("#zSp").querySelectorAll(".ft").forEach(b=>b.onclick=()=>{sp.splice(+b.dataset.i,1);spDraw()});$("#zRw").style.display=ty==="plant"?"none":""};
+  const run=()=>{const q=$("#zQ").value;const K=kinds();const ids=q.trim()?taxSearch(q,K,20).filter(x=>x.t==="sp").map(x=>+x.v).filter(id=>SP[id]&&K[sK(id)==="a"?"a":sK(id)]):[];
+    $("#zRes").innerHTML=ids.map(id=>`<button type="button" class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(sS(id))}</small></button>`).join("");
+    $("#zRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const id=+b.dataset.id;if(need())sp=[id];else if(!sp.includes(id)&&sp.length<5)sp.push(id);$("#zQ").value="";run();spDraw()})};
+  $("#zQ").oninput=run;
+  const r=$("#zR");r.value=u?u.r:25;const rv=()=>{$("#zRv").textContent=`about ${Math.round(r.value*2)} m across`};r.oninput=()=>{r.dataset.set=1;rv()};rv();$("#zN").value=u&&u.name||"";$("#zT").value=u&&u.note||"";
+  card.querySelectorAll(".zt").forEach(b=>b.onclick=()=>{const was=need();ty=b.dataset.t;card.querySelectorAll(".zt").forEach(x=>x.classList.toggle("on",x===b));
+    if(need())sp=sp.filter(id=>kinds()[sK(id)==="a"?"a":sK(id)]).slice(0,1);if(!u&&!r.dataset.set){r.value=ty==="yard"?25:ty==="nest"?6:ty==="lawn"||ty==="lamp"?20:12;rv()}spDraw();run()});spDraw();
+  $("#cX").onclick=()=>{closeCard();if(pinM){pinM.remove();pinM=null}};if($("#zB"))$("#zB").onclick=()=>openLogSheet(la,lo);
+  if($("#zD"))$("#zD").onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to remove";return}UZ=UZ.filter(x=>x!==u);saveUZ();closeCard();toast("Spot removed");recalc(true)};
+  $("#zS").onclick=()=>{if(need()&&!sp.length){$("#zErr").textContent=ty==="plant"?"Pick the plant or fungus first.":"Pick the bug first.";return}const name=$("#zN").value.trim(),note=$("#zT").value.trim();
+    if(ty==="plant"){// a plant or fungus patch is your own find with a 3D marker, so it feeds hosts, odds and learning like any find
+      if(u){UZ=UZ.filter(x=>x!==u);saveUZ()}const e={id:sp[0],la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),st:"custom",p:null,miss:0,custom:1,patch:1,zone:1};if(name)e.name=name;if(note)e.note=note;LOG.push(e);LS.set("fm_log",LOG);
+      if(pinM){pinM.remove();pinM=null}closeCard();toast("Patch saved: "+sN(sp[0]));habDirty=true;recalc(true);if(name||note)setTimeout(()=>{let b=null;for(const q of S.plants||[]){const d=dist(q.la,q.lo,e.la,e.lo);if(d<25&&(!b||d<b.d))b={q,d}}if(b){MN[b.q.key]={name,note};LS.set("fm_mnote",MN);remark(b.q)}},900);return}
+    const v={type:ty,r:+r.value,name,note,sp};if(u)Object.assign(u,v);else UZ.push(Object.assign({id:Date.now().toString(36),la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow()},v));saveUZ();
+    if(pinM){pinM.remove();pinM=null}closeCard();toast(u?"Spot updated":ty==="nest"?"Nest spot saved. It shows with the nest markers":"Spot saved. It shows in Micro mode and My finds");recalc(true)}}
+const _oNE=openNest;openNest=function(q){_oNE(q);if(!q.own)return;const card=$("#card");const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
+  const i=card.querySelector(".nm i");if(i)i.textContent="Marked by you"+(q.mine?` · ${q.mine} find${q.mine>1?"s":""} here since`:"");const h=card.querySelector(".nm h3");if(h&&q.own.name)h.textContent=q.own.name;
+  if(q.own.note){const ul=card.querySelector("ul.why");if(ul){const n=document.createElement("li");n.innerHTML=`<span>📝</span><span></span>`;n.lastChild.textContent=q.own.note;ul.appendChild(n)}}
+  const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneSheet(q.la,q.lo,q.own)};card.appendChild(b)};
+const _oLS=openLogSheet;openLogSheet=function(la,lo){_oLS(la,lo);const h=$("#card h3");if(!h)return;const b=document.createElement("button");b.type="button";b.className="btn ghost zbtn";b.textContent="🔍 Mark a micro spot or your own territory here";b.onclick=e=>{e.stopPropagation();zoneSheet(la,lo,null)};const pf=$("#card .fine");(pf||h).after(b)};
+const _oMZ=openMicro;openMicro=function(z){_oMZ(z);if(!z.own)return;const card=$("#card");const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
+  const h=card.querySelector(".nm h3");if(h&&z.own.name){h.textContent=z.own.name;const i=card.querySelector(".nm i");if(i)i.textContent=MZT[z.type][0]+" · "+i.textContent}
+  const mine=[...z.mine.entries()],miss=[...z.miss.entries()];const ul=card.querySelector("ul.why");
+  if(ul){const li=document.createElement("li");li.innerHTML=`<span>🧠</span><span></span>`;li.lastChild.textContent=mine.length||miss.length?`Learned here: ${mine.reduce((a,x)=>a+x[1],0)} finds of ${mine.length} species${miss.length?`, ${miss.reduce((a,x)=>a+x[1],0)} "not here"`:""}. Those species rank higher here and in every spot of this kind.`:"No finds logged inside it yet. Each find or Not here inside the circle teaches it.";ul.appendChild(li);
+    if(z.own.note){const n=document.createElement("li");n.innerHTML=`<span>📝</span><span></span>`;n.lastChild.textContent=z.own.note;ul.appendChild(n)}}
+  if(!z.sp.length){const p=document.createElement("p");p.className="fine";p.textContent="Nothing scores well here right now. Check back at another time of day, or log what you find.";card.appendChild(p)}
+  const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneSheet(z.la,z.lo,z.own)};card.appendChild(b)};
 /* ---------- tracking: a pointer over a bubble or marker, a line to it, and a guide chip with distance and which way to turn ---------- */
 let TRK=null,trkM=null;
 function trkKey(o,la,lo){return o&&o.key?o.key:"pt:"+(+la).toFixed(5)+","+(+lo).toFixed(5)}
@@ -1256,12 +1361,12 @@ function trackPaint(force){if(!TRK||S.la==null||!map)return;const sig=[S.la,S.lo
 function addTrackBtn(o,la,lo,n){const card=$("#card");if(!card||la==null)return;const ch=card.querySelector(".ch");if(!ch||card.querySelector(".trackbtn"))return;const key=trkKey(o,la,lo);const on=!!(TRK&&TRK.key===key);
   const b=document.createElement("button");b.type="button";b.className="btn ghost trackbtn";b.textContent=on?"⏹ Stop tracking":TRK?"🎯 Track this instead":"🎯 Track this on the map";b.onclick=e=>{e.stopPropagation();if(on){trackSet(null);toast("Stopped tracking")}else{trackSet({la,lo,n,key});toast("Tracking "+n);S.follow=true}closeCard()};ch.after(b)}
 const _oB=openBubble;openBubble=function(b){_oB(b);addTrackBtn(b,b.la,b.lo,b.id?sN(b.id):(b.o&&b.o.n)||"Sighting")};
-const _oM=openMine;openMine=function(b){_oM(b);addTrackBtn(b,b.la,b.lo,b.id?sN(b.id):"Your find")};
-const _oP=openPlant;openPlant=function(p){_oP(p);addTrackBtn(p,p.la,p.lo,PTN[p.type]||"Plants")};
-const _oN=openNest;openNest=function(q){_oN(q);addTrackBtn(q,q.la,q.lo,"Nest or gathering spot")};
-const _oZ=openMicro;openMicro=function(z){_oZ(z);addTrackBtn(z,z.la,z.lo,MZT[z.type][0])};
+const _oM=openMine;openMine=function(b){_oM(b);const d=b.id?sN(b.id):"Your find";addTrackBtn(b,b.la,b.lo,mkName(b,d));addNoteBtn(b,d)};
+const _oP=openPlant;openPlant=function(p){_oP(p);const d=PTN[p.type]||"Plants";addTrackBtn(p,p.la,p.lo,mkName(p,d));addNoteBtn(p,d)};
+const _oN=openNest;openNest=function(q){_oN(q);const d="Nest or gathering spot";addTrackBtn(q,q.la,q.lo,mkName(q,d));if(!q.own)addNoteBtn(q,d)};
+const _oZ=openMicro;openMicro=function(z){_oZ(z);const d=MZT[z.type][0];addTrackBtn(z,z.la,z.lo,mkName(z,d));if(!z.own)addNoteBtn(z,d)};
 const _oS=openSeedZone;openSeedZone=function(z){_oS(z);addTrackBtn(null,z.la,z.lo,"Seed spot")};
 
 wire();
-window.__FMT={get trkM(){return trkM},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={get trkM(){return trkM},setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();
