@@ -678,7 +678,7 @@ function ownNests(C){const la=S.la,lo=S.lo;const out=[];for(const u of UZ){if(u.
   const N=nestOf(id)||{k:"own",n:"Nest or gathering spot",e:"🪺",tip:"Check it at the same time of day you found it, and look for comings and goings.",hab:""};const sp=new Map();let mine=0;
   for(const x of u.sp)if(SP[x])sp.set(x,{n:1,last:0});for(const e of LOG){if(e.miss||!sp.has(e.id))continue;if(dist(u.la,u.lo,e.la,e.lo)<=u.r+12){mine++;sp.get(e.id).n++}}
   out.push({key:"UN"+u.id,nest:1,sure:true,own:u,hab:habAt(u.la,u.lo),la:u.la,lo:u.lo,N,sp,n:sp.size,visits:1+mine,years:1,mine,d})}return out}
-const NESTSVG=(e)=>`<svg viewBox="0 0 48 40" width="100%" height="100%"><ellipse cx="24" cy="30" rx="20" ry="8" fill="#7a5532"/><path d="M5 27c5 6 33 6 38 0" stroke="#a87a4a" stroke-width="3" fill="none"/><path d="M7 25c6-3 10 3 17 0s11 3 17 0M9 31c6-2 9 2 15 0s10 2 15 0" stroke="#c49a63" stroke-width="2" fill="none"/><ellipse cx="24" cy="25" rx="13" ry="4" fill="#4a3220"/><text x="24" y="21" font-size="16" text-anchor="middle">${e}</text></svg>`;
+const NESTSVG=(e)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 40" width="100%" height="100%"><ellipse cx="24" cy="30" rx="20" ry="8" fill="#7a5532"/><path d="M5 27c5 6 33 6 38 0" stroke="#a87a4a" stroke-width="3" fill="none"/><path d="M7 25c6-3 10 3 17 0s11 3 17 0M9 31c6-2 9 2 15 0s10 2 15 0" stroke="#c49a63" stroke-width="2" fill="none"/><ellipse cx="24" cy="25" rx="13" ry="4" fill="#4a3220"/><text x="24" y="21" font-size="16" text-anchor="middle">${e}</text></svg>`;
 function nestEl(q){const el=document.createElement("div");el.className="nestm"+(q.sure?"":" dim");el.innerHTML=NESTSVG(q.N.e);if(q.visits>2){const n=document.createElement("span");n.className="n";n.textContent=q.visits;el.appendChild(n)}el.addEventListener("click",e=>{e.stopPropagation();openNest(q)});return el}
 function openNest(q){const card=$("#card");const rows=[...q.sp.entries()].sort((a,b)=>b[1].n-a[1].n);const M=S.lastCalc;
   const hn=(HAB[q.hab]||HAB.res)[0];const why=[["📍",`${q.n} iNaturalist record${q.n>1?"s":""} of nesting or gathering species within about 80 m`]];
@@ -1237,8 +1237,8 @@ function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const
   $("#btnCam").onclick=openLive;$("#btnMe").onclick=()=>{startCompass(true);if(S.scout){S.scout=null;recalc(true);scoutBtn()}S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
   $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);map.easeTo({pitch:S.pitch?50:0});$("#btn3d").textContent=S.pitch?"3D":"2D"};$("#btn3d").textContent=S.pitch?"3D":"2D";
   const MODES=[["auto","🔄","Auto","Walking, switches to driving above 15 mph"],["walk","🚶","Walking","Everything within your radius"],["drive","🚗","Driving","Wider radius, fewer, bigger bubbles"],["hunt","🏹","Hunt","Only today’s Daily Hunt targets and species your challenges need"],["seeds","🌰","Seed flow","Native seeds on the move, where they land and sprout, and the bugs that follow them"],["micro","🔍","Micro ecosystems","Close-up spots around you (rocks, walls, trees, lights, drains, lawns, flowers) and what lives in each"],["custom","📌","My finds","Only your own pins. Tap the map to log a find, mark a spot or set a trap"],["traps","🪤","Traps","Only your baits and traps, with light reach, scent plumes and the paths bugs take to them"]];
-  const mm=$("#modeMenu");const drawMM=()=>{mm.innerHTML=MODES.map(([k,e,t,d])=>`<button data-m="${k}" class="${S.mode===k?"on":""}"><span>${e}</span><b>${t}</b><small>${d}</small></button>`).join("")+`<div class="mmtools"><button type="button" data-tool="listen">🎧<b>Listen</b></button><button type="button" data-tool="survey">📋<b>${SV?"Survey on":"Survey"}</b></button><button type="button" data-tool="shade" class="${S.f.shade!==0?"on":""}">☀️<b>Shade ${S.f.shade!==0?"on":"off"}</b></button></div>`;
-    mm.querySelectorAll("[data-tool]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");const t=b.dataset.tool;if(t==="listen")openListen();else if(t==="survey")surveySetup();else{S.f.shade=S.f.shade===0?1:0;saveF();SHD.key="";const c=$("#fShade");if(c)c.checked=S.f.shade!==0;toast(S.f.shade?"Sun and shade on":"Sun and shade off");recalc(true)}});mm.querySelectorAll("button[data-m]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");setMode(b.dataset.m)})};
+  const mm=$("#modeMenu");const drawMM=()=>{mm.innerHTML=MODES.map(([k,e,t,d])=>`<button data-m="${k}" class="${S.mode===k?"on":""}"><span>${e}</span><b>${t}</b><small>${d}</small></button>`).join("")+`<div class="mmtools"><button type="button" data-tool="listen">🎧<b>Listen</b></button><button type="button" data-tool="survey">📋<b>${SV?"Survey on":"Survey"}</b></button><button type="button" data-tool="shade" class="${S.f.shade!==0?"on":""}">🌗<b>Shade map ${S.f.shade!==0?"on":"off"}</b></button></div>`;
+    mm.querySelectorAll("[data-tool]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");const t=b.dataset.tool;if(t==="listen")openListen();else if(t==="survey")surveySetup();else shadeToggle(S.f.shade===0)});mm.querySelectorAll("button[data-m]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");setMode(b.dataset.m)})};
   document.addEventListener("click",e=>{if(!mm.classList.contains("hidden")&&!e.target.closest("#modeMenu,#btnMode"))mm.classList.add("hidden")});
   $("#btnMode").onclick=()=>{drawMM();mm.classList.toggle("hidden")};
   window.__fmSetMode=m=>setMode(m);
@@ -1432,18 +1432,20 @@ function mkName(o,def){const m=mnOf(o);return m&&m.name?m.name:def}
 function remark(o){for(const k of [...MK.keys()])if(k.startsWith(o.key+"|")){MK.get(k).remove();MK.delete(k)}drawMarkers()}
 function addNoteBtn(o,def){const card=$("#card");if(!card||!o||!o.key||card.querySelector(".mnbox"))return;const ch=card.querySelector(".ch");if(!ch)return;const m=mnOf(o)||{};
   const box=document.createElement("div");box.className="mnbox";
-  const show=()=>{box.innerHTML=`${m.name?`<div class="mnname">🏷️ <b></b> <small></small></div>`:""}${m.note?`<div class="mnnote">📝 <span></span></div>`:""}<button class="btn ghost mnbtn" type="button">✎ ${m.name||m.note?"Edit name or note":"Rename or add a note"}</button>`;
+  const show=()=>{box.innerHTML=`${m.name?`<div class="mnname">🏷️ <b></b> <small></small></div>`:""}${m.note?`<div class="mnnote">📝 <span></span></div>`:""}<div class="cact mnacts"><button class="btn ghost mnbtn" type="button" data-f="name">🏷️ ${m.name?"Rename":"Add a name"}</button><button class="btn ghost mnbtn" type="button" data-f="note">📝 ${m.note?"Edit note":"Add a note"}</button></div>`;
     if(m.name){box.querySelector(".mnname b").textContent=m.name;box.querySelector(".mnname small").textContent="("+def+")"}if(m.note)box.querySelector(".mnnote span").textContent=m.note;
-    box.querySelector(".mnbtn").onclick=e=>{e.stopPropagation();edit()}};
-  const edit=()=>{box.innerHTML=`<label class="rrow">Name <input class="mnN" type="text" maxlength="40" placeholder="${esc(def)}"></label><label class="rrow">Note <input class="mnT" type="text" maxlength="200" placeholder="what's here, when to check..."></label><div class="cact"><button class="btn mnS" type="button">Save</button><button class="btn ghost mnC" type="button">Cancel</button></div>`;
-    box.querySelector(".mnN").value=m.name||"";box.querySelector(".mnT").value=m.note||"";
+    box.querySelectorAll(".mnbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();edit(b.dataset.f)});
+    const tn=box.querySelector(".mnname"),tt=box.querySelector(".mnnote");if(tn)tn.onclick=e=>{e.stopPropagation();edit("name")};if(tt)tt.onclick=e=>{e.stopPropagation();edit("note")}};
+  /* one field at a time: tap the name or the note to change just that */
+  const edit=f=>{const nm=f==="name";box.innerHTML=`<label class="rrow">${nm?"Name":"Note"} <input class="mnI ${nm?"mnN":"mnT"}" type="text" maxlength="${nm?40:200}" placeholder="${nm?esc(def):"what's here, when to check..."}"></label><div class="cact"><button class="btn mnS" type="button">Save</button><button class="btn ghost mnC" type="button">Cancel</button></div>`;
+    const inp=box.querySelector(".mnI");inp.value=m[f]||"";inp.focus();
     box.querySelector(".mnC").onclick=e=>{e.stopPropagation();show()};
-    box.querySelector(".mnS").onclick=e=>{e.stopPropagation();m.name=box.querySelector(".mnN").value.trim();m.note=box.querySelector(".mnT").value.trim();
+    box.querySelector(".mnS").onclick=e=>{e.stopPropagation();m[f]=inp.value.trim();m.name=m.name||"";m.note=m.note||"";
       if(o.own){o.own.name=m.name;o.own.note=m.note;saveUZ()}else if(o.pin&&o.mine){o.mine.name=m.name;o.mine.note=m.note;LS.set("fm_log",LOG)}else{if(m.name||m.note)MN[o.key]={name:m.name,note:m.note};else delete MN[o.key];LS.set("fm_mnote",MN)}
-      if(TRK&&TRK.key===o.key){TRK.n=m.name||def;LS.set("fm_trk",TRK);trackPaint(true)}remark(o);show();toast("Saved")}};
+      if(TRK&&TRK.key===o.key){TRK.n=m.name||def;LS.set("fm_trk",TRK);trackPaint(true)}remark(o);show();toast(nm?"Name saved":"Note saved")}};
   show();ch.after(box)}
 const ZMAP=[["plant","Plant or fungus patch","Shows as a 3D plant marker in the normal map modes","p"],["nest","Nest or gathering spot","Shows as a nest marker in the normal map modes","a"]];
-function zoneSheet(la,lo,u){const card=$("#card");const micro=["yard",...Object.keys(MZT).filter(k=>k!=="yard")];let ty=u?u.type:"yard";let sp=u&&u.sp?u.sp.slice():[];
+function zoneSheet(la,lo,u,only){const card=$("#card");const micro=["yard",...Object.keys(MZT).filter(k=>k!=="yard")];let ty=u?u.type:"yard";let sp=u&&u.sp?u.sp.slice():[];
   const icon=t=>t==="plant"?window.FM3D.icon("flower"):t==="nest"?"data:image/svg+xml,"+encodeURIComponent(NESTSVG("🪺")):window.FM3D.icon("mz_"+t);
   const btn=(t,l)=>`<button type="button" class="zt${t===ty?" on":""}" data-t="${t}"><img src="${icon(t)}" alt=""><span>${esc(l)}</span></button>`;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">${u?"Edit your spot":"Mark a spot here"}</h3><p class="fine">Pick what kind of spot it is. It uses the same odds as the map's own markers, and every find or "Not here" inside it teaches the map.</p>
@@ -1454,8 +1456,11 @@ function zoneSheet(la,lo,u){const card=$("#card");const micro=["yard",...Object.
    <label class="rrow">Note <input id="zT" type="text" maxlength="200" placeholder="optional"></label>
    <label class="rrow" id="zRw">Size <input id="zR" type="range" min="6" max="80" step="1"> <b id="zRv"></b></label>
    <p class="fine" id="zErr" style="color:#b42318"></p>
-   <div class="cact"><button class="btn" id="zS">${u?"Save changes":"📍 Save spot"}</button>${u?`<button class="btn ghost" id="zD">🗑 Remove</button>`:`<button class="btn ghost" id="zB">Back</button>`}</div>`;
+   <div class="cact"><button class="btn" id="zS">${u?(only?"Save":"Save changes"):"📍 Save spot"}</button>${u?(only?`<button class="btn ghost" id="zBk">Back</button>`:`<button class="btn ghost" id="zD">🗑 Remove</button>`):`<button class="btn ghost" id="zB">Back</button>`}</div>`;
   card.classList.remove("hidden");card.scrollTop=0;
+  if(u&&only){const hs=[...card.querySelectorAll("h4.zh")].filter(h=>h.id!=="zSpH");const sec={kind:[...hs,...card.querySelectorAll(".zgrid")],sp:[$("#zSpW")],name:[$("#zN").parentNode],note:[$("#zT").parentNode],size:[$("#zRw")]};
+    for(const k in sec)if(k!==only&&!(only==="kind"&&k==="sp"))sec[k].forEach(e=>e.classList.add("edhide"));card.querySelector("p.fine").classList.add("edhide");
+    $("#card h3").textContent={kind:"Change the kind",sp:"Change the species",name:"Rename",note:"Edit the note",size:"Change the size"}[only]||"Edit";$("#zBk").onclick=()=>zoneMenu(u);if(only==="name")$("#zN").focus();if(only==="note")$("#zT").focus()}
   const kinds=()=>ty==="plant"?{p:1,f:1}:ty==="nest"?{a:1}:{a:1,p:1,f:1};const need=()=>ty==="plant"||ty==="nest";
   const spDraw=()=>{$("#zSpH").innerHTML=ty==="plant"?"Which plant or fungus? <small>(required)</small>":ty==="nest"?"Which bug nests or gathers here? <small>(required)</small>":"Main species here <small>(optional, up to 10)</small>";
     $("#zSp").innerHTML=sp.map((id,i)=>`<button type="button" class="ft on" data-i="${i}">${esc(sN(id))} ✕</button>`).join("");$("#zSp").querySelectorAll(".ft").forEach(b=>b.onclick=()=>{sp.splice(+b.dataset.i,1);spDraw()});$("#zRw").style.display=ty==="plant"?"none":""};
@@ -1480,11 +1485,11 @@ function zoneSheet(la,lo,u){const card=$("#card");const micro=["yard",...Object.
 const _oNE=openNest;openNest=function(q){_oNE(q);if(!q.own)return;const card=$("#card");{const h=[...card.querySelectorAll("h4")].find(x=>/Species here/.test(x.textContent));if(h)h.textContent="Species you added"}const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
   const i=card.querySelector(".nm i");if(i)i.textContent="Marked by you"+(q.mine?` · ${q.mine} find${q.mine>1?"s":""} here since`:"");const h=card.querySelector(".nm h3");if(h&&q.own.name)h.textContent=q.own.name;
   if(q.own.note){const ul=card.querySelector("ul.why");if(ul){const n=document.createElement("li");n.innerHTML=`<span>📝</span><span></span>`;n.lastChild.textContent=q.own.note;ul.appendChild(n)}}
-  const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneSheet(q.la,q.lo,q.own)};const ch=card.querySelector(".ch");if(ch)ch.after(b);else card.appendChild(b)};
+  const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneMenu(q.own)};const ch=card.querySelector(".ch");if(ch)ch.after(b);else card.appendChild(b)};
 const _oPL=openPlant;openPlant=function(p){_oPL(p);if(!p.mine)return;const card=$("#card");const ch=card.querySelector(".ch");if(!ch)return;
   const mine=LOG.filter(e=>e.patch&&!e.miss&&SP[e.id]&&dist(p.la,p.lo,e.la,e.lo)<30&&(!p.sp||p.sp.has(e.id)));
   for(const e of mine.slice(0,3).reverse()){const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.style.margin="4px 0";b.textContent="✎ Edit or remove your patch: "+(e.name||sN(e.id));
-    b.onclick=ev=>{ev.stopPropagation();zoneSheet(e.la,e.lo,{type:"plant",sp:[e.id],name:e.name||"",note:e.note||"",r:10,_log:e})};ch.after(b)}};
+    b.onclick=ev=>{ev.stopPropagation();zoneMenu({type:"plant",la:e.la,lo:e.lo,sp:[e.id],name:e.name||"",note:e.note||"",r:10,_log:e})};ch.after(b)}};
 const _oLS=openLogSheet;openLogSheet=function(la,lo){_oLS(la,lo);const h=$("#card h3");if(!h)return;const b=document.createElement("button");b.type="button";b.className="btn ghost zbtn";b.textContent="🔍 Mark a micro spot or your own territory here";b.onclick=e=>{e.stopPropagation();zoneSheet(la,lo,null)};const pf=$("#card .fine");(pf||h).after(b)};
 const _oMZ=openMicro;openMicro=function(z){_oMZ(z);if(!z.own)return;const card=$("#card");
   if(z.addL&&z.addL.length){const h=[...card.querySelectorAll("h4")].find(x=>/Likely in this spot/.test(x.textContent));const w=document.createElement("div");w.innerHTML=addedListHTML(z.addL);if(h)h.before(...w.childNodes);else card.appendChild(w)}const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
@@ -1493,7 +1498,7 @@ const _oMZ=openMicro;openMicro=function(z){_oMZ(z);if(!z.own)return;const card=$
   if(ul){const li=document.createElement("li");li.innerHTML=`<span>🧠</span><span></span>`;li.lastChild.textContent=mine.length||miss.length?`Learned here: ${mine.reduce((a,x)=>a+x[1],0)} finds of ${mine.length} species${miss.length?`, ${miss.reduce((a,x)=>a+x[1],0)} "not here"`:""}. Those species rank higher here, and in other spots of this kind where the ground and conditions suit them.`:"No finds logged inside it yet. Each find or Not here inside the circle teaches it.";ul.appendChild(li);
     if(z.own.note){const n=document.createElement("li");n.innerHTML=`<span>📝</span><span></span>`;n.lastChild.textContent=z.own.note;ul.appendChild(n)}}
   if(!z.sp.length){const p=document.createElement("p");p.className="fine";p.textContent="Nothing scores well here right now. Check back at another time of day, or log what you find.";card.appendChild(p)}
-  const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneSheet(z.la,z.lo,z.own)};const ch=card.querySelector(".ch");if(ch)ch.after(b);else card.appendChild(b)};
+  const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneMenu(z.own)};const ch=card.querySelector(".ch");if(ch)ch.after(b);else card.appendChild(b)};
 /* ---------- tracking: a pointer over a bubble or marker, a line to it, and a guide chip with distance and which way to turn ---------- */
 let TRK=null,trkM=null;
 function trkKey(o,la,lo){return o&&o.key?o.key:"pt:"+(+la).toFixed(5)+","+(+lo).toFixed(5)}
@@ -1746,8 +1751,8 @@ function hull(pts){pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(pts.leng
 /* how strong sun-and-shade contrast is now, 0 (none: night, low sun, overcast) to 1 (clear sky, sun well up) */
 function shadeK(sun){const w=S.wx&&S.wx.cur;const cc=w&&w.cloud_cover!=null?w.cloud_cover:30;const alt=sun.alt/D2R;if(alt<4)return 0;return Math.max(0,Math.min(1,(alt-4)/16))*Math.max(0,Math.min(1,(85-cc)/55))}
 function shadeCalc(la,lo,R){if(!map)return;const t=tnow();const sun=sunPos(t,la,lo);SHD.sun=sun;const k=shadeK(sun);SHD.k=k;const src=map.getSource("shade");
-  const key=la.toFixed(3)+","+lo.toFixed(3)+","+R+","+(S.f.shade!==0?1:0);if(SHD.key===key&&t-SHD.t<120e3&&!habDirty)return;SHD.key=key;SHD.t=t;SHD.polys=[];SHD.grid=new Map();SHD.fr=null;
-  if(sun.alt<2*D2R){if(src)src.setData({type:"FeatureCollection",features:[]});return}
+  const key=la.toFixed(3)+","+lo.toFixed(3)+","+R;if(SHD.key===key&&t-SHD.t<120e3&&!habDirty){if(S.f.shade!==0&&map.getSource("shade")&&!map.getLayer("shadeimg"))shadePaint();return}SHD.key=key;SHD.t=t;SHD.polys=[];SHD.grid=new Map();SHD.fr=null;
+  if(sun.alt<2*D2R){if(src)src.setData({type:"FeatureCollection",features:[]});shadePaint();return}
   const tanA=Math.tan(sun.alt),dir=sun.az+Math.PI;const ux=Math.sin(dir),uy=Math.cos(dir);const kx=1/mlng(la),ky=1/MLAT;const RR=R+120;const seen=new Set();
   const addP=(ring,h)=>{const L=Math.min(120,h/tanA);const pts=ring.map(p=>[p[0],p[1]]);for(const p of ring)pts.push([p[0]+ux*L*kx,p[1]+uy*L*ky]);const H=hull(pts);if(H.length<3)return;H.push(H[0]);
     let b=[180,90,-180,-90];for(const q of H){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1]}const P={o:H,b};SHD.polys.push(P);
@@ -1758,7 +1763,7 @@ function shadeCalc(la,lo,R){if(!map)return;const t=tnow();const sun=sunPos(t,la,
   /* big trees from plant records (oaks, sycamores, walnuts...): a 9 m tree with a 4 m crown */
   for(const [i,d] of obsNear(la,lo,Math.min(RR,500))){if(SHD.polys.length>=3000)break;const id=OID[i];if(sK(id)!=="p"||!TREES.has(sGen(id)))continue;const a=OLA[i],b=OLO[i];const kk="t"+a.toFixed(5)+b.toFixed(5);if(seen.has(kk))continue;seen.add(kk);
     const ring=[];for(let q=0;q<8;q++){const an=q/8*2*Math.PI;ring.push([b+4*Math.cos(an)*kx,a+4*Math.sin(an)*ky])}addP(ring,9)}
-  if(src)src.setData({type:"FeatureCollection",features:S.f.shade!==0?SHD.polys.map(p=>({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[p.o]}})):[]})}
+  if(src)src.setData({type:"FeatureCollection",features:[]});shadePaint();if(typeof showLight==="function")showLight()}
 function inShade(la,lo){if(!SHD.polys.length)return false;const a=SHD.grid.get(Math.floor(la/SHG)*1e6+Math.floor(lo/SHG));if(!a)return false;for(const P of a){if(lo<P.b[0]||lo>P.b[2]||la<P.b[1]||la>P.b[3])continue;if(pip(la,lo,P.o))return true}return false}
 /* share of the ground in shade within r m of a point (a ring sample) */
 function shadeFrac(la,lo,r){let n=0,s=0;for(const fr of [0,.5,1])for(let i=0;i<(fr?12:1);i++){const p=fr?offset(la,lo,r*fr,i/12*2*Math.PI):[la,lo];n++;if(inShade(p[0],p[1]))s++}return s/n}
@@ -1769,13 +1774,13 @@ function sunPref(id){const g=sG(id),f=sFam(id),k=sK(id);const w=S.wx&&S.wx.cur;c
   const sunny=(g==="lep"&&BUTTER.has(f))||g==="odo"||/Acrididae|Cicadidae|Apidae|Halictidae|Megachilidae|Andrenidae|Colletidae|Bombyliidae|Sphecidae|Crabronidae|Pompilidae|Vespidae|Salticidae|Oxyopidae|Asilidae|Coccinellidae|Buprestidae|Mutillidae/.test(f);
   if(sunny)return T>=93?-1:T<86?1:0;return T>=96?-1:0}
 /* the condition: how well the light around you suits it, scaled by how strong the contrast is. Small, like the wind and humidity factors (about ±12% at most). */
-function shadeF(id,why){if(S.f.shade===0||!SHD.polys.length||!(SHD.k>0)||S.la==null||nightNow())return 1;const pref=sunPref(id);if(!pref)return 1;
+function shadeF(id,why){if(!SHD.polys.length||!(SHD.k>0)||S.la==null||nightNow())return 1;const pref=sunPref(id);if(!pref)return 1;
   if(SHD.fr==null)SHD.fr=shadeFrac(S.la,S.lo,Math.min(60,(S.lastCalc&&S.lastCalc.C?S.lastCalc.C.R:60)));const fr=SHD.fr;/* only buildings and mapped trees cast shadows here, so an all-sun or all-shade reading only counts where buildings are mapped all around */if((fr<.05||fr>.95)&&SHD.polys.length<40)return 1;const want=pref<0?fr:1-fr;/* share of ground in the light it wants */
   const f=1+.24*SHD.k*(want-.5);if(Math.abs(f-1)<.03)return 1;if(Math.abs(f-1)<.05)why=null;
   if(why)why.push([pref<0?"🌳":"☀️",pref<0?(want>=.5?`Plenty of shade around you (${Math.round(fr*100)}%), which it seeks out`:`Little shade around you (${Math.round(fr*100)}%), and it hides from the sun`):(want>=.5?`Sunny ground around you (${Math.round((1-fr)*100)}% in sun): good for basking`:`Mostly shaded around you (${Math.round(fr*100)}%): it prefers sunny patches`)]);return f}
 /* placing: a modeled bubble moves at most 12 m, and only when the contrast is strong and a better patch is right there. Records, live sightings, your finds, pins, tracked bubbles and micro or seed spots never move. */
 const SHA=new Map();
-function shadeShift(){if(S.f.shade===0||!(SHD.k>=.55)||!SHD.polys.length||S.custom||S.drive||!["auto","walk","hunt"].includes(S.mode)||nightNow())return;const tk=TRK&&TRK.key;
+function shadeShift(){if(!(SHD.k>=.55)||!SHD.polys.length||S.custom||S.drive||!["auto","walk","hunt"].includes(S.mode)||nightNow())return;const tk=TRK&&TRK.key;
   for(const b of S.bub||[]){if(b._sh0||b.live||b.pin||b.mine||!b.id||!b.r||b.key===tk||b.col==="grey"||b.ring)continue;const pa=PANCH.get(b.id);if(!pa||pa.k!=="f")continue;/* only bubbles placed by habitat fit; records, hosts, seeds, spots and finds stay put */
     const pref=sunPref(b.id);if(!pref)continue;b._sh0=[b.la,b.lo];const want=pref<0;const c=SHA.get(b.key);
     if(c&&c.a[0]===b.la&&c.a[1]===b.lo&&(c.p?inShade(c.p[0],c.p[1])===want:inShade(b.la,b.lo)===want)){if(c.p){b.la=c.p[0];b.lo=c.p[1];b.shz={want,d:c.d}}continue}
@@ -2003,15 +2008,18 @@ const tgtOK=(t,id)=>t.t==="sp"?+t.v===+id:t.t==="genus"?sGen(id)===t.v:t.t==="fa
 /* which trap types suit a set of targets best */
 function trapForTargets(tg){if(!tg.length)return [];const ids=Object.keys(SP).map(Number).filter(id=>sK(id)==="a"&&tg.some(t=>tgtOK(t,id)));if(!ids.length)return [];
   return Object.keys(TRAPT).map(ty=>[ty,ids.reduce((a,id)=>a+Math.min(1.5,trapFit0(id,ty)),0)/ids.length]).filter(x=>x[1]>=.3).sort((a,b)=>b[1]-a[1])}
-function trapSheet(la,lo,u){const card=$("#card");let ty=u?u.type:"light";let tg=u?u.tg.slice():[];
+function trapSheet(la,lo,u,only){const card=$("#card");let ty=u?u.type:"light";let tg=u?u.tg.slice():[];
   card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">${u?"Edit your trap":"🪤 Set a bait or trap here"}</h3><p class="fine">${esc((HAB[habAt(la,lo)]||HAB.res)[0])} · ${la.toFixed(5)}, ${lo.toFixed(5)}</p>
    <div class="zgrid">${Object.entries(TRAPT).map(([k,d])=>`<button type="button" class="zt tt${k===ty?" on":""}" data-t="${k}"><span class="tte" style="border-color:${d.col}">${d.e}</span><span>${esc(d.n)}</span></button>`).join("")}</div>
    <p class="fine" id="tpD"></p><div id="tpB"></div>
    <h4 class="zh">What are you after? <small>(optional: species, genus, family or order)</small></h4><div class="ftabs wrap" id="tpT"></div><div class="trkin"><input id="tpQ" type="search" placeholder="e.g. Sphingidae, Gryllus, Western Black Widow" autocomplete="off"></div><div class="lgres" id="tpR"></div><p class="fine" id="tpFit"></p>
    <h4 class="zh">Most likely in this trap <small>(tap to target)</small></h4><div id="tpTop" class="lgres"></div>
    <label class="rrow">Name <input id="tpN" type="text" maxlength="40" placeholder="e.g. Porch sheet, Oak bait"></label><label class="rrow">Note <input id="tpNo" type="text" maxlength="200" placeholder="optional"></label>
-   <div class="cact"><button class="btn" id="tpS">${u?"Save changes":"🪤 Set it here"}</button>${u?`<button class="btn ghost" id="tpX">🗑 Take it down</button>`:`<button class="btn ghost" id="tpBk">Back</button>`}</div>`;
-  card.classList.remove("hidden");card.scrollTop=0;$("#tpN").value=u&&u.name||"";$("#tpNo").value=u&&u.note||"";
+   <div class="cact"><button class="btn" id="tpS">${u?(only?"Save":"Save changes"):"🪤 Set it here"}</button>${u?(only?`<button class="btn ghost" id="tpBk2">Back</button>`:`<button class="btn ghost" id="tpX">🗑 Take it down</button>`):`<button class="btn ghost" id="tpBk">Back</button>`}</div>`;
+  card.classList.remove("hidden");card.scrollTop=0;
+  if(u&&only){const hs=[...card.querySelectorAll("h4.zh")];const sec={type:[card.querySelector(".zgrid"),$("#tpD"),$("#tpB")],tg:[hs[0],$("#tpT"),$("#tpQ").parentNode,$("#tpR"),$("#tpFit")],top:[hs[1],$("#tpTop")],name:[$("#tpN").parentNode],note:[$("#tpNo").parentNode]};
+    for(const k in sec)if(k!==only&&!(k==="top"&&(only==="type"||only==="tg")))sec[k].forEach(e=>e.classList.add("edhide"));card.querySelector("p.fine").classList.add("edhide");
+    $("#card h3").textContent={type:"Change the trap type",tg:"Change the targets",name:"Rename",note:"Edit the note"}[only]||"Edit";$("#tpBk2").onclick=()=>trapMenu(u);if(only==="name")$("#tpN").focus();if(only==="note")$("#tpNo").focus()}$("#tpN").value=u&&u.name||"";$("#tpNo").value=u&&u.note||"";
   const tmp={type:ty,la,lo};
   const drawT=()=>{$("#tpT").innerHTML=tg.map((t,i)=>`<button type="button" class="ft on" data-i="${i}">${esc(TLAB[t.t])}: ${esc(t.label)} ✕</button>`).join("")||`<span class="fine">None yet: the trap ranks the 10 most likely below.</span>`;$("#tpT").querySelectorAll(".ft").forEach(b=>b.onclick=()=>{tg.splice(+b.dataset.i,1);drawT()});
     const fit=trapForTargets(tg);$("#tpFit").textContent=tg.length?(fit.length?`Best traps for these: ${fit.slice(0,3).map(([k])=>TRAPT[k].e+" "+TRAPT[k].n).join(", ")}${fit[0][0]!==ty?". The one you picked works less well for them.":"."}`:"None of the traps here catch these well."):""};
@@ -2037,7 +2045,7 @@ function openTrap(u){const card=$("#card");const d=TRAPT[u.type];const L=trapRan
    <h4 class="zh">10 most likely catches</h4><div class="lgres" id="trTop">${L?L.map(x=>`<button type="button" class="trow2" data-id="${x.id}"><span class="th" style="${thumbCss(x.id)||""}">${thumbCss(x.id)?"":gEm(x.id)}</span><b>${esc(sN(x.id))}</b><small>${esc(sS(x.id))} · ${Math.max(1,Math.round(x.p*100))}%</small></button>`).join("")||`<p class="fine">Nothing likely right now.</p>`:`<p class="fine">Get within ${S.lastCalc?Math.round(S.lastCalc.C.R*1.5):400} m to rank the likely catches.</p>`}</div>
    ${caught.size?`<h4 class="zh">Caught here so far (${(u.checks||[]).length} check${(u.checks||[]).length===1?"":"s"})</h4><p class="fine">${[...caught.entries()].sort((a,b)=>b[1]-a[1]).map(([id,n])=>esc(sN(id))+(n>1?" ×"+n:"")).join(", ")}</p>`:""}
    <div class="cact"><button class="btn" id="trC">✅ Log a check</button><button class="btn ghost" id="trI">📅 Reminder</button></div><div class="cact"><button class="btn ghost" id="trE">✎ Edit or take down</button></div>`;
-  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;$("#trC").onclick=()=>trapCheck(u);$("#trE").onclick=()=>trapSheet(u.la,u.lo,u);$("#trI").onclick=()=>trapICS(u);
+  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;$("#trC").onclick=()=>trapCheck(u);$("#trE").onclick=()=>trapMenu(u);$("#trI").onclick=()=>trapICS(u);
   card.querySelectorAll("#trTop .trow2").forEach(b=>b.onclick=()=>openInfo(+b.dataset.id))}
 function trapCheck(u){const card=$("#card");const cnt=new Map();const L=(trapRank(u,10)||[]).map(x=>x.id);for(const t of u.tg)if(t.t==="sp"&&!L.includes(+t.v))L.unshift(+t.v);
   const draw=()=>{const ids=[...new Set([...cnt.keys(),...L])];card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">✅ Check: ${esc(u.name||TRAPT[u.type].n)}</h3><p class="fine">Tap + for each one you find. Catches teach the map and this trap type; release them where you found them.</p>
@@ -2094,6 +2102,115 @@ function trapHere(la,lo){if(pinM)pinM.remove();const pe=document.createElement("
 {const _ra=renderAcc;renderAcc=function(){_ra();const el=$("#acc");if(!el)return;const d=document.createElement("div");d.className="svpanel";d.innerHTML=`<button class="btn ghost" type="button" id="svStart" style="width:100%;margin:8px 0 4px">📋 ${SV?"Back to your survey":"Start a point count survey"}</button>${SURV.length?`<p class="fine">${SURV.length} survey${SURV.length>1?"s":""} saved · <button class="ft" type="button" id="svExp" style="display:inline-flex">⬇ Export all (CSV)</button></p>`:""}`;el.appendChild(d);
   $("#svStart").onclick=()=>{closePanel();surveySetup()};if($("#svExp"))$("#svExp").onclick=()=>survCSV(SURV)}}
 setInterval(()=>{try{trapDueBar()}catch(e){}},60e3);setTimeout(()=>{try{survTick();trapDueBar()}catch(e){}},800);
+/* ---------- editing your own markers one setting at a time: a menu of settings, plus map-view editors for size and position ---------- */
+let ED=null;
+function edBar(){let b=$("#edBar");if(!b){b=document.createElement("div");b.id="edBar";b.className="edbar hidden";document.body.appendChild(b)}return b}
+function edLayers(){if(!map||map.getSource("edr"))return;map.addSource("edr",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+  map.addLayer({id:"edr-fill",type:"fill",source:"edr",paint:{"fill-color":"#1c7ed6","fill-opacity":.18}});map.addLayer({id:"edr-line",type:"line",source:"edr",paint:{"line-color":"#1c7ed6","line-width":2.5}})}
+function edRing(la,lo,r){const s=map&&map.getSource("edr");if(s)s.setData({type:"FeatureCollection",features:r?[{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[circ(la,lo,r,64)]}}]:[]})}
+function closeEd(){if(!ED)return;const e=ED;ED=null;if(e.m)e.m.remove();edRing(0,0,0);edBar().classList.add("hidden");document.body.classList.remove("editing")}
+function editMenu(title,sub,rows,onRemove,removeTxt){const card=$("#card");closeEd();
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px"></h3><p class="fine"></p><div class="edlist">${rows.map((r,i)=>`<button type="button" class="edrow" data-i="${i}"><span class="edi">${r.ic}</span><span class="edt"><small>${esc(r.l)}</small><b></b></span><span class="edgo">›</span></button>`).join("")}</div>${onRemove?`<div class="cact"><button class="btn ghost" id="edDel">🗑 ${esc(removeTxt||"Remove")}</button></div>`:""}`;
+  card.querySelector("h3").textContent=title;card.querySelector("p.fine").textContent=sub;
+  card.querySelectorAll(".edrow").forEach(b=>{const r=rows[+b.dataset.i];b.querySelector("b").textContent=r.v||"None";b.onclick=e=>{e.stopPropagation();r.go()}});
+  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;
+  if(onRemove)$("#edDel").onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to remove";return}onRemove()}}
+function zKind(u){return u.type==="plant"?"Plant or fungus patch":u.type==="nest"?"Nest or gathering spot":(MZT[u.type]||["Spot"])[0]}
+function zoneMenu(u){if(!u)return;const plant=u.type==="plant",nest=u.type==="nest";const go=k=>()=>zoneSheet(u.la,u.lo,u,k);
+  const rows=[{ic:"🧩",l:"Kind",v:zKind(u),go:go("kind")},{ic:plant?"🌿":nest?"🐜":"🔎",l:plant?"Plant or fungus":nest?"Bug that nests or gathers here":"Main species",v:(u.sp||[]).filter(id=>SP[id]).map(sN).join(", ")||"None picked",go:go("sp")},
+    {ic:"🏷️",l:"Name",v:u.name,go:go("name")},{ic:"📝",l:"Note",v:u.note,go:go("note")}];
+  if(!plant)rows.push({ic:"⭕",l:"Size",v:`about ${Math.round(u.r*2)} m across`,go:()=>radiusEdit(u)});
+  rows.push({ic:"📍",l:"Position",v:"Drag it on the map",go:()=>posEdit(u,plant?"patch":"zone")});
+  editMenu(u.name||zKind(u),"Tap the one thing you want to change.",rows,()=>{if(u._log){const i=LOG.indexOf(u._log);if(i>=0)LOG.splice(i,1);LS.set("fm_log",LOG);habDirty=true}else{UZ=UZ.filter(x=>x!==u);saveUZ()}closeCard();toast("Removed");recalc(true)})}
+function trapMenu(u){if(!u)return;const d=TRAPT[u.type]||TRAPT.light;const go=k=>()=>trapSheet(u.la,u.lo,u,k);
+  editMenu(u.name||d.n,"Tap the one thing you want to change.",[{ic:d.e,l:"Trap type",v:d.n,go:go("type")},{ic:"🎯",l:"Targets",v:u.tg.map(t=>t.label).join(", ")||"None: it ranks the 10 most likely",go:go("tg")},
+    {ic:"🏷️",l:"Name",v:u.name,go:go("name")},{ic:"📝",l:"Note",v:u.note,go:go("note")},{ic:"📍",l:"Position",v:"Drag it on the map",go:()=>posEdit(u,"trap")}],
+    ()=>{TRP=TRP.filter(x=>x!==u);saveTRP();closeCard();toast("Trap taken down");recalc(true)},"Take it down")}
+/* size: the map with a slider near the bottom; the circle grows and shrinks as you slide, and nothing changes until you lock it in */
+function radiusEdit(u){closeCard();closeEd();edLayers();S.follow=false;let r=+u.r||25;const bar=edBar();
+  bar.innerHTML=`<div class="edh"><b></b><span id="edV"></span></div><input id="edR" type="range" min="6" max="80" step="1" aria-label="Size"><div class="edlim"><span>Small</span><span>Large</span></div><div class="cact"><button class="btn" id="edOk">🔒 Lock in</button><button class="btn ghost" id="edNo">Cancel</button></div>`;
+  bar.querySelector(".edh b").textContent="⭕ Size of "+(u.name||zKind(u));ED={u};document.body.classList.add("editing");bar.classList.remove("hidden");
+  const draw=()=>{edRing(u.la,u.lo,r);$("#edV").textContent=`about ${Math.round(r*2)} m across${r!==+u.r?` (was ${Math.round(u.r*2)} m)`:""}`};
+  const fit=()=>{const q=Math.max(r*1.35,18);const dla=q/MLAT,dlo=q/mlng(u.la);map.fitBounds([[u.lo-dlo,u.la-dla],[u.lo+dlo,u.la+dla]],{padding:{top:90,bottom:Math.min(260,bar.offsetHeight+40),left:24,right:24},maxZoom:20.5,duration:450})};
+  const sl=$("#edR");sl.value=r;sl.oninput=()=>{r=+sl.value;draw()};
+  sl.onchange=()=>{const b=map.getBounds();const q=r*1.1;if(!b.contains([u.lo+q/mlng(u.la),u.la])||!b.contains([u.lo,u.la+q/MLAT])||r*2<(b.getNorth()-b.getSouth())*MLAT*.2)fit()};
+  $("#edOk").onclick=()=>{u.r=r;saveUZ();closeEd();toast(`Size locked in: about ${Math.round(r*2)} m across`);recalc(true)};
+  $("#edNo").onclick=()=>{closeEd();zoneMenu(u)};draw();fit()}
+/* position: a pin you drag, with the spot's circle following it, then lock it in */
+function posEdit(u,kind){closeCard();closeEd();edLayers();S.follow=false;const o=kind==="patch"?u._log:u;const la0=o.la,lo0=o.lo;let la=la0,lo=lo0;const bar=edBar();
+  const el=document.createElement("div");el.className="edpin";el.innerHTML='<div class="newpin"></div>';
+  const m=new maplibregl.Marker({element:el,anchor:"bottom",draggable:true}).setLngLat([lo0,la0]).addTo(map);ED={u,m};document.body.classList.add("editing");
+  const nm=kind==="trap"?(u.name||(TRAPT[u.type]||TRAPT.light).n):(u.name||zKind(u));
+  bar.innerHTML=`<div class="edh"><b></b><span id="edV">Drag the blue pin to the right spot</span></div><div class="cact"><button class="btn" id="edOk">🔒 Lock in</button><button class="btn ghost" id="edNo">Cancel</button></div>`;
+  bar.querySelector(".edh b").textContent="📍 Move "+nm;bar.classList.remove("hidden");
+  const ring=()=>{if(kind==="zone")edRing(la,lo,+u.r||25)};ring();
+  m.on("drag",()=>{const ll=m.getLngLat();la=ll.lat;lo=ll.lng;ring();$("#edV").textContent=`Moved ${Math.round(dist(la0,lo0,la,lo))} m · let go, then lock it in`});
+  map.easeTo({center:[lo0,la0],zoom:Math.max(map.getZoom(),18.5),offset:[0,-Math.min(90,bar.offsetHeight/2)]});
+  $("#edOk").onclick=()=>{const mv=Math.round(dist(la0,lo0,la,lo));o.la=+la.toFixed(6);o.lo=+lo.toFixed(6);
+    if(kind==="patch"){u.la=o.la;u.lo=o.lo;LS.set("fm_log",LOG);habDirty=true}else if(kind==="trap")saveTRP();else saveUZ();
+    /* a tracked marker keeps pointing at it */if(TRK&&dist(TRK.la,TRK.lo,la0,lo0)<3){TRK.la=o.la;TRK.lo=o.lo;LS.set("fm_trk",TRK);if(trkM)trkM.setLngLat([o.lo,o.la]);trkLast="";trackPaint(true)}
+    const far=S.lastCalc&&S.la!=null&&dist(S.la,S.lo,o.la,o.lo)>S.lastCalc.C.R;closeEd();toast(mv?`Moved ${mv} m`+(far?`. It’s outside your ${Math.round(S.lastCalc.C.R)} m radius now, so its bubbles show when you get closer`:""):"Position kept");recalc(true)};
+  $("#edNo").onclick=()=>{closeEd();if(kind==="trap")trapMenu(u);else zoneMenu(u)}}
+
 window.__FMT={get trkM(){return trkM},PANCH:()=>PANCH,camAdj:(g,st,ids)=>camAdj(g,st,ids),camLearn:(a,b)=>camLearn(a,b),get CFX(){return CFX},camResult:(P,a,b)=>camResult(P,a,b),planWalk,get RT(){return RT},addStop,routeTick,refreshRecords:m=>refreshRecords(m),calCurve:()=>calCurve(),calP:p=>calP(p),missW:e=>missW(e),phenShift:()=>phenShift(),zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
-Object.assign(window.__FMT,{plaus,lookAlike,laPool,sunPos,moonPos,moonPhase,moonNow,shadeCalc,SHD,inShade,shadeF,sunPref,shadeShift,sndFeat,sndMatch,SND,openListen,heardSave,surveySetup,openSurvey,survFinish,SURV,survCSV,trapSheet,openTrap,trapCheck,trapRank,trapWindows,trapFit,TL,trapGeo,drawTrapZones,trapICS,trapObjs,trapForTargets,saveFile});Object.defineProperties(window.__FMT,{SV:{get:()=>SV},TRP:{get:()=>TRP},LSN:{get:()=>LSN},LV:{get:()=>LV}});
+
+/* the shade layer: every shadow painted once onto one picture, so overlaps don't stack into dark blotches; how dark it is follows how much shade counts right now */
+function shadeShow(){return S.f.shade!==0&&SHD.polys.length>0&&SHD.sun&&SHD.sun.alt>=2*D2R}
+function shadePaint(){if(!map||!map.getSource("shade"))return;const show=shadeShow();const L=map.getLayer("shadeimg");
+  if(!show){if(L)map.setLayoutProperty("shadeimg","visibility","none");legendShade();return}
+  let b=[180,90,-180,-90];for(const P of SHD.polys){if(P.b[0]<b[0])b[0]=P.b[0];if(P.b[1]<b[1])b[1]=P.b[1];if(P.b[2]>b[2])b[2]=P.b[2];if(P.b[3]>b[3])b[3]=P.b[3]}
+  const mla=(b[1]+b[3])/2;const wm=(b[2]-b[0])*mlng(mla),hm=(b[3]-b[1])*MLAT;const sc=Math.min(1.4,2048/Math.max(wm,hm,1));const W=Math.max(2,Math.ceil(wm*sc)),Hh=Math.max(2,Math.ceil(hm*sc));
+  const cv=document.createElement("canvas");cv.width=W;cv.height=Hh;const g=cv.getContext("2d");g.fillStyle="#26389a";g.beginPath();
+  for(const P of SHD.polys){P.o.forEach((q,i)=>{const x=(q[0]-b[0])/(b[2]-b[0])*W,y=(b[3]-q[1])/(b[3]-b[1])*Hh;if(i)g.lineTo(x,y);else g.moveTo(x,y)});g.closePath()}g.fill("nonzero");
+  const url=cv.toDataURL("image/png");const co=[[b[0],b[3]],[b[2],b[3]],[b[2],b[1]],[b[0],b[1]]];const op=+(.2+.25*Math.min(1,SHD.k||0)).toFixed(2);
+  const src=map.getSource("shadeimg");if(src&&src.updateImage)src.updateImage({url,coordinates:co});else{map.addSource("shadeimg",{type:"image",url,coordinates:co})}
+  if(!map.getLayer("shadeimg"))map.addLayer({id:"shadeimg",type:"raster",source:"shadeimg",paint:{"raster-opacity":op,"raster-fade-duration":0,"raster-resampling":"linear"}},map.getLayer("bld")?"bld":undefined);
+  else{map.setPaintProperty("shadeimg","raster-opacity",op);map.setLayoutProperty("shadeimg","visibility","visible")}legendShade()}
+function shadeTxt(){const s=SHD.sun;if(!s||s.alt<2*D2R)return "The sun is down, so shade doesn’t count right now.";const k=SHD.k||0;
+  return `Sun ${Math.round(s.alt/D2R)}° up in the ${cmp((s.az/D2R+360)%360)}. ${k>=.55?"Strong contrast: sun lovers rank a little higher in the light, shade lovers in the shadows (at most about 12%).":k>=.2?"Mild contrast, so it only nudges the odds slightly.":"Little contrast right now (low sun or clouds), so it barely counts."}`}
+function shadeToggle(on){S.f.shade=on?1:0;saveF();const c=$("#fShade");if(c)c.checked=on;shadePaint();toast(on?"Shade map on. "+shadeTxt():"Shade map hidden. Shade still counts toward the odds")}
+function legendShade(f){const l=$("#legend");if(!l||(!f&&l.classList.contains("hidden")))return;let d=l.querySelector(".lshade");if(!d){d=document.createElement("div");d.className="lshade";l.appendChild(d)}
+  d.innerHTML=`<h4>Sun and shade</h4><div class="bl"><span class="shsw"></span><span></span></div><p class="fine"></p>`;d.querySelector(".bl span:last-child").textContent=S.f.shade!==0?"Shadow right now (buildings and big trees). Unshaded ground is in sun.":"Shade map hidden (tap 🌗 in the mode menu to show it).";d.querySelector("p").textContent=shadeTxt()+" It counts whether the map shows it or not."}
+{const _lg=legend;legend=function(){_lg();legendShade(1)}}
+{const c=$("#fShade");if(c){c.checked=S.f.shade!==0;c.onchange=e=>shadeToggle(e.target.checked)}}
+/* ---------- light where you stand: sun height, clouds, and the building and tree shadows around you, in tiers like the wind chip ---------- */
+const LLV=[["Dark","🌑","#495057"],["Dim","🌆","#7048e8"],["Shade","🌳","#26389a"],["Soft light","⛅","#1c7ed6"],["Sunny","☀️","#e67700"],["Harsh sun","🔆","#c92a2a"]];
+function litNow(){if(S.la==null)return null;const t=tnow();const sun=sunPos(t,S.la,S.lo);const alt=sun.alt/D2R;const w=S.wx&&S.wx.cur;const cc=w&&w.cloud_cover!=null?w.cloud_cover:null;const c=(cc==null?20:cc)/100;const T=w&&w.temperature_2m!=null?w.temperature_2m:70;
+  const o={sun,alt,cc,T,wm2:0,lux:0,where:"sun",hab:habAt(S.la,S.lo)};
+  if(alt<-6){o.L=0;o.name=LLV[0][0];o.ic=LLV[0][1];o.where="night";return o}
+  if(alt<2){o.L=1;o.name=LLV[1][0];o.ic=LLV[1][1];o.where="twilight";o.lux=Math.round(Math.max(1,400*Math.pow(10,(alt+6)/2.2)/10));return o}
+  /* clear sky (Haurwitz), then clouds (Kasten-Czeplak); about a sixth of clear-sky light is diffuse sky light, more under clouds */
+  const sa=Math.sin(sun.alt);const clear=1098*sa*Math.exp(-.057/sa);const ghi=clear*(1-.75*Math.pow(c,3.4));const dif=Math.min(ghi,clear*(.16+.3*c));const beam=Math.max(0,ghi-dif);
+  const sh=o.alt>=2&&inShade(S.la,S.lo);let g=ghi;void beam;
+  if(sh){g=dif;o.where="shadow"}
+  o.wm2=Math.round(g);o.lux=Math.round(g*110);o.ghi=Math.round(ghi);
+  o.L=g<60?1:g<250?2:g<550?3:(g>=900||(g>=650&&T>=88))?5:4;o.name=o.L===2&&!sh?"Low light":LLV[o.L][0];o.ic=o.L===2&&!sh?"🌥️":LLV[o.L][1];return o}
+function showLight(){const el=$("#btnLight");if(!el)return;const o=litNow();if(!o){el.classList.add("hidden");return}el.classList.remove("hidden");const L=o.L;
+  el.style.setProperty("--wc",LLV[L][2]);el.innerHTML=`<span>${o.ic}</span><span class="wbars">${[1,2,3,4,5].map(i=>`<i class="${i<=L?"on":""}" style="height:${4+i*2}px"></i>`).join("")}</span><b>${o.lux>=1000?Math.round(o.lux/1000)+"k":L===0?"0":o.lux}</b>`;el.setAttribute("aria-label","Light here: "+LLV[L][0])}
+function openLight(){const o=litNow();if(!o)return;const L=o.L;const M=S.lastCalc;const card=$("#card");
+  const PH=[["Night shift: moths, crickets, katydids, scorpions, wolf spiders, roaches, slugs and snails are out","Porch lights and black lights pull in moths and beetles","Use 🎧 Listen for calling crickets and katydids, and a headlamp for spider eyeshine"],
+    ["Change-over time: mosquitoes, crane flies and the first moths take off while day flyers settle in","Crickets start calling as it cools","Butterflies and bees go to roost on stems and flower heads, easy to find and photograph"],
+    ["Cool, moist ground: snails, slugs, isopods, millipedes, springtails and fungi are easiest here","Cellar, funnel and cobweb spiders sit in shaded corners and under eaves","Even light for photos: no glare or hard shadows"],
+    ["Balanced light: most insects are active without overheating","Bees, hoverflies and beetles work flowers steadily","The best light for sharp, true-color photos"],
+    ["Peak for sun lovers: butterflies, bees, grasshoppers, dragonflies, robber flies and jumping spiders","Butterflies bask with open wings on sunny ground, rocks and walls","Shade lovers move under cover: check under rocks, bark and leaf litter"],
+    ["Glare and heat: many insects rest in shade, and above 93°F even sun lovers hide","Check the shady side of shrubs, walls and trees; flowers are busiest in the morning","For photos, step into open shade: direct sun blows out highlights"]][L].slice();
+  const sub=[o.alt>=-6?`Sun ${Math.max(-6,Math.round(o.alt))}° ${o.alt<0?"below the horizon":"up"} in the ${cmp((o.sun.az/D2R+360)%360)}`:"Sun is down",
+    {night:"",twilight:"",shadow:"You're inside a shaded zone on the map (building or tree shadow)",sun:o.alt>=2?(o.L===2?"Open ground, but the sun is low or clouded":"You're in direct sun, outside the shaded zones"):""}[o.where],o.cc!=null?Math.round(o.cc)+"% cloud":""].filter(Boolean).join(" · ");
+  const fr=SHD.polys.length&&o.alt>=2?(SHD.fr!=null?SHD.fr:shadeFrac(S.la,S.lo,60)):null;
+  const up=[],down=[];if(M)for(const r of M.res){if(!r.why)continue;for(const [ic,t] of r.why){if(ic!=="☀️"&&ic!=="🌳")continue;if(/^(Plenty of shade|Sunny ground)/.test(t)){up.push([r,t]);break}if(/^(Little shade|Mostly shaded)/.test(t)){down.push([r,t]);break}}}
+  const li=arr=>arr.slice(0,8).map(([r,t])=>`<li data-id="${r.id}"><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b><small>${esc(t)}</small></li>`).join("");
+  const lvl=o.lux>=1000?`about ${(Math.round(o.lux/1000)*1000).toLocaleString()} lux`:L===0?"dark":`about ${o.lux} lux`;
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph migph" style="background:${LLV[L][2]}22">${o.ic}</div><div class="nm"><h3>${esc(o.name||LLV[L][0])} · ${lvl}</h3><i>${esc(sub)}</i>
+   <div class="wscale">${LLV.map((v,i)=>`<span class="${i===L?"on":""}" style="--wc:${v[2]}">${v[0].replace(" sun","").replace(" light","")}</span>`).join("")}</div></div></div>
+   <ul class="why">${(L===2&&o.where!=="shadow"?["Low sun or thick clouds: the light is soft everywhere, so shaded zones barely differ from open ground","Sun lovers slow down and bask on the brightest surfaces they can find","Cool, moist ground stays good for snails, isopods and fungi"]:PH).map(t=>`<li><span>${o.ic}</span><span>${esc(t)}</span></li>`).join("")}
+   ${fr!=null?`<li><span>🗺️</span><span>${Math.round(fr*100)}% of the ground within 60 m of you is in shadow right now. ${SHD.k>=.55?"Strong contrast, so sun and shade lovers sort themselves out.":SHD.k>=.2?"Mild contrast, so it only nudges the odds.":"Low contrast, so it barely matters right now."}</span></li>`:""}
+   <li><span>📏</span><span>Dark: sun down · Dim: twilight, or under 60 W/m² · Shade: inside a shaded zone on the map, or under 250 W/m² (about 27,000 lux) on open ground (“Low light”) · Soft: 250–550 · Sunny: 550–900 · Harsh: over 900, or over 650 when it’s 88°F or hotter. Worked out from the sun’s height, cloud cover, and the building and tree shadows mapped around you; unmapped trees and awnings aren’t known.</span></li></ul>
+   ${up.length?`<h4 style="margin:12px 0 4px">⬆️ Helped by the light around you</h4><ul class="plist">${li(up)}</ul>`:""}
+   ${down.length?`<h4 style="margin:12px 0 4px">⬇️ Held back by the light around you</h4><ul class="plist">${li(down)}</ul>${down.length>8?`<p class="fine">…and ${down.length-8} more.</p>`:""}`:""}
+   ${!up.length&&!down.length?`<p class="fine">${L<=1?"Shade doesn’t count at night or dusk; the night factors take over.":"The light around you isn’t changing any odds right now."}</p>`:""}
+   <p class="fine">The odds use the share of shade around you, not just the spot you’re standing on, so stepping in and out of one shadow doesn’t swing them.</p>`;
+  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard}
+{const _sw=showWind;showWind=function(){_sw();showLight()}}
+{const b=$("#btnLight");if(b)b.onclick=openLight;setInterval(()=>{if(!document.hidden)showLight()},15000)}
+Object.defineProperty(window.__FMT,"ED",{get:()=>ED});Object.assign(window.__FMT,{litNow,showLight,openLight,shadePaint,shadeToggle,shadeTxt,zoneMenu,trapMenu,radiusEdit,posEdit,closeEd,plaus,lookAlike,laPool,sunPos,moonPos,moonPhase,moonNow,shadeCalc,SHD,inShade,shadeF,sunPref,shadeShift,sndFeat,sndMatch,SND,openListen,heardSave,surveySetup,openSurvey,survFinish,SURV,survCSV,trapSheet,openTrap,trapCheck,trapRank,trapWindows,trapFit,TL,trapGeo,drawTrapZones,trapICS,trapObjs,trapForTargets,saveFile});Object.defineProperties(window.__FMT,{SV:{get:()=>SV},TRP:{get:()=>TRP},LSN:{get:()=>LSN},LV:{get:()=>LV}});
 })();

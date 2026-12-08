@@ -288,3 +288,28 @@ small.up{color:#2f9e44;font-size:12px}small.dn{color:#c92a2a;font-size:12px}
 .nrow .th.trph{width:34px;height:34px;font-size:18px;border-radius:10px;border-width:2px}
 .twin{display:flex;gap:4px;align-items:flex-end;margin-top:6px}.twin span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}.twin i{display:block;width:100%;border-radius:4px;background:rgba(112,72,232,.35)}.twin span.on i{background:#7048e8}.twin small{font-size:10px;color:var(--ink2)}
 .laact .btn{width:auto;margin:0}.laact .lalock{flex:1 1 auto;font-size:13.5px;padding:9px 10px}.laact .btn.ghost{flex:0 0 60px;width:60px;justify-content:center;padding:9px 0}
+/* one-setting-at-a-time editing */
+.edhide{display:none!important}
+.edlist{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.edrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line,#ddd);background:var(--chip);border-radius:12px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer}
+.edrow .edi{font-size:20px;width:26px;text-align:center;flex:0 0 26px}
+.edrow .edt{flex:1;min-width:0;display:flex;flex-direction:column}
+.edrow .edt small{font-size:11px;text-transform:uppercase;letter-spacing:.03em;opacity:.7}
+.edrow .edt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edrow .edgo{font-size:22px;opacity:.5}
+.mnname,.mnnote{cursor:pointer}
+.mnacts .btn{flex:1}
+.edbar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:16;background:var(--card);color:var(--ink,#1f2a22);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:12px 14px;max-width:520px;margin:0 auto}
+.edbar.hidden{display:none}
+.edbar .edh{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.edbar .edh span{font-size:13px;opacity:.8}
+.edbar input[type=range]{width:100%;height:32px;margin:4px 0 0;accent-color:#1c7ed6}
+.edbar .edlim{display:flex;justify-content:space-between;font-size:11px;opacity:.6;margin-bottom:6px}
+.edbar .cact{margin-top:4px}
+.edpin{width:26px;height:34px;display:flex;justify-content:center;cursor:grab}
+.edpin .newpin{animation:edbob 1.2s ease-in-out infinite}
+@keyframes edbob{0%,100%{margin-top:0}50%{margin-top:-5px}}
+body.editing #fab,body.editing #legend{display:none}
+.maplibregl-marker.edpin{z-index:60!important}
+.lshade .shsw{display:inline-block;width:16px;height:12px;border-radius:3px;background:#26389a;opacity:.45;margin-right:6px;flex:0 0 16px}
+.lightchip{top:calc(env(safe-area-inset-top) + 120px)}
