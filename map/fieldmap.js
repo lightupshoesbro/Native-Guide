@@ -282,7 +282,7 @@ function habAtX(la,lo){const b=baseAt(la,lo);const wd=waterDist(la,lo);const fx=
 function myFinds(){const out=[];for(const e of LOG)if(!e.miss)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"map",patch:e.patch});
   for(const u of UZ)for(const id of u.sp||[])if(SP[id])out.push({id,la:u.la,lo:u.lo,t:tnow(),src:"zone",zone:u});
   try{const g=JSON.parse(localStorage.getItem("fj-geo-finds")||"[]");for(const e of g)if(SP[e.id]&&e.la)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"list"})}catch(e){}return out}
-function learnMine(){const done=HL.mine||(HL.mine={});let n=0;for(const e of myFinds()){const k=e.id+"@"+e.la.toFixed(4)+","+e.lo.toFixed(4);if(done[k])continue;if(!HABX.length)break;done[k]=1;hlAdd(e.id,habAt(e.la,e.lo),3);n++}if(n)LS.set("fm_hl",HL)}
+function learnMine(){const done=HL.mine||(HL.mine={});let n=0;for(const e of myFinds()){const k=e.id+"@"+e.la.toFixed(4)+","+e.lo.toFixed(4);if(done[k])continue;if(!HABX.length)break;done[k]=1;hlAdd(e.id,habAt(e.la,e.lo),e.src==="zone"?1.5:3);n++}if(n)LS.set("fm_hl",HL)}
 function drainDist(la,lo){let m=1e9;const k=mlng(la);for(const q of DRAINL){const x=(q[0]-lo)*k,y=(q[1]-la)*MLAT;const d=x*x+y*y;if(d<m)m=d}return Math.sqrt(m)}
 function waterDist(la,lo){let m=1e9;const k=mlng(la);for(const q of WATERL){const x=(q[0]-lo)*k,y=(q[1]-la)*MLAT;const d=x*x+y*y;if(d<m)m=d}return Math.sqrt(m)}
 function habMix(la,lo,R){const mix={};let tw=0;const samp=[];const add=(a,b,w)=>{const c=habAt(a,b)||"res";mix[c]=(mix[c]||0)+w;tw+=w;samp.push([a,b,c])};
@@ -870,8 +870,8 @@ const cells=new Map();const cl=(k,a,b)=>{const key=k+"|"+Math.round(a/.00025)+"|
     for(const [id,arr] of C.mine)if(sK(id)==="p"||sK(id)==="f")for(const e of arr)if(dist(u.la,u.lo,e.la,e.lo)<=u.r+8)z.plants.set(id,(z.plants.get(id)||0)+2);out.push(z)}
   // 3c. learning: your finds and "not here" taps inside a spot count for that spot, and teach the map about every spot of that kind
   let zlCh=false;for(const z of out){z.mine=new Map();z.miss=new Map();z.added=new Set(z.own&&z.own.sp?z.own.sp.filter(x=>SP[x]):[]);for(const e of LOG){if(!SP[e.id])continue;if(dist(z.la,z.lo,e.la,e.lo)>z.r+12)continue;const m=e.miss?z.miss:z.mine;m.set(e.id,(m.get(e.id)||0)+1);
-    if(!e.miss){const k=e.t+"|"+e.id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;const T=ZL[z.type]||(ZL[z.type]={});T[e.id]=(T[e.id]||0)+1;zlCh=true}}}
-    if(z.own)for(const id of z.added){const k="add|"+z.own.id+"|"+id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;const T=ZL[z.type]||(ZL[z.type]={});T[id]=(T[id]||0)+1;zlCh=true}}}
+    if(!e.miss){const k=e.t+"|"+e.id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;zlAdd(z,e.id);zlCh=true}}}
+    if(z.own)for(const id of z.added){const k="add|"+z.own.id+"|"+id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;zlAdd(z,id);zlCh=true}}}
   if(zlCh)LS.set("fm_zl",ZL);
   // 4. what lives in each: habitat group fit, families known for that spot, hosts among its plants, records inside it, and time of day for lights
   const top=res.filter(r=>r.p>=.04).slice(0,500);const night=lt!=="day";const inZ=new Map();
@@ -883,12 +883,23 @@ const cells=new Map();const cl=(k,a,b)=>{const key=k+"|"+Math.round(a/.00025)+"|
     for(const r of pool){const id=r.id;const s=SP[id];const k=s[2];let f=fit[k+s[5]]||(k==="p"?0:.15);if(MZFS[z.type].has(s[4]))f=Math.max(f,1)*1.6;
       let host=null;if(z.plants.size)for(const [hid,rel] of (s[9]||[]))if(z.plants.has(hid)){host=[hid,rel];break}if(host)f=Math.max(f,.8)*2.2;
       const added=z.added.has(id);const mineN=(z.mine.get(id)||0)+(added?1:0),missN=z.miss.get(id)||0;const here=(ids.get(id)||0)+2*mineN;if(here)f=Math.max(f,.6)*(1+.6*Math.min(4,here));
-      const lz=zl[id]||0;if(lz)f*=1+.3*Math.min(4,lz);if(missN)f*=Math.pow(.6,Math.min(4,missN));if(z.own&&mineN)f=Math.max(f,1.2);
+      const lz=zlCarry(z,id,r,f);if(lz)f*=1+.3*Math.min(4,lz);if(missN)f*=Math.pow(.6,Math.min(4,missN));if(z.own&&mineN)f=Math.max(f,1.2);
       if(z.type==="lamp"){const nf=s[7]&12;f*=nf?(night?1.6:.9):(night?.5:.8)}
       if(k==="p"&&z.type!=="shore"&&!(z.own&&mineN))continue;const weak=f<.45&&!here;if(weak&&!z.own)continue;const lk=k60.get(id)||0;const rep0=used.get(z.type+"|"+id)||0;const v=f*(.55*r.p+.6*(1-Math.exp(-.8*lk)))*(rep0?Math.pow(.6,rep0):1);if(v<.06&&!z.own)continue;L.push({r,v,host,here,mineN,lz,added,weak:weak||v<.06})}
     if(z.own){z.addL=[...z.added].map(id=>({id,r:byId.get(id)||null,mineN:z.mine.get(id)||0}));for(let i=L.length-1;i>=0;i--)if(z.added.has(L[i].r.id))L.splice(i,1)}
     L.sort((a,b)=>(a.weak?1:0)-(b.weak?1:0)||b.v-a.v);z.sp=z.own?L.filter(o=>!o.weak).slice(0,10):L.slice(0,10);if(z.own&&z.sp.length<5)z.sp=z.sp.concat(L.filter(o=>o.weak).slice(0,5-z.sp.length));for(const o of z.sp){const k2=z.type+"|"+o.r.id;used.set(k2,(used.get(k2)||0)+1)}z.rich=L.slice(0,10).reduce((a,o)=>a+o.v,0)}
   return out.filter(z=>z.sp.length||z.own)}
+/* what one kind of spot has learned: per species, how often, on which ground, and from which spot */
+function zlAdd(z,id){const T=ZL[z.type]||(ZL[z.type]={});let o=T[id];if(typeof o!=="object"||!o)o=T[id]={n:+o||0,h:{},z:{}};const hk=habAt(z.la,z.lo);o.n++;o.h[hk]=(o.h[hk]||0)+1;o.z[z.key]=(o.z[z.key]||0)+1}
+const ZBUILT=new Set(["res","urban","garden","park","campus","cemetery","golf","nursery","farm","channel"]);
+/* learning carries over to another spot of the same kind only when that spot passes the same checks as any other prediction:
+   the species fits this ground (habitat fit, with what the map has learned), fits how built-up it is, and is active now
+   (season, time of day, weather and the rest are already in r.p). Learning from the same ground counts fully, other ground much less. */
+function zlCarry(z,id,r,f0){const o=(ZL[z.type]||{})[id];if(!o)return 0;let n=0,nh=0;
+  if(typeof o==="number"){n=o*.5}else{const own=o.z[z.key]||0;n=o.n-own;const hk=habAt(z.la,z.lo);nh=Math.max(0,(o.h[hk]||0)-own)}
+  if(n<=0)return 0;if(f0<.45)return 0;if(!r||r.p<.04)return 0;
+  const hk=habAt(z.la,z.lo);const hf=habFit(id,{mix:{[hk]:1}});if(hf<.75)return 0;const bf=builtF(id,ZBUILT.has(hk)?1:0);if(bf<.8)return 0;
+  return nh+.3*(n-nh)}
 function addedListHTML(L,id0){if(!L||!L.length)return "";return `<h4 style="margin:12px 0 4px">Species you added</h4><ul class="plist">${L.map(o=>{const id=o.id;return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${o.r?esc(oddsTxt(o.r.p))+" here now · "+Math.round(o.r.p*100)+"%":"out of season or not active now"}${o.mineN?` · found here ${o.mineN===1?"once":o.mineN+" times"}`:""}</small></li>`}).join("")}</ul>`}
 function microEl(z){const el=document.createElement("div");el.className="microm";const img=document.createElement("img");img.alt=MZT[z.type][0];img.src=window.FM3D.icon("mz_"+z.type);el.appendChild(img);
   const n=document.createElement("span");n.className="n";n.textContent=z.sp.length;el.appendChild(n);el.addEventListener("click",e=>{e.stopPropagation();openMicro(z)});return el}
@@ -1350,7 +1361,7 @@ const _oMZ=openMicro;openMicro=function(z){_oMZ(z);if(!z.own)return;const card=$
   if(z.addL&&z.addL.length){const h=[...card.querySelectorAll("h4")].find(x=>/Likely in this spot/.test(x.textContent));const w=document.createElement("div");w.innerHTML=addedListHTML(z.addL);if(h)h.before(...w.childNodes);else card.appendChild(w)}const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
   const h=card.querySelector(".nm h3");if(h&&z.own.name){h.textContent=z.own.name;const i=card.querySelector(".nm i");if(i)i.textContent=MZT[z.type][0]+" · "+i.textContent}
   const mine=[...z.mine.entries()],miss=[...z.miss.entries()];const ul=card.querySelector("ul.why");
-  if(ul){const li=document.createElement("li");li.innerHTML=`<span>🧠</span><span></span>`;li.lastChild.textContent=mine.length||miss.length?`Learned here: ${mine.reduce((a,x)=>a+x[1],0)} finds of ${mine.length} species${miss.length?`, ${miss.reduce((a,x)=>a+x[1],0)} "not here"`:""}. Those species rank higher here and in every spot of this kind.`:"No finds logged inside it yet. Each find or Not here inside the circle teaches it.";ul.appendChild(li);
+  if(ul){const li=document.createElement("li");li.innerHTML=`<span>🧠</span><span></span>`;li.lastChild.textContent=mine.length||miss.length?`Learned here: ${mine.reduce((a,x)=>a+x[1],0)} finds of ${mine.length} species${miss.length?`, ${miss.reduce((a,x)=>a+x[1],0)} "not here"`:""}. Those species rank higher here, and in other spots of this kind where the ground and conditions suit them.`:"No finds logged inside it yet. Each find or Not here inside the circle teaches it.";ul.appendChild(li);
     if(z.own.note){const n=document.createElement("li");n.innerHTML=`<span>📝</span><span></span>`;n.lastChild.textContent=z.own.note;ul.appendChild(n)}}
   if(!z.sp.length){const p=document.createElement("p");p.className="fine";p.textContent="Nothing scores well here right now. Check back at another time of day, or log what you find.";card.appendChild(p)}
   const b=document.createElement("button");b.type="button";b.className="btn ghost";b.style.width="100%";b.textContent="✎ Edit or remove this spot";b.onclick=e=>{e.stopPropagation();zoneSheet(z.la,z.lo,z.own)};const ch=card.querySelector(".ch");if(ch)ch.after(b);else card.appendChild(b)};
@@ -1392,5 +1403,5 @@ const _oZ=openMicro;openMicro=function(z){_oZ(z);const d=MZT[z.type][0];addTrack
 const _oS=openSeedZone;openSeedZone=function(z){_oS(z);addTrackBtn(null,z.la,z.lo,"Seed spot")};
 
 wire();
-window.__FMT={get trkM(){return trkM},setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={get trkM(){return trkM},zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,recalc,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openBubble,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 })();
