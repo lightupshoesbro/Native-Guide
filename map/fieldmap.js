@@ -617,6 +617,14 @@ function layout(){if(!map)return;const placed=[];const pp=[];const ps=S.drive?60
   for(const b of L){const c=LPOS.get(b.key);b.dla=c.la;b.dlo=c.lo}
   const shown=[];const near=sp*.2;for(const b of L){const a=map.project([b.dlo,b.dla]);b.zhide=!fixedB(b)&&shown.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<near*near);if(!b.zhide)shown.push(a)}}
 /* keep the best bubbles in each ~150 m block: seen in the last 12 h first, then near-certain, then by odds */
+function plantSure(id,r,C,R){const h=C.plantNear.get(id);if(!h||h.d>R)return null;const la=S.la,lo=S.lo;
+  let mine=null;for(const e of LOG)if(!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R&&(!mine||e.t>mine.t))mine=e;
+  if(mine)return {la:h.la,lo:h.lo,mine,txt:"You found it here: plants stay put"};
+  const lf=(F.pt&&F.pt[id])||"flower";const per=/tree|shrub|cactus|reed|aquatic/.test(lf);const lfN={tree:"tree",shrub:"shrub",cactus:"cactus or succulent",reed:"reed or rush",aquatic:"water plant"}[lf]||"plant";const vis=new Set();let newest=0;
+  for(const [i] of C.byS.get(id)||[]){if(dist(h.la,h.lo,OLA[i],OLO[i])>30)continue;vis.add(OYM[i]);if(OYM[i]>newest)newest=OYM[i]}
+  const age=C.yy-Math.floor(newest/100);const n=vis.size;
+  if(per){if((n>=2&&age<=8)||(n>=1&&age<=5&&r.p>=.6))return {la:h.la,lo:h.lo,mine:null,txt:n>=2?`Logged on ${n} visits within 30 m of this spot${age<=1?", most recently this past year":""}: a ${lfN} that stays put`:`Logged at this spot ${age<=0?"this year":age===1?"last year":age+" years ago"}, and a ${lfN} stays put`};return null}
+  if(n>=2&&age<=4&&r.p>=.5&&mshare(id,C.mon)>=.9)return {la:h.la,lo:h.lo,mine:null,txt:`Logged on ${n} visits at this spot, and it's in season now`};return null}
 function blockCap(arr,cap){const rank=b=>(b.live?3:0)+(b.blue?1.5:0)+(b.col==="blue"?1:0)+(b.r?b.r.p:0)+(b.mine?.5:0);
   const blk=new Map();for(const b of arr.slice().sort((x,y)=>rank(y)-rank(x))){const k=Math.floor(b.la/.0014)+"_"+Math.floor(b.lo/.0017);const L=blk.get(k)||[];if(L.length<cap){b.small=L.length>=8;L.push(b);blk.set(k,L)}}
   /* your own pins are never cut to make room */
@@ -630,11 +638,15 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
   for(const o of S.live){if(o.t<cut&&!(o.c>=cut&&ymd(o.t)===ymd(tnow())))continue;const id=o.fid;if(id&&!okF(id))continue;if(!id&&(trackOn()||S.mode==="hunt"||S.mode==="seeds"))continue;if(!id&&!f.kind[o.ic==="Plantae"?"p":o.ic==="Fungi"?"f":"a"])continue;
     const red=id&&isIntro(id)&&sK(id)==="a";if(red?!f.col.red:!f.col.blue)continue;const p=freeSpot(taken,o.la,o.lo,o.oid);out.push({key:"L"+o.oid,id,o,la:p[0],lo:p[1],col:red?"red":"blue",live:1,d:dist(la,lo,o.la,o.lo)});if(id)liveIds.set(id,o)}
   const greens=[],greys=[];const nG=drive?14:160,nGrey=drive?0:90;
-  const plB=[];const nPl=drive?2:Math.round(2+8*C.hB);let nFu=0;const capFu=drive?1:Math.max(3,Math.round(nPl*.8));
+  const plB=[];const nPl=drive?2:Math.round(2+8*C.hB);const nPlX=drive?0:6;let plX=0;const plXB=new Map();let nFu=0;const capFu=drive?1:Math.max(3,Math.round(nPl*.8));
   for(const r of res){const id=r.id;const kk=sK(id);if(!okF(id))continue;if(liveIds.has(id))continue;if(micro&&!C.microAt.has(id)&&!LOG.some(e=>!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R))continue;
     if(kk==="p"){// plant bubbles: likely plants with a real record (or your find) close by
+      const pl0=plB.length;
       if(plB.length<nPl&&r.p>=.3-.12*C.hB){const h=C.plantNear.get(id);if(h&&h.d<=R){let mine=null;for(const e of LOG)if(!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R&&(!mine||(e.custom?1:0)>(mine.custom?1:0)||((e.custom?1:0)===(mine.custom?1:0)&&e.t>mine.t)))mine=e;if(!f.col[r.p>=.78?"blue":"green"]&&!mine)continue;
         plB.push({key:"S"+id,id,r,la:h.la,lo:h.lo,col:mine&&mine.custom?"blue":"grey",ring:r.p>=.78?"blue":"green",mine,d:dist(la,lo,h.la,h.lo),blue:r.p>=.78})}}
+      /* a few more, only where the plant is all but certain to be standing: your own find, or a perennial logged on 2+ visits at the same spot (or recently, with high odds), or an annual logged there on 2+ visits and in season now. At most 6 extra, 2 per block. */
+      if(plB.length===pl0&&plX<nPlX){const sx=plantSure(id,r,C,R);if(sx&&f.col[r.p>=.78?"blue":"green"]){const bk=Math.floor(sx.la/.0014)+"_"+Math.floor(sx.lo/.0017);const nb=plXB.get(bk)||0;
+        if(nb<2){plXB.set(bk,nb+1);plX++;r.why.push(["📍",sx.txt]);plB.push({key:"S"+id,id,r,la:sx.la,lo:sx.lo,col:sx.mine&&sx.mine.custom?"blue":"grey",ring:r.p>=.78?"blue":"green",mine:sx.mine,d:dist(la,lo,sx.la,sx.lo),blue:r.p>=.78,sure:1})}}}
       continue}
     if(kk==="f"){const mine0=LOG.some(e=>!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R);if(!mine0&&(r.p<.5||nFu>=capFu))continue;if(!mine0)nFu++}
     const hb=C.hostAt.get(id);const spec=(SP[id][9]||[]).some(h=>h[1]==="host"||h[1]==="gall");
