@@ -44,7 +44,10 @@ const ymTxt=ym=>ym?MON[(ym%100)-1]+" "+(2000+Math.floor(ym/100)):"";
 const S={la:null,lo:null,acc:null,spd:0,demo:false,mode:LS.get("fm_mode","auto"),drive:false,pitch:LS.get("fm_pitch",true),
   f:Object.assign({col:{blue:1,green:1,grey:1,red:1},kind:{a:1,p:1,f:1},grp:{},rad:400,native:false,plants:true},LS.get("fm_f",{})),
   wx:null,live:[],near:[],nearAt:null,liveAt:0,nearT:0,wxT:0,offline:false,lastCalc:null,bub:[],plants:[]};
-const LOG=LS.get("fm_log",[]);const saveF=()=>LS.set("fm_f",S.f);
+const LOG=LS.get("fm_log",[]);
+/* a camera save can add a "found it" twin (auto:1, same species, a moment later) next to your pin: keep it on the pin, also after the pin is moved */
+function syncTwins(e){let n=0;if(!e||!e.custom)return 0;for(const x of LOG)if(x!==e&&x.auto&&x.id===e.id&&x.t>=e.t&&x.t-e.t<=5&&(x.la!==e.la||x.lo!==e.lo)){x.la=e.la;x.lo=e.lo;n++}return n}
+{let n=0;for(const e of LOG)if(e.custom)n+=syncTwins(e);if(n)LS.set("fm_log",LOG)}const saveF=()=>LS.set("fm_f",S.f);
 const CACHE=LS.get("fm_cache",{});const saveCache=()=>LS.set("fm_cache",CACHE);
 /* ---------- map ---------- */
 const ECO=window.FMECO;const HAB={};for(const [k,v] of Object.entries(ECO.HABS))HAB[k]=[v[0],v[1]];HAB.wood=["Woodland","#6f9a5a"];HAB.scrub=["Scrub","#a7b277"];HAB.grass=["Grassland","#dccf8f"];
@@ -600,7 +603,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
   const plB=[];const nPl=drive?2:Math.round(2+8*C.hB);let nFu=0;const capFu=drive?1:Math.max(3,Math.round(nPl*.8));
   for(const r of res){const id=r.id;const kk=sK(id);if(!okF(id))continue;if(liveIds.has(id))continue;if(micro&&!C.microAt.has(id)&&!LOG.some(e=>!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R))continue;
     if(kk==="p"){// plant bubbles: likely plants with a real record (or your find) close by
-      if(plB.length<nPl&&r.p>=.3-.12*C.hB){const h=C.plantNear.get(id);if(h&&h.d<=R){let mine=null;for(const e of LOG)if(!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R&&(!mine||e.t>mine.t))mine=e;if(!f.col[r.p>=.78?"blue":"green"]&&!mine)continue;
+      if(plB.length<nPl&&r.p>=.3-.12*C.hB){const h=C.plantNear.get(id);if(h&&h.d<=R){let mine=null;for(const e of LOG)if(!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R&&(!mine||(e.custom?1:0)>(mine.custom?1:0)||((e.custom?1:0)===(mine.custom?1:0)&&e.t>mine.t)))mine=e;if(!f.col[r.p>=.78?"blue":"green"]&&!mine)continue;
         plB.push({key:"S"+id,id,r,la:h.la,lo:h.lo,col:mine&&mine.custom?"blue":"grey",ring:r.p>=.78?"blue":"green",mine,d:dist(la,lo,h.la,h.lo),blue:r.p>=.78})}}
       continue}
     if(kk==="f"){const mine0=LOG.some(e=>!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R);if(!mine0&&(r.p<.5||nFu>=capFu))continue;if(!mine0)nFu++}
@@ -608,7 +611,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
     const blue=r.p>=.78&&(r.loc>=.5||(spec&&hb&&hb.d<=60&&r.sw>=.8));
     const green=r.p>=(drive?.45:.2);
     const rec=r.best&&r.best[2]<=R?r.best:null;
-    let mine=null;for(const e of LOG)if(!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R&&(!mine||e.t>mine.t))mine=e;
+    let mine=null;for(const e of LOG)if(!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R&&(!mine||(e.custom?1:0)>(mine.custom?1:0)||((e.custom?1:0)===(mine.custom?1:0)&&e.t>mine.t)))mine=e;
     if(blue||green){if(greens.length>=nG&&!blue&&!mine)continue;let pos,logged=false;
       if(mine){pos=[mine.la,mine.lo];logged=true}
       else if(micro&&C.microAt.has(id)){const z=C.microAt.get(id).z;pos=offset(z.la,z.lo,h32(id)%Math.max(5,Math.round(z.r*.8)),h32(id+"m")%628/100)}
@@ -1536,7 +1539,7 @@ function addMoveBtn(b){const card=$("#card");if(!b||!b.pin||!b.mine||!card||card
   const e=document.createElement("button");e.type="button";e.className="btn ghost mvbtn";e.textContent="📍 Move this pin";e.onclick=ev=>{ev.stopPropagation();closeCard();
     let m=null;for(const [k,v] of MK)if(k.startsWith(b.key+"|"))m=v;if(!m){toast("Couldn't find the pin on the map");return}
     m._drag=1;m.setDraggable(true);m.getElement().classList.add("dragging");map.easeTo({center:m.getLngLat(),zoom:Math.max(map.getZoom(),18)});S.follow=false;toast("Drag the pin to where you found it, then let go");
-    m.once("dragend",()=>{const ll=m.getLngLat();m.setDraggable(false);m._drag=0;m.getElement().classList.remove("dragging");const moved=Math.round(dist(b.mine.la,b.mine.lo,ll.lat,ll.lng));b.mine.la=+ll.lat.toFixed(6);b.mine.lo=+ll.lng.toFixed(6);b.mine.moved=1;LS.set("fm_log",LOG);toast(`Pin moved ${moved} m`);recalc(true)})};anc.after(e)}
+    m.once("dragend",()=>{const ll=m.getLngLat();m.setDraggable(false);m._drag=0;m.getElement().classList.remove("dragging");const moved=Math.round(dist(b.mine.la,b.mine.lo,ll.lat,ll.lng));b.mine.la=+ll.lat.toFixed(6);b.mine.lo=+ll.lng.toFixed(6);b.mine.moved=1;syncTwins(b.mine);LS.set("fm_log",LOG);toast(`Pin moved ${moved} m`);recalc(true)})};anc.after(e)}
 const _oP=openPlant;openPlant=function(p){_oP(p);const d=PTN[p.type]||"Plants";addTrackBtn(p,p.la,p.lo,mkName(p,d));if(!p.mine)addNoteBtn(p,d)};
 const _oN=openNest;openNest=function(q){_oN(q);const d="Nest or gathering spot";addTrackBtn(q,q.la,q.lo,mkName(q,d));if(!q.own)addNoteBtn(q,d)};
 const _oZ=openMicro;openMicro=function(z){_oZ(z);const d=MZT[z.type][0];addTrackBtn(z,z.la,z.lo,mkName(z,d));if(!z.own)addNoteBtn(z,d)};
@@ -2147,7 +2150,7 @@ function posEdit(u,kind){closeCard();closeEd();edLayers();S.follow=false;const o
   m.on("drag",()=>{const ll=m.getLngLat();la=ll.lat;lo=ll.lng;ring();$("#edV").textContent=`Moved ${Math.round(dist(la0,lo0,la,lo))} m · let go, then lock it in`});
   map.easeTo({center:[lo0,la0],zoom:Math.max(map.getZoom(),18.5),offset:[0,-Math.min(90,bar.offsetHeight/2)]});
   $("#edOk").onclick=()=>{const mv=Math.round(dist(la0,lo0,la,lo));o.la=+la.toFixed(6);o.lo=+lo.toFixed(6);
-    if(kind==="patch"){u.la=o.la;u.lo=o.lo;LS.set("fm_log",LOG);habDirty=true}else if(kind==="trap")saveTRP();else saveUZ();
+    if(kind==="patch"){u.la=o.la;u.lo=o.lo;syncTwins(o);LS.set("fm_log",LOG);habDirty=true}else if(kind==="trap")saveTRP();else saveUZ();
     /* a tracked marker keeps pointing at it */if(TRK&&dist(TRK.la,TRK.lo,la0,lo0)<3){TRK.la=o.la;TRK.lo=o.lo;LS.set("fm_trk",TRK);if(trkM)trkM.setLngLat([o.lo,o.la]);trkLast="";trackPaint(true)}
     const far=S.lastCalc&&S.la!=null&&dist(S.la,S.lo,o.la,o.lo)>S.lastCalc.C.R;closeEd();toast(mv?`Moved ${mv} m`+(far?`. It’s outside your ${Math.round(S.lastCalc.C.R)} m radius now, so its bubbles show when you get closer`:""):"Position kept");recalc(true)};
   $("#edNo").onclick=()=>{closeEd();if(kind==="trap")trapMenu(u);else zoneMenu(u)}}
