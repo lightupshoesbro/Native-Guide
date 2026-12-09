@@ -47,7 +47,7 @@ const S={la:null,lo:null,acc:null,spd:0,demo:false,mode:LS.get("fm_mode","auto")
 const LOG=LS.get("fm_log",[]);
 /* a camera save can add a "found it" twin (auto:1, same species, a moment later) next to your pin: keep it on the pin, also after the pin is moved */
 function syncTwins(e){let n=0;if(!e||!e.custom)return 0;for(const x of LOG)if(x!==e&&x.auto&&x.id===e.id&&x.t>=e.t&&x.t-e.t<=5&&(x.la!==e.la||x.lo!==e.lo)){x.la=e.la;x.lo=e.lo;n++}return n}
-{let n=0;for(const e of LOG)if(e.custom)n+=syncTwins(e);if(n)LS.set("fm_log",LOG)}const saveF=()=>LS.set("fm_f",S.f);
+{let n=0;for(const e of LOG){if(typeof e.id==="string"&&e.id.trim()!==""&&!isNaN(+e.id)){e.id=+e.id;n++}if(typeof e.la==="string"){e.la=+e.la;e.lo=+e.lo;n++}}for(const e of LOG)if(e.custom)n+=syncTwins(e);if(n)LS.set("fm_log",LOG)}const saveF=()=>LS.set("fm_f",S.f);
 const CACHE=LS.get("fm_cache",{});const saveCache=()=>LS.set("fm_cache",CACHE);
 /* ---------- map ---------- */
 const ECO=window.FMECO;const HAB={};for(const [k,v] of Object.entries(ECO.HABS))HAB[k]=[v[0],v[1]];HAB.wood=["Woodland","#6f9a5a"];HAB.scrub=["Scrub","#a7b277"];HAB.grass=["Grassland","#dccf8f"];
@@ -461,10 +461,26 @@ function holdMin(id){const s=SP[id];const k=s[2],g=s[3],fam=s[4]||"";
   if(g==="mol"||/Porcellionidae|Armadillidiidae|Julidae|Polydesmidae|Aphididae|Coccidae|Diaspididae|Psyllidae|Membracidae|Cynipidae|Pseudococcidae/.test(fam))return 60;
   if(g==="odo"||/Sphingidae|Apidae|Syrphidae|Bombyliidae|Tabanidae|Vespidae|Pieridae|Papilionidae|Nymphalidae|Hesperiidae|Lycaenidae|Hirundinidae/.test(fam))return 20;
   if(g==="lep"||g==="hym"||g==="dip")return 25;return 30}
+/* how long a logged bug usually stays at that spot (minutes): webs and colonies for weeks, ground bugs for hours, flyers for minutes */
+function stayMin(id,stage){const s=SP[id];if(!s)return 60;const k=s[2],g=s[3],fam=s[4]||"";const st=String(stage||"").toLowerCase();const D=1440;
+  if(k==="p")return 3650*D;if(k==="f")return /lichen/i.test(g)?3650*D:4*D;
+  if(/gall/.test(st)||fam==="Cynipidae")return 120*D;if(/chrysalis|pupa|cocoon/.test(st))return 10*D;if(/egg|ootheca/.test(st))return 14*D;if(/tent|bag|case|web/.test(st))return 30*D;
+  if(/caterpillar|larva/.test(st))return 3*D;
+  if(fam==="Formicidae")return 180*D;
+  if(/Pholcidae|Filistatidae|Oecobiidae|Theridiidae|Agelenidae|Sicariidae|Segestriidae|Dictynidae/.test(fam))return 60*D;
+  if(/Araneidae|Uloboridae|Linyphiidae|Tetragnathidae/.test(fam))return 21*D;
+  if(/Coccidae|Diaspididae|Pseudococcidae|Monophlebidae|Aphididae|Psyllidae|Membracidae|Aleyrodidae|Eriococcidae/.test(fam))return 14*D;
+  if(/Mantidae|Phasmatidae|Timematidae|Mantoididae/.test(fam))return 7*D;
+  if(g==="mol"||/Porcellionidae|Armadillidiidae|Oniscidae|Trichoniscidae|Julidae|Polydesmidae|Xystodesmidae|Paradoxosomatidae|Spirostreptidae/.test(fam))return 3*D;
+  if(/Salticidae|Thomisidae|Lycosidae|Oxyopidae|Gnaphosidae|Dysderidae|Cheiracanthiidae|Philodromidae|Sparassidae|Vaejovidae|Buthidae|Rhaphidophoridae|Stenopelmatidae/.test(fam))return 2*D;
+  if(/Gryllidae|Forficulidae|Anisolabididae|Tenebrionidae|Carabidae|Blattidae|Ectobiidae|Blaberidae|Scarabaeidae/.test(fam))return 12*60;
+  if(/Acrididae|Tettigoniidae|Coccinellidae|Chrysomelidae|Cicadellidae|Pentatomidae|Coreidae|Lygaeidae|Reduviidae|Rhopalidae|Miridae/.test(fam))return 6*60;
+  return holdMin(id)*2}
+const stayOn=e=>tnow()-e.t<=stayMin(e.id,e.stage)*6e4;
 function freshBoost(id,C){const arr=C.mine.get(id);if(!arr)return null;const now=tnow();const H=holdMin(id);let best=null;
-  for(const e of arr){if(e.src!=="map"&&e.src!=="list")continue;const age=(now-e.t)/60e3;if(age<0||age>H*8)continue;
+  for(const e of arr){if(e.src!=="map"&&e.src!=="list")continue;const age=(now-e.t)/60e3;const SM=Math.min(90*1440,stayMin(id,e.stage));const FD=Math.max(H*1.2,SM*.35);if(age<0||age>Math.max(H*8,SM))continue;
     const loc=Math.exp(-Math.pow(Math.max(0,e.d-(sK(id)==="p"?20:60))/(sK(id)==="p"?60:180),2));if(loc<.05)continue;
-    const tv=age<=H?1:Math.exp(-(age-H)/(H*1.2));const v=Math.min(1,tv*loc);if(!best||v>best.v)best={v,age,d:e.d}}
+    const tv=age<=H?1:Math.exp(-(age-H)/FD);const v=Math.min(1,tv*loc);if(!best||v>best.v)best={v,age,d:e.d}}
   if(!best||best.v<.2)return null;const ag=best.age<60?Math.round(best.age)+" min":(best.age/60).toFixed(1)+" h";
   return {v:best.v,txt:best.age<=H?`You logged it ${Math.round(best.d)} m from here ${ag} ago: treated as certain for about ${H>=120?Math.round(H/60)+" h":H+" min"} (how long this kind usually stays put)`:`You logged it ${Math.round(best.d)} m from here ${ag} ago: fading back to the usual odds`}}
 /* a "Not here" counts by how long you had been looking around that spot: 30 s counts a quarter, 6 min or more counts fully */
@@ -612,7 +628,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
     const blue=r.p>=.78&&(r.loc>=.5||(spec&&hb&&hb.d<=60&&r.sw>=.8));
     const green=r.p>=(drive?.45:.2);
     const rec=r.best&&r.best[2]<=R?r.best:null;
-    let mine=null;for(const e of LOG)if(!e.miss&&e.id===id&&dist(la,lo,e.la,e.lo)<=R&&(!mine||(e.custom?1:0)>(mine.custom?1:0)||((e.custom?1:0)===(mine.custom?1:0)&&e.t>mine.t)))mine=e;
+    let mine=null;for(const e of LOG)if(!e.miss&&!e.custom&&!e.dup&&e.id===id&&stayOn(e)&&dist(la,lo,e.la,e.lo)<=R&&(!mine||e.t>mine.t))mine=e;
     if(blue||green){if(greens.length>=nG&&!blue&&!mine)continue;let pos,logged=false;
       if(mine){pos=[mine.la,mine.lo];logged=true}
       else if(micro&&C.microAt.has(id)){const z=C.microAt.get(id).z;pos=offset(z.la,z.lo,h32(id)%Math.max(5,Math.round(z.r*.8)),h32(id+"m")%628/100)}
@@ -633,8 +649,11 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
   // your own finds
   /* your own pins show in the normal modes even when a filter (natives only, a group or color switched off) would hide the species */
   const okPin=id=>okF(id)||(S.mode!=="hunt"&&S.mode!=="seeds"&&trackOK(id));
-  for(const e of LOG){if(e.miss||!SP[e.id]||!(e.custom?okPin(e.id):okF(e.id))||!(e.custom||f.col.grey))continue;if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
+  for(const e of LOG){if(e.miss||!SP[e.id])continue;if(e.custom?!(sK(e.id)==="p"&&okPin(e.id)):(e.dup||!okF(e.id)||!f.col.grey||!stayOn(e)))continue;/* plants you pinned stay; bug pins are placed below */if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
     const r=S.lastCalc.by.get(e.id);const p=freeSpot(taken,e.la,e.lo,h32(e.id));greys.push({key:"Y"+e.id,id:e.id,r,la:p[0],lo:p[1],col:e.custom?"blue":"grey",ring:e.custom?null:r&&r.p>=.28?"green":null,mine:e,d:dist(la,lo,p[0],p[1])})}
+  if(S.mode!=="hunt"&&S.mode!=="seeds"){const act=new Map();for(const e of LOG){if(!e.custom||e.miss||e.trap||!SP[e.id]||sK(e.id)==="p")continue;if(dist(la,lo,e.la,e.lo)>R||!okPin(e.id)||!stayOn(e))continue;if(!act.has(e.id))act.set(e.id,[]);act.get(e.id).push(e)}
+    if(act.size){const drop=b=>act.has(b.id);for(const A of [greens,greys])for(let i=A.length-1;i>=0;i--)if(drop(A[i]))A.splice(i,1);const by=new Map(res.map(r=>[r.id,r]));
+      for(const [id,arr] of act){arr.sort((a,b)=>b.t-a.t);arr.forEach((e,i)=>{const r=by.get(id)||null;greys.push({key:i?"F"+id+"_"+e.t:"S"+id,id,r,la:e.la,lo:e.lo,col:"blue",ring:r&&r.p>=.28?(r.p>=.78?"blue":"green"):null,mine:e,pin:0,d:dist(la,lo,e.la,e.lo),blue:!!(r&&r.p>=.78)})})}}}
   {const _all=out.concat(greens,plB,greys);S.bub=trkPin(blockCap(_all,drive?6:20),_all);}huntBar();
   S.plants=f.plants&&!micro?plantMarkers(C):[];S.nests=f.nests!==0&&!micro?nestMarkers(C):[];drawMig(C);drawSeeds();
   drawMarkers()}
@@ -2221,5 +2240,5 @@ function openLight(){const o=litNow();if(!o)return;const L=o.L;const M=S.lastCal
   card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard}
 {const _sw=showWind;showWind=function(){_sw();showLight()}}
 {const b=$("#btnLight");if(b)b.onclick=openLight;setInterval(()=>{if(!document.hidden)showLight()},15000)}
-Object.defineProperty(window.__FMT,"ED",{get:()=>ED});Object.assign(window.__FMT,{litNow,showLight,openLight,shadePaint,shadeToggle,shadeTxt,zoneMenu,trapMenu,radiusEdit,posEdit,closeEd,plaus,lookAlike,laPool,sunPos,moonPos,moonPhase,moonNow,shadeCalc,SHD,inShade,shadeF,sunPref,shadeShift,sndFeat,sndMatch,SND,openListen,heardSave,surveySetup,openSurvey,survFinish,SURV,survCSV,trapSheet,openTrap,trapCheck,trapRank,trapWindows,trapFit,TL,trapGeo,drawTrapZones,trapICS,trapObjs,trapForTargets,saveFile});Object.defineProperties(window.__FMT,{SV:{get:()=>SV},TRP:{get:()=>TRP},LSN:{get:()=>LSN},LV:{get:()=>LV}});
+Object.defineProperty(window.__FMT,"ED",{get:()=>ED});Object.assign(window.__FMT,{stayMin,litNow,showLight,openLight,shadePaint,shadeToggle,shadeTxt,zoneMenu,trapMenu,radiusEdit,posEdit,closeEd,plaus,lookAlike,laPool,sunPos,moonPos,moonPhase,moonNow,shadeCalc,SHD,inShade,shadeF,sunPref,shadeShift,sndFeat,sndMatch,SND,openListen,heardSave,surveySetup,openSurvey,survFinish,SURV,survCSV,trapSheet,openTrap,trapCheck,trapRank,trapWindows,trapFit,TL,trapGeo,drawTrapZones,trapICS,trapObjs,trapForTargets,saveFile});Object.defineProperties(window.__FMT,{SV:{get:()=>SV},TRP:{get:()=>TRP},LSN:{get:()=>LSN},LV:{get:()=>LV}});
 })();
