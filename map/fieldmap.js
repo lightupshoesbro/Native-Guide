@@ -230,13 +230,13 @@ let pinM=null;
 function confirmLog(id,la,lo,near){const card=$("#card");const r=near&&near.by.get(id);const ak=areaFor(la,lo);const inJ=(()=>{try{const P=window.parent&&window.parent.__FJ;return !!(P&&P.D&&P.D.sp[id])}catch(e){return false}})()||!(SP[id][7]&16);
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div>${r?`<span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span>`:""}</div></div></div>
    <label class="trow"><input type="checkbox" id="lgJ" ${inJ?"checked":"disabled"}> Also check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:" (as found, outside your areas)"}</label>
-   ${sK(id)==="p"||sK(id)==="f"?`<label class="trow"><input type="checkbox" id="lgPatch"> A patch of them here (adds a 3D ${sK(id)==="f"?"fungus":"plant"} marker)</label>`:""}
+   ${sK(id)==="p"||sK(id)==="f"?`<label class="trow"><input type="checkbox" id="lgPatch"> A patch or population here, several ${sK(id)==="f"?"of them":"plants"}, not just one (adds a 3D ${sK(id)==="f"?"fungus":"plant"} marker)</label>`:""}
    <label class="rrow" style="margin:6px 0">Note <input id="lgN" type="text" maxlength="140" placeholder="optional: doorway web, under a log..."></label>
    <div class="cact"><button class="btn" id="lgSave">📌 Save find</button><button class="btn ghost" id="lgBack">Back</button></div>`;
   $("#cX").onclick=()=>{closeCard();if(pinM){pinM.remove();pinM=null}};$("#lgBack").onclick=()=>openLogSheet(la,lo);
   $("#lgSave").onclick=()=>{const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1};if($("#lgPatch")&&$("#lgPatch").checked)e.patch=1;const n=$("#lgN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG);
     if($("#lgJ").checked)queueJ({id,area:ak||"all",t:e.t});
-    if(pinM){pinM.remove();pinM=null}closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
+    if(pinM){pinM.remove();pinM=null}closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc();if(e.patch)setTimeout(()=>patchInfo(e),700)}}
 function openMine(b){const e=b.mine;const card=$("#card");const id=b.id;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div><span class="pill blue">📌 Your find · ${new Date(e.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span></div></div></div>
    ${e.ph?`<div class="camph sm" id="mPh"></div>`:""}${e.note?`<p>${esc(e.note)}</p>`:""}<p class="fine">${esc((HAB[habAt(e.la,e.lo)]||HAB.res)[0])}${e.p!=null?` · the map gave it ${Math.round(e.p*100)}% here`:""}</p>
@@ -262,7 +262,7 @@ function initMap(la,lo){
   map.on("load",()=>{setTimeout(()=>{try{if(RT)drawRoute(false)}catch(e){}},800);const at=document.querySelector(".maplibregl-ctrl-attrib");if(at)at.classList.remove("maplibregl-compact-show");const ring=HULL.map(p=>[p[1],p[0]]);ring.push(ring[0]);
     map.getSource("region").setData({type:"FeatureCollection",features:[{type:"Feature",properties:{k:"mask"},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]],ring.slice().reverse()]}},{type:"Feature",properties:{k:"edge"},geometry:{type:"LineString",coordinates:ring}}]});
     map.getSource("spots").setData({type:"FeatureCollection",features:F.areas.flatMap(a=>a.spots.map(s=>({type:"Feature",properties:{n:s[1]},geometry:{type:"Point",coordinates:[s[3],s[2]]}})))});
-    loadEcoLayers();mapReady=true;setTimeout(()=>{try{if(window.SPST&&!S.offline)window.SPST.ensure(Object.keys(SP))}catch(e){}},90000);try{terrPaint()}catch(e){}{const t=LS.get("fm_trk",null);if(t)setTimeout(()=>trackSet(t),500)}habDirty=true;recalc(true)});
+    loadEcoLayers();try{commLayers()}catch(e){}mapReady=true;setTimeout(()=>{try{if(window.SPST&&!S.offline)window.SPST.ensure(Object.keys(SP))}catch(e){}},90000);try{terrPaint()}catch(e){}{const t=LS.get("fm_trk",null);if(t)setTimeout(()=>trackSet(t),500)}habDirty=true;recalc(true)});
   map.on("sourcedata",e=>{if(e.sourceId==="ofm"&&e.isSourceLoaded){habDirty=true;clearTimeout(habT);habT=setTimeout(()=>{if(S.la!=null)recalc()},700)}});
   map.on("styleimagemissing",e=>{const id=e.id||"";if(id==="seedarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#1c7ed6";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id==="migarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#7b3fe4";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id.startsWith("pat-")&&!map.hasImage(id)){try{map.addImage(id,makePat(id.slice(4)),{pixelRatio:2})}catch(x){}}});
   map.on("click",e=>{const oe=e.originalEvent;if(oe&&oe.target&&oe.target.closest&&oe.target.closest(".bub,.plant,.maplibregl-marker"))return;setTimeout(()=>{if(oe.__fm)return;if(S.custom){openLogSheet(e.lngLat.lat,e.lngLat.lng);return}if(S.mode==="traps"){trapHere(e.lngLat.lat,e.lngLat.lng);return}if(S.demo){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}tapHab(e)},0)});
@@ -301,14 +301,18 @@ function buildHab(){MZRAW=null;HABX=[];WATERL=[];DRAINL=[];WLINES=[];PATHL=[];if
   habDirty=false}
 function baseAt(la,lo){let best=null,bp=-1;for(const h of HABX){if(lo<h.b[0]||lo>h.b[2]||la<h.b[1]||la>h.b[3])continue;if(PRI[h.cl]<=bp)continue;if(pip(la,lo,h.o)&&!h.h.some(r=>pip(la,lo,r))){best=h.cl;bp=PRI[h.cl]}}return best}
 const HFIX=LS.get("fm_habfix",[]);
-function fixAt(la,lo){let best=null,bd=40;for(const f of HFIX){const d=dist(la,lo,f.la,f.lo);if(d<bd){bd=d;best=f}}return best}
+function fixAt(la,lo){let best=null,bd=40;for(const f of HFIX){const d=dist(la,lo,f.la,f.lo);if(d<bd){bd=d;best=f}}
+  for(const u of COMMS){if(!u.k)continue;const d=dist(la,lo,u.la,u.lo);if(d>u.r)continue;if(best&&(best.t||0)>(u.t||0))continue;
+    // an edge (ecotone): the two habitats share the circle, split along a line through its middle
+    let k=u.k;if(u.k2&&d>2){const b=Math.atan2((lo-u.lo)*Math.cos(la*Math.PI/180),la-u.la);if(Math.sin(b-(u.ang||0))<0)k=u.k2}
+    best={k,t:u.t,comm:u};bd=d}return best}
 function habAt(la,lo){const fx=fixAt(la,lo);if(fx)return fx.k;const b=baseAt(la,lo);return ECO.refine(b,la,lo,waterDist(la,lo),drainDist(la,lo)).k}
 function habAtX(la,lo){const b=baseAt(la,lo);const wd=waterDist(la,lo);const fx=fixAt(la,lo);if(fx)return {k:fx.k,inferred:false,fixed:true,s:ECO.ind(la,lo,90),base:b,wd};return Object.assign(ECO.refine(b,la,lo,wd,drainDist(la,lo)),{base:b,wd})}
 /* your own finds: map Found it taps plus species-list check-offs that saved a GPS fix (Field Journal web edition) */
 function myFinds(){const out=[];for(const e of LOG)if(!e.miss)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"map",patch:e.patch});
   for(const u of UZ)for(const id of u.sp||[])if(SP[id])out.push({id,la:u.la,lo:u.lo,t:tnow(),src:"zone",zone:u});
   try{const g=JSON.parse(localStorage.getItem("fj-geo-finds")||"[]");for(const e of g)if(SP[e.id]&&e.la)out.push({id:e.id,la:e.la,lo:e.lo,t:e.t,src:"list"})}catch(e){}return out}
-function learnMine(){const done=HL.mine||(HL.mine={});let n=0;for(const e of myFinds()){const k=e.id+"@"+e.la.toFixed(4)+","+e.lo.toFixed(4);if(done[k])continue;if(!HABX.length)break;done[k]=1;hlAdd(e.id,habAt(e.la,e.lo),e.src==="zone"?1.5:3);n++}if(n)LS.set("fm_hl",HL)}
+function learnMine(){const done=HL.mine||(HL.mine={});let n=0;for(const e of myFinds()){const k=e.id+"@"+e.la.toFixed(4)+","+e.lo.toFixed(4);if(done[k])continue;if(!HABX.length)break;done[k]=1;if(!(e.zone&&e.zone.type==="comm"))hlAdd(e.id,habAt(e.la,e.lo),e.src==="zone"?1.5:3);n++}if(n)LS.set("fm_hl",HL)}
 function drainDist(la,lo){let m=1e9;const k=mlng(la);for(const q of DRAINL){const x=(q[0]-lo)*k,y=(q[1]-la)*MLAT;const d=x*x+y*y;if(d<m)m=d}return Math.sqrt(m)}
 function waterDist(la,lo){let m=1e9;const k=mlng(la);for(const q of WATERL){const x=(q[0]-lo)*k,y=(q[1]-la)*MLAT;const d=x*x+y*y;if(d<m)m=d}return Math.sqrt(m)}
 function habMix(la,lo,R){const mix={};let tw=0;const samp=[];const add=(a,b,w)=>{const c=habAt(a,b)||"res";mix[c]=(mix[c]||0)+w;tw+=w;samp.push([a,b,c])};
@@ -962,7 +966,7 @@ const MZFAM={rocks:"Vaejovidae,Lycosidae,Gnaphosidae,Tenebrionidae,Carabidae,Por
  litter:"Porcellionidae,Armadillidiidae,Trichoniscidae,Julidae,Polydesmidae,Paradoxosomatidae,Forficulidae,Anisolabididae,Staphylinidae,Carabidae,Geophilidae,Lithobiidae,Helicidae,Agriolimacidae,Entomobryidae,Formicidae,Dysderidae"};
 MZFAM.yard=[...new Set([MZFAM.wall,MZFAM.litter,MZFAM.bloom,MZFAM.lawn].join(",").split(","))].join(",");
 /* your own marked spots (fm_zones) and what the map has learned about each kind of spot from your finds (fm_zl) */
-let UZ=LS.get("fm_zones",[]);const ZL=LS.get("fm_zl",{_s:{}});if(!ZL._s)ZL._s={};
+let UZ=LS.get("fm_zones",[]);let COMMS=UZ.filter(u=>u.type==="comm");const ZL=LS.get("fm_zl",{_s:{}});if(!ZL._s)ZL._s={};
 const MZFS={};for(const k in MZFAM)MZFS[k]=new Set(MZFAM[k].split(","));
 let MZRAW=null;const ZSTICK=[];
 function mzRaw(){if(MZRAW)return MZRAW;const R={poly:[],line:[]};if(!map||!map.getSource("ofm"))return R;
@@ -1372,7 +1376,7 @@ function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&
    <p class="fine">${LADDER(id).map(x=>esc(x[1])).join(" › ")}</p>${hasInfo()&&inJ(id)?`<button class="btn ghost" style="width:100%;margin:4px 0" id="cmInfo">📖 Compare with the info card</button>`:""}
    <dl class="obs"><dt>When</dt><dd>${new Date(t).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</dd><dt>Where</dt><dd>${la!=null?`${la.toFixed(5)}, ${lo.toFixed(5)}${S.acc?` (±${Math.round(S.acc)} m)`:""}<br>${esc(hab)}`:"No GPS fix: the pin can't be placed"}</dd><dt>ID by</dt><dd>${engine?(P.lk?"You, after comparing the camera’s look-alikes":"Camera model, confirmed by you"):"You"}</dd></dl>
    <label class="rrow" style="margin:6px 0">Note <input id="cmN" type="text" maxlength="200" placeholder="behavior, host plant, how many..."></label>
-   ${sK(id)==="p"||sK(id)==="f"?`<label class="trow"><input type="checkbox" id="cmPatch"> A patch of them here (adds a 3D ${sK(id)==="f"?"fungus":"plant"} marker)</label>`:""}
+   ${sK(id)==="p"||sK(id)==="f"?`<label class="trow"><input type="checkbox" id="cmPatch"> A patch or population here, several ${sK(id)==="f"?"of them":"plants"}, not just one (adds a 3D ${sK(id)==="f"?"fungus":"plant"} marker)</label>`:""}
    <label class="trow"><input type="checkbox" id="cmPin" ${la!=null?"checked":"disabled"}> Pin it on the map (My finds)</label>
    <label class="trow"><input type="checkbox" id="cmJ" ${inJ(id)?"checked":"disabled"}> Check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:inJ(id)?" (as found)":" (not in your list)"}</label>
    ${canRoll()?`<label class="trow"><input type="checkbox" id="cmRoll" ${LS.get("fm_roll",1)?"checked":""}> Save the photo to my camera roll</label>`:""}
@@ -1380,7 +1384,7 @@ function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&
   card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;if($("#cmInfo"))$("#cmInfo").onclick=()=>openInfo(id);
   $("#cmNat").onclick=()=>{const txt=sS(id);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Copied “"+txt+"”. Paste it as the species in iNaturalist")).catch(()=>toast(txt));window.open("https://www.inaturalist.org/observations/upload","_blank","noopener")};
   $("#cmSave").onclick=async()=>{if(engine)camLearn(P.camTop,id);if($("#cmRoll")){LS.set("fm_roll",$("#cmRoll").checked?1:0);if($("#cmRoll").checked)toRoll(P.blob,id,t)}const key="photo/"+t+".jpg";await savePhoto(new URL(key,location.href).href,P.blob);
-    if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};if(P.stage)e.stage=P.stage;if(P.lk)e.lk=1;if($("#cmPatch")&&$("#cmPatch").checked)e.patch=1;const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG)}
+    if($("#cmPin").checked&&la!=null){const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t,st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1,cam:engine?1:0,ph:key};if(P.stage)e.stage=P.stage;if(P.lk)e.lk=1;if($("#cmPatch")&&$("#cmPatch").checked)e.patch=1;const n=$("#cmN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG);if(e.patch)setTimeout(()=>patchInfo(e),900)}
     // the same species already has a bubble within half your radius: count it as "Found it here" for that bubble
     let hit=null;if(la!=null&&S.lastCalc){const R2=S.lastCalc.C.R/2;for(const b of S.bub||[]){if(b.id!==id||(b.mine&&b.mine.custom)||b.pin)continue;const d=dist(la,lo,b.la,b.lo);if(d<=R2&&(!hit||d<hit.d))hit={b,d}}}
     if(hit){const b=hit.b;const pinned=$("#cmPin").checked;LOG.push({id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:t+1,st:b.live?"live":b.ring||b.col,p:b.r?Math.round(b.r.p*100)/100:null,miss:0,cam:1,auto:1,dup:pinned?1:0});LS.set("fm_log",LOG)}
@@ -1489,9 +1493,9 @@ function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHe
 let oriOn=false;function startCompass(fromTap){if(oriOn)return;const go=()=>{oriOn=true;if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",onOri);window.addEventListener("deviceorientation",onOri)};
   const D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==="function"){if(!fromTap)return;D.requestPermission().then(r=>{if(r==="granted")go();else toast("Compass is off, so the cone follows your walking direction")}).catch(()=>{})}else go()}
 /* ---------- your own marked spots (My finds mode: tap the map, then "Mark a spot") and names/notes on any marker ---------- */
-function saveUZ(){LS.set("fm_zones",UZ)}
+function saveUZ(){LS.set("fm_zones",UZ);COMMS=UZ.filter(u=>u.type==="comm");habDirty=true;try{drawComm()}catch(e){}}
 function drawUZ(){const src=map&&map.getSource("uz");if(!src)return;const show=S.custom||S.mode==="micro";
-  src.setData({type:"FeatureCollection",features:show?UZ.map(u=>({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[circ(u.la,u.lo,u.r,36)]}})):[]})}
+  src.setData({type:"FeatureCollection",features:show?UZ.filter(u=>u.type!=="comm").map(u=>({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[circ(u.la,u.lo,u.r,36)]}})):[]})}
 const MN=LS.get("fm_mnote",{});
 function mnOf(o){if(!o)return null;if(o.own)return {name:o.own.name||"",note:o.own.note||""};if(o.pin&&o.mine)return {name:o.mine.name||"",note:o.mine.note||""};if(o.key&&MN[o.key])return MN[o.key];if(o.type&&o.mine){for(const e of LOG)if(e.patch&&!e.miss&&(e.name||e.note)&&dist(o.la,o.lo,e.la,e.lo)<25)return {name:e.name||"",note:e.note||""}}return o.key?MN[o.key]||null:null}
 function mkName(o,def){const m=mnOf(o);return m&&m.name?m.name:def}
@@ -1510,14 +1514,14 @@ function addNoteBtn(o,def){const card=$("#card");if(!card||!o||!o.key||card.quer
       if(o.own){o.own.name=m.name;o.own.note=m.note;saveUZ()}else if(o.pin&&o.mine){o.mine.name=m.name;o.mine.note=m.note;LS.set("fm_log",LOG)}else{if(m.name||m.note)MN[o.key]={name:m.name,note:m.note};else delete MN[o.key];LS.set("fm_mnote",MN)}
       if(TRK&&TRK.key===o.key){TRK.n=m.name||def;LS.set("fm_trk",TRK);trackPaint(true)}remark(o);show();toast(nm?"Name saved":"Note saved")}};
   show();ch.after(box)}
-const ZMAP=[["plant","Plant or fungus patch","Shows as a 3D plant marker in the normal map modes","p"],["nest","Nest or gathering spot","Shows as a nest marker in the normal map modes","a"]];
-function zoneSheet(la,lo,u,only){const card=$("#card");const micro=["yard",...Object.keys(MZT).filter(k=>k!=="yard")];let ty=u?u.type:"yard";let sp=u&&u.sp?u.sp.slice():[];
-  const icon=t=>t==="plant"?window.FM3D.icon("flower"):t==="nest"?"data:image/svg+xml,"+encodeURIComponent(NESTSVG("🪺")):window.FM3D.icon("mz_"+t);
+const ZMAP=[["comm","Plant community","Pick 3 or more plants and the map works out the habitat","p"],["plant","Plant or fungus patch","Shows as a 3D plant marker in the normal map modes","p"],["nest","Nest or gathering spot","Shows as a nest marker in the normal map modes","a"]];
+function zoneSheet(la,lo,u,only){const card=$("#card");const micro=["yard",...Object.keys(MZT).filter(k=>k!=="yard")];const pre=!u&&ZPRE;ZPRE=null;let ty=u?u.type:pre?pre.type:"yard";let sp=u&&u.sp?u.sp.slice():pre?pre.sp.slice():[];
+  const icon=t=>t==="comm"?window.FM3D.icon("shrub"):t==="plant"?window.FM3D.icon("flower"):t==="nest"?"data:image/svg+xml,"+encodeURIComponent(NESTSVG("🪺")):window.FM3D.icon("mz_"+t);
   const btn=(t,l)=>`<button type="button" class="zt${t===ty?" on":""}" data-t="${t}"><img src="${icon(t)}" alt=""><span>${esc(l)}</span></button>`;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">${u?"Edit your spot":"Mark a spot here"}</h3><p class="fine">Pick what kind of spot it is. It uses the same odds as the map's own markers, and every find or "Not here" inside it teaches the map.</p>
    <h4 class="zh">Map markers <small>(normal modes)</small></h4><div class="zgrid">${ZMAP.map(z=>btn(z[0],z[1])).join("")}</div>
    <h4 class="zh">Micro spots <small>(Micro mode)</small></h4><div class="zgrid">${micro.map(t=>btn(t,MZT[t][0])).join("")}</div>
-   <div id="zSpW"><h4 class="zh" id="zSpH"></h4><div class="ftabs wrap" id="zSp"></div><div class="trkin"><input id="zQ" type="search" placeholder="Search your species list" autocomplete="off"></div><div class="lgres" id="zRes"></div></div>
+   <div id="zSpW"><h4 class="zh" id="zSpH"></h4><div class="ftabs wrap" id="zSp"></div><div id="zHab" class="zhab"></div><div class="trkin"><input id="zQ" type="search" placeholder="Search your species list" autocomplete="off"></div><div class="lgres" id="zRes"></div></div>
    <label class="rrow">Name <input id="zN" type="text" maxlength="40" placeholder="e.g. Backyard, Porch light, Big oak"></label>
    <label class="rrow">Note <input id="zT" type="text" maxlength="200" placeholder="optional"></label>
    <label class="rrow" id="zRw">Size <input id="zR" type="range" min="6" max="80" step="1"> <b id="zRv"></b></label>
@@ -1527,27 +1531,27 @@ function zoneSheet(la,lo,u,only){const card=$("#card");const micro=["yard",...Ob
   if(u&&only){const hs=[...card.querySelectorAll("h4.zh")].filter(h=>h.id!=="zSpH");const sec={kind:[...hs,...card.querySelectorAll(".zgrid")],sp:[$("#zSpW")],name:[$("#zN").parentNode],note:[$("#zT").parentNode],size:[$("#zRw")]};
     for(const k in sec)if(k!==only&&!(only==="kind"&&k==="sp"))sec[k].forEach(e=>e.classList.add("edhide"));card.querySelector("p.fine").classList.add("edhide");
     $("#card h3").textContent={kind:"Change the kind",sp:"Change the species",name:"Rename",note:"Edit the note",size:"Change the size"}[only]||"Edit";$("#zBk").onclick=()=>zoneMenu(u);if(only==="name")$("#zN").focus();if(only==="note")$("#zT").focus()}
-  const kinds=()=>ty==="plant"?{p:1,f:1}:ty==="nest"?{a:1}:{a:1,p:1,f:1};const need=()=>ty==="plant"||ty==="nest";
-  const spDraw=()=>{$("#zSpH").innerHTML=ty==="plant"?"Which plant or fungus? <small>(required)</small>":ty==="nest"?"Which bug nests or gathers here? <small>(required)</small>":"Main species here <small>(optional, up to 10)</small>";
-    $("#zSp").innerHTML=sp.map((id,i)=>`<button type="button" class="ft on" data-i="${i}">${esc(sN(id))} ✕</button>`).join("");$("#zSp").querySelectorAll(".ft").forEach(b=>b.onclick=()=>{sp.splice(+b.dataset.i,1);spDraw()});$("#zRw").style.display=ty==="plant"?"none":""};
+  const kinds=()=>ty==="comm"?{p:1}:ty==="plant"?{p:1,f:1}:ty==="nest"?{a:1}:{a:1,p:1,f:1};const need=()=>ty==="plant"||ty==="nest";
+  const spDraw=()=>{$("#zSpH").innerHTML=ty==="comm"?"Plants it's mostly made of <small>(3 or more, up to 12)</small>":ty==="plant"?"Which plant or fungus? <small>(required)</small>":ty==="nest"?"Which bug nests or gathers here? <small>(required)</small>":"Main species here <small>(optional, up to 10)</small>";
+    $("#zSp").innerHTML=sp.map((id,i)=>`<button type="button" class="ft on" data-i="${i}">${esc(sN(id))} ✕</button>`).join("");$("#zSp").querySelectorAll(".ft").forEach(b=>b.onclick=()=>{sp.splice(+b.dataset.i,1);spDraw()});$("#zRw").style.display=ty==="plant"?"none":"";commPrev($("#zHab"),ty==="comm"?sp:null)};
   const run=()=>{const q=$("#zQ").value;const K=kinds();const ids=q.trim()?taxSearch(q,K,20).filter(x=>x.t==="sp").map(x=>+x.v).filter(id=>SP[id]&&K[sK(id)==="a"?"a":sK(id)]):[];
     $("#zRes").innerHTML=ids.map(id=>`<button type="button" class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(sS(id))}</small></button>`).join("");
-    $("#zRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const id=+b.dataset.id;if(need())sp=[id];else if(!sp.includes(id)&&sp.length<10)sp.push(id);$("#zQ").value="";run();spDraw()})};
+    $("#zRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>{const id=+b.dataset.id;if(need())sp=[id];else if(!sp.includes(id)&&sp.length<(ty==="comm"?12:10))sp.push(id);$("#zQ").value="";run();spDraw()})};
   $("#zQ").oninput=run;
   const r=$("#zR");r.value=u?u.r:25;const rv=()=>{$("#zRv").textContent=`about ${Math.round(r.value*2)} m across`};r.oninput=()=>{r.dataset.set=1;rv()};rv();$("#zN").value=u&&u.name||"";$("#zT").value=u&&u.note||"";
   card.querySelectorAll(".zt").forEach(b=>b.onclick=()=>{const was=need();ty=b.dataset.t;card.querySelectorAll(".zt").forEach(x=>x.classList.toggle("on",x===b));
-    if(need())sp=sp.filter(id=>kinds()[sK(id)==="a"?"a":sK(id)]).slice(0,1);if(!u&&!r.dataset.set){r.value=ty==="yard"?25:ty==="nest"?6:ty==="lawn"||ty==="lamp"?20:12;rv()}spDraw();run()});spDraw();
+    if(need())sp=sp.filter(id=>kinds()[sK(id)==="a"?"a":sK(id)]).slice(0,1);if(!u&&!r.dataset.set){r.value=ty==="comm"?30:ty==="yard"?25:ty==="nest"?6:ty==="lawn"||ty==="lamp"?20:12;rv()}spDraw();run()});spDraw();
   $("#cX").onclick=()=>{closeCard();if(pinM){pinM.remove();pinM=null}};if($("#zB"))$("#zB").onclick=()=>openLogSheet(la,lo);
   const drop=()=>{if(!u)return;if(u._log){const i=LOG.indexOf(u._log);if(i>=0)LOG.splice(i,1);LS.set("fm_log",LOG);habDirty=true}else{UZ=UZ.filter(x=>x!==u);saveUZ()}};
   if($("#zD"))$("#zD").onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to remove";return}drop();closeCard();toast("Removed");recalc(true)};
-  $("#zS").onclick=()=>{if(need()&&!sp.length){$("#zErr").textContent=ty==="plant"?"Pick the plant or fungus first.":"Pick the bug first.";return}const name=$("#zN").value.trim(),note=$("#zT").value.trim();
+  $("#zS").onclick=()=>{if(ty==="comm"&&sp.length<3){$("#zErr").textContent="Add at least 3 plants so the habitat can be worked out.";return}if(need()&&!sp.length){$("#zErr").textContent=ty==="plant"?"Pick the plant or fungus first.":"Pick the bug first.";return}const name=$("#zN").value.trim(),note=$("#zT").value.trim();
     if(ty==="plant"){// a plant or fungus patch is your own find with a 3D marker, so it feeds hosts, odds and learning like any find
       if(u&&u._log){const e=u._log;e.id=sp[0];if(name)e.name=name;else delete e.name;if(note)e.note=note;else delete e.note;LS.set("fm_log",LOG);
         for(const q of S.plants||[])if(MN[q.key]&&dist(q.la,q.lo,e.la,e.lo)<25){delete MN[q.key];LS.set("fm_mnote",MN)}closeCard();toast("Patch updated");habDirty=true;recalc(true);setTimeout(()=>{for(const q of S.plants||[])if(dist(q.la,q.lo,e.la,e.lo)<30)remark(q)},900);return}
       drop();const e={id:sp[0],la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),st:"custom",p:null,miss:0,custom:1,patch:1,zone:1};if(name)e.name=name;if(note)e.note=note;LOG.push(e);LS.set("fm_log",LOG);
       if(pinM){pinM.remove();pinM=null}closeCard();toast("Patch saved: "+sN(sp[0]));habDirty=true;recalc(true);if(name||note)setTimeout(()=>{let b=null;for(const q of S.plants||[]){const d=dist(q.la,q.lo,e.la,e.lo);if(d<25&&(!b||d<b.d))b={q,d}}if(b){MN[b.q.key]={name,note};LS.set("fm_mnote",MN);remark(b.q)}},900);return}
-    if(u&&u._log){drop();u=null}const v={type:ty,r:+r.value,name,note,sp};if(u)Object.assign(u,v);else UZ.push(Object.assign({id:Date.now().toString(36),la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow()},v));saveUZ();
-    if(pinM){pinM.remove();pinM=null}closeCard();toast(u?"Spot updated":ty==="nest"?"Nest spot saved. It shows with the nest markers":"Spot saved. It shows in Micro mode and My finds");recalc(true)}}
+    if(u&&u._log){drop();u=null}const v={type:ty,r:+r.value,name,note,sp};if(ty==="comm"){const c=commHab(sp);Object.assign(v,{k:c.k,k2:c.k2||null,conf:c.conf,fit:c.fit,t:tnow(),ang:null})}else if(u&&u.type==="comm"){delete u.k;delete u.k2;delete u.conf}if(u)Object.assign(u,v);else UZ.push(Object.assign({id:Date.now().toString(36),la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow()},v));saveUZ();
+    if(pinM){pinM.remove();pinM=null}closeCard();if(ty==="comm"){toast((u?"Community updated: ":"Community saved: ")+commName(v));recalc(true);return}toast(u?"Spot updated":ty==="nest"?"Nest spot saved. It shows with the nest markers":"Spot saved. It shows in Micro mode and My finds");recalc(true)}}
 const _oNE=openNest;openNest=function(q){_oNE(q);if(!q.own)return;const card=$("#card");{const h=[...card.querySelectorAll("h4")].find(x=>/Species here/.test(x.textContent));if(h)h.textContent="Species you added"}const pill=card.querySelector(".nm .pill");if(pill){pill.textContent="Your spot";pill.style.background="#2f6f9f"}
   const i=card.querySelector(".nm i");if(i)i.textContent="Marked by you"+(q.mine?` · ${q.mine} find${q.mine>1?"s":""} here since`:"");const h=card.querySelector(".nm h3");if(h&&q.own.name)h.textContent=q.own.name;
   if(q.own.note){const ul=card.querySelector("ul.why");if(ul){const n=document.createElement("li");n.innerHTML=`<span>📝</span><span></span>`;n.lastChild.textContent=q.own.note;ul.appendChild(n)}}
@@ -2184,9 +2188,9 @@ function editMenu(title,sub,rows,onRemove,removeTxt){const card=$("#card");close
   card.querySelectorAll(".edrow").forEach(b=>{const r=rows[+b.dataset.i];b.querySelector("b").textContent=r.v||"None";b.onclick=e=>{e.stopPropagation();r.go()}});
   card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;
   if(onRemove)$("#edDel").onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to remove";return}onRemove()}}
-function zKind(u){return u.type==="plant"?"Plant or fungus patch":u.type==="nest"?"Nest or gathering spot":(MZT[u.type]||["Spot"])[0]}
+function zKind(u){return u.type==="comm"?"Plant community":u.type==="plant"?"Plant or fungus patch":u.type==="nest"?"Nest or gathering spot":(MZT[u.type]||["Spot"])[0]}
 function zoneMenu(u){if(!u)return;const plant=u.type==="plant",nest=u.type==="nest";const go=k=>()=>zoneSheet(u.la,u.lo,u,k);
-  const rows=[{ic:"🧩",l:"Kind",v:zKind(u),go:go("kind")},{ic:plant?"🌿":nest?"🐜":"🔎",l:plant?"Plant or fungus":nest?"Bug that nests or gathers here":"Main species",v:(u.sp||[]).filter(id=>SP[id]).map(sN).join(", ")||"None picked",go:go("sp")},
+  const rows=[{ic:"🧩",l:"Kind",v:zKind(u),go:go("kind")},{ic:plant?"🌿":nest?"🐜":"🔎",l:plant?"Plant or fungus":nest?"Bug that nests or gathers here":"Main species",v:(u.sp||[]).filter(id=>SP[id]).map(sN).join(", ")||"None picked",go:go("sp")},...(u.type==="comm"?[{ic:"🗺️",l:"Habitat it set",v:commName(u),go:()=>commCard(u)}]:[]),
     {ic:"🏷️",l:"Name",v:u.name,go:go("name")},{ic:"📝",l:"Note",v:u.note,go:go("note")}];
   if(!plant)rows.push({ic:"⭕",l:"Size",v:`about ${Math.round(u.r*2)} m across`,go:()=>radiusEdit(u)});
   rows.push({ic:"📍",l:"Position",v:"Drag it on the map",go:()=>posEdit(u,plant?"patch":"zone")});
@@ -2221,7 +2225,71 @@ function posEdit(u,kind){closeCard();closeEd();edLayers();S.follow=false;const o
     const far=S.lastCalc&&S.la!=null&&dist(S.la,S.lo,o.la,o.lo)>S.lastCalc.C.R;closeEd();toast(mv?`Moved ${mv} m`+(far?`. It’s outside your ${Math.round(S.lastCalc.C.R)} m radius now, so its bubbles show when you get closer`:""):"Position kept");recalc(true)};
   $("#edNo").onclick=()=>{closeEd();if(kind==="trap")trapMenu(u);else zoneMenu(u)}}
 
-window.__FMT={get trkM(){return trkM},PANCH:()=>PANCH,camAdj:(g,st,ids)=>camAdj(g,st,ids),camLearn:(a,b)=>camLearn(a,b),get CFX(){return CFX},camResult:(P,a,b)=>camResult(P,a,b),planWalk,get RT(){return RT},addStop,routeTick,refreshRecords:m=>refreshRecords(m),calCurve:()=>calCurve(),calP:p=>calP(p),missW:e=>missW(e),phenShift:()=>phenShift(),zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+/* ---------- plant communities (Dec 9): pick 3+ plants an area is mostly made of, and the map works out the habitat or the edge between two ---------- */
+let ZPRE=null;
+const COMMX=new Set(["water","channel"]);
+function rawHab(la,lo){const b=baseAt(la,lo);return ECO.refine(b,la,lo,waterDist(la,lo),drainDist(la,lo)).k}
+/* each plant's lean toward each habitat: its learned habitat share from every record in the region, blended with the field-guide fit (indicator plants count most) */
+function plantLean(id){const cat=SP[id][5];const T=FIT.p[cat]||FIT.p.O;const out={};let m=0;const ks=Object.keys(ECO.HABS).filter(k=>!COMMX.has(k));
+  for(const h of ks){const f=fitVal(id,"p",cat,T,h);const L=learned(id,h);const v=L?Math.exp(.6*Math.log(L.f)+.4*Math.log(f)):f;out[h]=Math.max(.05,v);m+=out[h]}
+  // introduced weeds lean toward disturbed, non-native ground; natives a little toward wild ground
+  const intro=isIntro(id);for(const h of ks){const nat=ECO.HABS[h][3];out[h]*=intro?(nat?.7:1.3):(nat?1.1:.9)}m=0;for(const h of ks)m+=out[h];
+  m/=ks.length;for(const h of ks)out[h]/=m;return out}
+function commHab(ids){ids=(ids||[]).filter(id=>SP[id]&&sK(id)==="p");if(ids.length<3)return {k:null,n:ids.length};
+  const sc={},best={};for(const id of ids){const L=plantLean(id);let bk=null;for(const h in L){sc[h]=(sc[h]||0)+Math.log(L[h]);if(!bk||L[h]>L[bk])bk=h}best[id]=bk}
+  const ks=Object.keys(sc);const mx=Math.max(...ks.map(h=>sc[h]));let tot=0;const pr={};for(const h of ks){pr[h]=Math.exp((sc[h]-mx)*.8);tot+=pr[h]}for(const h of ks)pr[h]/=tot;
+  const top=ks.sort((a,b)=>pr[b]-pr[a]);
+  // an edge (ecotone): the plants split into two groups, each pointing at its own habitat (a third or more of the plants on the smaller side),
+  // and each group fits the other habitat poorly. Near-twins such as black sage in chaparral don't count, because black sage also fits chaparral well.
+  const Ls={};for(const id of ids)Ls[id]=plantLean(id);const votes={};for(const id of ids)votes[best[id]]=(votes[best[id]]||0)+1;
+  const vt=Object.keys(votes).sort((a,b)=>votes[b]-votes[a]||pr[b]-pr[a]);const top3=top.slice(0,3).map(h=>[h,pr[h]]);
+  if(vt.length>1&&votes[vt[1]]>=Math.max(1,ids.length/3)){const A=vt[0],B=vt[1];const cross=(side,other)=>{const L=ids.filter(id=>best[id]===side);return L.reduce((s,id)=>s+Ls[id][other]/Ls[id][side],0)/L.length};
+    const x=Math.max(cross(A,B),cross(B,A));if(x<.6)return {k:A,k2:B,fit:x<.3?"strong":"good",conf:Math.round(Math.min(.95,(.6-x)/.6*.4+.55)*100)/100,top:top3,best,n:ids.length}}
+  // otherwise the best overall fit among the habitats at least one plant points at
+  const k=top.find(h=>votes[h])||top[0];const nx=top.find(h=>h!==k);const rr=pr[k]/pr[nx];return {k,k2:null,fit:rr>=2?"strong":rr>=1.3?"good":"loose",conf:Math.round(pr[k]*100)/100,top:top3,best,n:ids.length}}
+function commName(u){if(!u||!u.k)return "Not set yet";return u.k2?`${HAB[u.k][0]} / ${HAB[u.k2][0]} edge`:HAB[u.k][0]}
+/* which way the edge runs: the split line that best matches the ground the map already sees */
+function commAngle(u){if(!u.k2)return 0;let bA=0,bS=-1;for(let a=0;a<8;a++){const ang=a*Math.PI/8;let s=0;for(let i=0;i<12;i++){const b=i/12*2*Math.PI;const q=[u.la+u.r*.6*Math.cos(b)/MLAT,u.lo+u.r*.6*Math.sin(b)/mlng(u.la)];let h;try{h=rawHab(q[0],q[1])}catch(e){h=null}
+    const side=Math.sin(b-ang)<0?u.k2:u.k;const al=x=>ALIAS[x]||x;if(h===side)s+=2;else if(h&&al(h)===al(side))s+=1}if(s>bS){bS=s;bA=ang}}return bA}
+function commPrev(el,sp){if(!el)return;if(!sp){el.innerHTML="";return}const n=sp.filter(id=>SP[id]).length;
+  if(n<3){el.innerHTML=`<p class="fine">🗺️ Add ${3-n} more plant${3-n>1?"s":""} and the map will work out the habitat.</p>`;return}
+  const c=commHab(sp);const dot=k=>`<span class="d" style="background:${HAB[k][1]}"></span>`;
+  el.innerHTML=`<div class="zhr">${dot(c.k)}${c.k2?dot(c.k2):""}<b>${esc(commName(c))}</b> <small>${c.fit} match</small></div>
+   <p class="fine">${c.k2?"These plants split between two habitats, so it counts as an edge (ecotone): both habitats count for odds inside the circle.":`Next closest: ${esc(HAB[(c.top.find(t=>t[0]!==c.k)||c.top[1])[0]][0])}.`} It replaces the map's habitat inside the circle, the same way a habitat check does.</p>`}
+function linkedBugs(ids,n){const S0=new Set(ids.map(Number));const odds=new Map();if(S.lastCalc)for(const r of S.lastCalc.res)odds.set(r.id,r.p);const out=[];
+  for(const id in SP){if(sK(+id)!=="a")continue;const h=SP[id][9]||[];const hit=h.find(x=>S0.has(+x[0]));if(hit)out.push({id:+id,p:odds.get(+id)||0,on:+hit[0],rel:hit[1]})}
+  out.sort((a,b)=>b.p-a.p);return out.slice(0,n||8)}
+const RELW={host:"larval host",feed:"feeds on it",eats:"eats it",gall:"makes galls on it",nectar:"nectar",seed:"eats the seeds",hunt:"hunts on it",hunts:"hunts on it",near:"lives nearby",decay:"in the dead wood",bark:"under the bark",wood:"in the wood",litter:"in the leaf litter",myco:"with its fungi",parasite:"parasite",spreads:"spreads it",breeds:"breeds on it"};
+function seedLine(id){if(sK(id)!=="p")return "";if(isIntro(id))return "Introduced, so it isn't part of the native seed flow";const i=seedInfo(id);if(!i)return "";const M=SEEDM[i.m]||["🌱",i.m];const mo=seedMonTxt(id);return `${M[0]} Seeds spread by ${M[1].toLowerCase()}${mo?`, ripe ${mo}`:""}`}
+function commCard(u){const card=$("#card");const ids=(u.sp||[]).filter(id=>SP[id]);const c=commHab(ids);const bugs=linkedBugs(ids,8);
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph"><img src="${window.FM3D.icon("shrub")}" alt=""></div><div class="nm"><h3></h3><i>${esc(commName(u))}${u.fit?` · ${u.fit} match`:""}</i><div><span class="pill" style="background:#2f6f9f;color:#fff">Your plant community</span></div></div></div>
+   <p class="tip">${u.k2?`An edge between ${esc(HAB[u.k][0].toLowerCase())} and ${esc(HAB[u.k2][0].toLowerCase())}. Both count for odds`:`Counts as ${esc(HAB[u.k][0].toLowerCase())} for odds`} within about ${Math.round(u.r)} m, and every plant here counts as your own find, so the bugs that use them and their seeds show up too.</p>
+   <h4 style="margin:12px 0 4px">Plants here</h4><ul class="plist">${ids.map(id=>`<li data-id="${id}"><span class="th" style="${thumbCss(id)||""}"></span><b>${esc(sN(id))}</b>${isIntro(id)?" <span class='pill intro'>Intro</span>":""}<small>${c.best&&c.best[id]?"leans "+esc(HAB[c.best[id]][0].toLowerCase()):""}${seedLine(id)?" · "+esc(seedLine(id)):""}</small></li>`).join("")}</ul>
+   ${bugs.length?`<h4 style="margin:12px 0 4px">Bugs that use these plants</h4><ul class="plist">${bugs.map(r=>`<li data-id="${r.id}"><span class="th" style="${thumbCss(r.id)||""}"></span><b>${esc(sN(r.id))}</b><small>${esc(RELW[r.rel]||"uses")} · ${esc(sN(r.on))}${r.p?" · "+oddsTxt(r.p).toLowerCase():""}</small></li>`).join("")}</ul>`:""}
+   ${u.note?`<p class="fine">📝 <span id="cmNt"></span></p>`:""}
+   <div class="cact"><button class="btn" id="cmE">✎ Edit</button><button class="btn ghost" id="cmL">Log a find here</button></div>`;
+  card.querySelector(".nm h3").textContent=u.name||"Plant community";if(u.note)$("#cmNt").textContent=u.note;
+  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;$("#cmE").onclick=()=>zoneMenu(u);$("#cmL").onclick=()=>openLogSheet(u.la,u.lo)}
+function commFeats(){const F0=[];COMMS.forEach((u,i)=>{if(!u.k)return;const col=k=>(HAB[k]||["","#5c7f3a"])[1];
+  if(!u.k2){F0.push({type:"Feature",properties:{i,col:col(u.k)},geometry:{type:"Polygon",coordinates:[circ(u.la,u.lo,u.r,40)]}});return}
+  const half=(a0,k)=>{const ring=[[u.lo,u.la]];for(let j=0;j<=20;j++){const b=a0+j/20*Math.PI;ring.push([u.lo+u.r*Math.sin(b)/mlng(u.la),u.la+u.r*Math.cos(b)/MLAT])}ring.push([u.lo,u.la]);F0.push({type:"Feature",properties:{i,col:col(k)},geometry:{type:"Polygon",coordinates:[ring]}})};
+  const a=u.ang||0;half(a,u.k);half(a+Math.PI,u.k2)});return F0}
+function commLayers(){if(!map||map.getSource("comm"))return;map.addSource("comm",{type:"geojson",data:{type:"FeatureCollection",features:[]}});const bf=map.getLayer("uz-fill")?"uz-fill":undefined;
+  map.addLayer({id:"comm-fill",type:"fill",source:"comm",paint:{"fill-color":["get","col"],"fill-opacity":.32}},bf);
+  map.addLayer({id:"comm-line",type:"line",source:"comm",paint:{"line-color":"#2f6f9f","line-width":2,"line-dasharray":[1.5,1],"line-opacity":.85}},bf);
+  map.on("click","comm-fill",e=>{const f=e.features&&e.features[0];if(!f||e.originalEvent.__fm||S.mode==="traps")return;e.originalEvent.__fm=1;const u=COMMS[f.properties.i];if(u)commCard(u)});drawComm()}
+function drawComm(){const s=map&&map.getSource("comm");if(!s)return;for(const u of COMMS)if(u.k2&&u.ang==null){u.ang=commAngle(u);LS.set("fm_zones",UZ)}s.setData({type:"FeatureCollection",features:S.mode==="traps"?[]:commFeats()})}
+/* after logging a patch or population: what it now feeds */
+function patchInfo(e){if(!e||!SP[e.id])return;const card=$("#card");if(!card.classList.contains("hidden"))return;const bugs=linkedBugs([e.id],6);const sl=seedLine(e.id);const here=(()=>{try{return habAt(e.la,e.lo)}catch(x){return null}})();
+  card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch"><div class="ph" style="${thumbCss(e.id)||""}"></div><div class="nm"><h3>Population marked</h3><i>${esc(sN(e.id))}, with a 3D marker on the map</i></div></div>
+   <ul class="why">${bugs.length?`<li><span>🐛</span><span>${bugs.length>=6?"6 or more":bugs.length} bug${bugs.length>1?"s":""} use it (food, nectar, galls or shelter), so their odds go up around it</span></li>`:`<li><span>🐛</span><span>No bugs in the app are tied to this ${sK(e.id)==="f"?"fungus":"plant"} yet</span></li>`}
+   ${sl?`<li><span>🌱</span><span>${esc(sl)}${isIntro(e.id)?"":". It now feeds the seed flow in season"}</span></li>`:""}
+   ${here&&HAB[here]?`<li><span>🗺️</span><span>Habitat here: ${esc(HAB[here][0])}</span></li>`:""}</ul>
+   ${bugs.length?`<ul class="plist">${bugs.map(r=>`<li data-id="${r.id}"><span class="th" style="${thumbCss(r.id)||""}"></span><b>${esc(sN(r.id))}</b><small>${esc(RELW[r.rel]||"uses it")}${r.p?" · "+oddsTxt(r.p).toLowerCase():""}</small></li>`).join("")}</ul>`:""}
+   <div class="cact">${sK(e.id)==="p"?`<button class="btn" id="piC">🗺️ Add 2 more plants to set the habitat</button>`:""}<button class="btn ghost" id="piX">Done</button></div>`;
+  card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard;$("#piX").onclick=closeCard;if($("#piC"))$("#piC").onclick=()=>{ZPRE={type:"comm",sp:[e.id]};zoneSheet(e.la,e.lo,null)}}
+
+window.__FMT={commHab:ids=>commHab(ids),get COMMS(){return COMMS},patchInfo:e=>patchInfo(e),fixAt:(a,b)=>fixAt(a,b),saveUZ:()=>saveUZ(),commCard:u=>commCard(u),get trkM(){return trkM},PANCH:()=>PANCH,camAdj:(g,st,ids)=>camAdj(g,st,ids),camLearn:(a,b)=>camLearn(a,b),get CFX(){return CFX},camResult:(P,a,b)=>camResult(P,a,b),planWalk,get RT(){return RT},addStop,routeTick,refreshRecords:m=>refreshRecords(m),calCurve:()=>calCurve(),calP:p=>calP(p),missW:e=>missW(e),phenShift:()=>phenShift(),zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 
 /* the shade layer: every shadow painted once onto one picture, so overlaps don't stack into dark blotches; how dark it is follows how much shade counts right now */
 function shadeShow(){return S.f.shade!==0&&(SHD.polys.length>0||TSH.n>0)&&SHD.sun&&SHD.sun.alt>=2*D2R}
