@@ -1,6 +1,6 @@
 /* Field Map service worker: app files network-first, map tiles/fonts cache-first (plus the saved-region cache), photos cache-first. */
-const V="fm-v49";
-const APP=["./","index.html","style.css?v=29","fieldmap.js?v=47","fm3d.js?v=9","fm_data.js?v=7","fm_eco.js?v=7","eco_core.js?v=7","lib/maplibre-gl.js","lib/maplibre-gl.css","lib/three.min.js","manifest.webmanifest","icons/icon-192.png","bioclip.js?v=21","cam/label_tokens.json","cam/lin.json","lib/ort/ort.wasm.min.js","lib/ort/ort-wasm-simd-threaded.mjs","lib/ort/ort-wasm-simd-threaded.wasm"];
+const V="fm-v50";
+const APP=["./","index.html","style.css?v=29","fieldmap.js?v=48","fm3d.js?v=9","fm_data.js?v=7","fm_eco.js?v=7","eco_core.js?v=7","lib/maplibre-gl.js","lib/maplibre-gl.css","lib/three.min.js","manifest.webmanifest","icons/icon-192.png","bioclip.js?v=21","cam/label_tokens.json","cam/lin.json","lib/ort/ort.wasm.min.js","lib/ort/ort-wasm-simd-threaded.mjs","lib/ort/ort-wasm-simd-threaded.wasm"];
 /* files that never change at the same address (versioned with ?v=, libraries, images) are copied from the old cache on update instead of downloaded again */
 const FIXED=u=>/[?&]v=|\/lib\/|\/img\/|\/icons\/|cam\/lin\.json/.test(u);
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(APP.map(async u=>{const abs=new URL(u,self.registration.scope).href;

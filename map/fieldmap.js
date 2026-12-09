@@ -590,7 +590,8 @@ function layout(){if(!map)return;const placed=[];const pp=[];const ps=S.drive?60
 /* keep the best bubbles in each ~150 m block: seen in the last 12 h first, then near-certain, then by odds */
 function blockCap(arr,cap){const rank=b=>(b.live?3:0)+(b.blue?1.5:0)+(b.col==="blue"?1:0)+(b.r?b.r.p:0)+(b.mine?.5:0);
   const blk=new Map();for(const b of arr.slice().sort((x,y)=>rank(y)-rank(x))){const k=Math.floor(b.la/.0014)+"_"+Math.floor(b.lo/.0017);const L=blk.get(k)||[];if(L.length<cap){b.small=L.length>=8;L.push(b);blk.set(k,L)}}
-  const keep=new Set();for(const L of blk.values())for(const b of L)keep.add(b);return arr.filter(b=>keep.has(b))}
+  /* your own pins are never cut to make room */
+  const keep=new Set();for(const L of blk.values())for(const b of L)keep.add(b);return arr.filter(b=>keep.has(b)||(b.mine&&b.mine.custom))}
 function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];const f=S.f;const drive=S.drive;
   if(S.custom){try{S.nests=ownNests(C)}catch(e){S.nests=[]}try{S.micro=microZones(C,res,true)}catch(e){S.micro=[]}drawUZ();MIGS=[];const ms=map&&map.getSource("mig");if(ms)ms.setData({type:"FeatureCollection",features:[]});const ss=map&&map.getSource("seeds");if(ss)ss.setData({type:"FeatureCollection",features:[]});placeMine();return}
   const okF=id=>{const k=sK(id);if(!f.kind[k==="a"?"a":k])return false;if(f.native&&isIntro(id))return false;const g=sG(id);if(f.grp[g]===0)return false;if(!trackOK(id))return false;if(S.mode==="hunt"&&!isTgt(id))return false;if(S.mode==="seeds"&&!(k==="p"&&!isIntro(id))&&!seedRole(id))return false;return true};
@@ -624,12 +625,15 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
       if(dist(la,lo,pos[0],pos[1])>R)continue;
       PANCH.set(id,{k:mine?"m":logged?"r":micro&&C.microAt.has(id)?"z":C.zoneAt&&C.zoneAt.has(id)?"u":C.seedAt.has(id)?"s":hb&&hb.d<=R?"h":"f",p:pos});
       const p=freeSpot(taken,pos[0],pos[1],h32(id));const inv=isIntro(id)&&sK(id)==="a";const col=mine&&mine.custom?"blue":logged?"grey":inv?"red":blue?"blue":"green";
-      if(inv&&!f.col.red)continue;
-      if(col==="grey"&&!f.col.grey&&!(blue?f.col.blue:f.col.green))continue;if(col!=="grey"&&col!=="red"&&!f.col[col])continue;
+      const own=!!(mine&&mine.custom);/* your own pins ignore the color filters */
+      if(inv&&!f.col.red&&!own)continue;
+      if(!own&&col==="grey"&&!f.col.grey&&!(blue?f.col.blue:f.col.green))continue;if(!own&&col!=="grey"&&col!=="red"&&!f.col[col])continue;
       greens.push({key:"S"+id,id,r,la:p[0],lo:p[1],col,ring:logged?(inv?"red":blue?"blue":"green"):null,mine,d:dist(la,lo,p[0],p[1]),blue})}
     else if(rec&&f.col.grey&&greys.length<nGrey&&!micro){const p=freeSpot(taken,OLA[rec[0]],OLO[rec[0]],h32(id));greys.push({key:"S"+id,id,r,la:p[0],lo:p[1],col:"grey",ring:null,d:dist(la,lo,p[0],p[1])})}}
   // your own finds
-  for(const e of LOG){if(e.miss||!SP[e.id]||!okF(e.id)||!(e.custom||f.col.grey))continue;if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
+  /* your own pins show in the normal modes even when a filter (natives only, a group or color switched off) would hide the species */
+  const okPin=id=>okF(id)||(S.mode!=="hunt"&&S.mode!=="seeds"&&trackOK(id));
+  for(const e of LOG){if(e.miss||!SP[e.id]||!(e.custom?okPin(e.id):okF(e.id))||!(e.custom||f.col.grey))continue;if(dist(la,lo,e.la,e.lo)>R)continue;if(greens.some(b=>b.id===e.id)||greys.some(b=>b.id===e.id))continue;
     const r=S.lastCalc.by.get(e.id);const p=freeSpot(taken,e.la,e.lo,h32(e.id));greys.push({key:"Y"+e.id,id:e.id,r,la:p[0],lo:p[1],col:e.custom?"blue":"grey",ring:e.custom?null:r&&r.p>=.28?"green":null,mine:e,d:dist(la,lo,p[0],p[1])})}
   {const _all=out.concat(greens,plB,greys);S.bub=trkPin(blockCap(_all,drive?6:20),_all);}huntBar();
   S.plants=f.plants&&!micro?plantMarkers(C):[];S.nests=f.nests!==0&&!micro?nestMarkers(C):[];drawMig(C);drawSeeds();
