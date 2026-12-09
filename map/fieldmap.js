@@ -1374,11 +1374,11 @@ async function openLive(){
   if(!(window.FM_CAM&&window.FM_CAM.ready)||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){openCam();return}
   {const off=LS.get("fm_live_off",0);if(off&&(off===1||Date.now()-off<24*36e5)){liveChoice();return}if(off)LS.set("fm_live_off",0)}
   await linLoad();
-  const ov=document.createElement("div");ov.id="live";ov.innerHTML=`<video id="lvV" playsinline muted autoplay></video><div class="lvframe"></div>
-   <div class="lvtop"><button class="lvb" id="lvX">✕</button><div class="lvst" id="lvSt">Starting camera…</div><button class="lvb" id="lvPick" title="Pick a photo">🖼️</button></div>
+  const ov=document.createElement("div");ov.id="live";ov.innerHTML=`<video id="lvV" playsinline muted autoplay></video><div class="lvframe"><button type="button" class="lvzl" id="lvZ" aria-label="Zoom, tap to reset">1×</button></div>
+   <div class="lvtop"><button class="lvb" id="lvX">✕</button><div class="lvst" id="lvSt">Starting camera…</div><button class="lvb hidden" id="lvTorch" title="Flashlight" aria-label="Flashlight">🔦</button><button class="lvb" id="lvPick" title="Pick a photo">🖼️</button></div>
    <div class="lvlad" id="lvLad">${LRANK.map((k,i)=>`<i data-i="${i}"></i>`).join("")}</div>
    <div class="lvname" id="lvNm"><b>Point at a living thing</b><small>Hold steady, about a hand's length away</small></div>
-   <div class="lvzoom hidden" id="lvZ"></div><button class="lvshut" id="lvShut" aria-label="Take photo"></button><button class="lvupd hidden" id="lvUpd"></button>`;
+   <button class="lvshut" id="lvShut" aria-label="Take photo"></button><button class="lvupd hidden" id="lvUpd"></button>`;
   document.body.appendChild(ov);
   const st={on:true,n:0,ema:new Map(),top:null,steady:0,busy:false,best:null,stream:null};LV=st;
   const mapEl=$("#map");if(mapEl)mapEl.style.visibility="hidden";
@@ -1398,9 +1398,15 @@ async function openLive(){
   /* zoom: the camera's own zoom where the browser allows it, otherwise a center crop (the model and the photo both see exactly what's on screen) */
   const zt={z:1,min:1,max:4,hw:false,track:null};st.zt=zt;
   try{const tr=st.stream.getVideoTracks()[0];zt.track=tr;const cp=tr&&tr.getCapabilities?tr.getCapabilities():{};if(cp&&cp.zoom&&cp.zoom.max>cp.zoom.min){zt.hw=true;zt.min=cp.zoom.min;zt.max=Math.min(cp.zoom.max,Math.max(4,cp.zoom.min*4));const s0=tr.getSettings?tr.getSettings():{};zt.z=s0.zoom||cp.zoom.min}}catch(e){}
-  const zEl=$("#lvZ");const zb=()=>zt.hw?zt.min||1:1;const zLab=()=>{const rel=zt.z/zb();zEl.querySelectorAll("button").forEach(b=>b.classList.toggle("on",Math.abs(+b.dataset.z-rel)<.15));const c=zEl.querySelector(".zc");if(c)c.textContent=rel.toFixed(1)+"×"};
+  const zEl=$("#lvZ");const zb=()=>zt.hw?zt.min||1:1;const zLab=()=>{const rel=zt.z/zb();zEl.textContent=(rel<1.05?"1":rel>=9.95?Math.round(rel):(Math.round(rel*10)/10).toString())+"×";zEl.classList.toggle("on",rel>=1.05)};
   const setZ=z=>{z=Math.max(zt.min,Math.min(zt.max,z));zt.z=z;if(zt.hw){if(!zt.pend){zt.pend=1;requestAnimationFrame(()=>{zt.pend=0;zt.track.applyConstraints({advanced:[{zoom:zt.z}]}).catch(()=>{zt.hw=false;zt.min=1;zt.max=4;zt.z=1;v.style.transform="";zLab()})})}}else v.style.transform=z>1.01?`scale(${z})`:"";zLab()};
-  {const steps=[1,2,3,4].filter(x=>x*zb()<=zt.max+.01);zEl.innerHTML=steps.map(x=>`<button type="button" data-z="${x}">${x}×</button>`).join("")+`<span class="zc"></span>`;zEl.classList.remove("hidden");zEl.querySelectorAll("button").forEach(b=>b.onclick=e=>{e.stopPropagation();setZ(+b.dataset.z*zb())});zLab()}
+  /* pinch to zoom; the small label at the top of the frame shows the level, and a tap on it goes back to 1× */
+  zEl.onclick=e=>{e.stopPropagation();setZ(zb())};zLab();
+  /* flashlight: where the browser lets a page switch on the phone's light (most Android phones), a 🔦 button; it pulses when it's dark out */
+  {const tb=$("#lvTorch");let on=false;try{const tr=st.stream.getVideoTracks()[0];const cp=tr&&tr.getCapabilities?tr.getCapabilities():{};
+    if(cp&&cp.torch){tb.classList.remove("hidden");let lit=null;try{lit=litNow()}catch(e){}if(lit&&lit.L<=1)tb.classList.add("pulse");
+      tb.onclick=e=>{e.stopPropagation();on=!on;tr.applyConstraints({advanced:[{torch:on}]}).then(()=>{tb.classList.toggle("on",on);tb.classList.remove("pulse")}).catch(()=>{on=false;tb.classList.add("hidden");toast("This phone wouldn't switch the light on from the browser")})}}
+    else{let lit=null;try{lit=litNow()}catch(e){}if(lit&&lit.L<=1)toast("It’s dark: this browser can’t switch on the flashlight from a web page, so use another light (a headlamp or a second phone)",6000)}}catch(e){}}
   {let d0=0,z0=1;const dd=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);ov.addEventListener("touchstart",e=>{if(e.touches.length===2){d0=dd(e.touches);z0=zt.z}},{passive:true});ov.addEventListener("touchmove",e=>{if(e.touches.length===2&&d0){e.preventDefault();setZ(z0*dd(e.touches)/d0)}},{passive:false});ov.addEventListener("touchend",e=>{if(e.touches.length<2)d0=0},{passive:true})}
   const grab=(m)=>{const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const dz=!zt.hw&&zt.z>1.01?zt.z:1;const sw=w/dz,sh=h/dz;const sc=m/Math.min(sw,sh);const c=document.createElement("canvas");c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);c.getContext("2d").drawImage(v,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);return c};
   const near=()=>S.lastCalc&&S.la!=null&&dist(S.la,S.lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;

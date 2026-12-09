@@ -313,3 +313,7 @@ body.editing #fab,body.editing #legend{display:none}
 .maplibregl-marker.edpin{z-index:60!important}
 .lshade .shsw{display:inline-block;width:16px;height:12px;border-radius:3px;background:#26389a;opacity:.45;margin-right:6px;flex:0 0 16px}
 .lightchip{top:calc(env(safe-area-inset-top) + 120px)}
+#live .lvframe .lvzl{all:unset;position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;color:#fff;background:rgba(0,0,0,.35);padding:2px 8px;border-radius:10px;cursor:pointer;opacity:.75;font-variant-numeric:tabular-nums;pointer-events:auto}
+#live .lvframe .lvzl.on{opacity:1;background:rgba(0,0,0,.55)}
+#live .lvb.hidden{display:none}#live .lvb.on{background:#ffd43b;color:#111}#live .lvb.pulse{animation:lvpulse 1.4s ease-in-out infinite}
+@keyframes lvpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,212,59,.7)}50%{box-shadow:0 0 0 8px rgba(255,212,59,0)}}
