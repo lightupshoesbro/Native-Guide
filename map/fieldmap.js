@@ -167,7 +167,7 @@ function tapHab(e){// a tap while the habitat popup is open just closes it
   for(const f of fs){const id=f.layer.id;if(id==="refined"&&f.properties.k){k=f.properties.k;break}if(LHAB[id]){k=LHAB[id];if(id==="lc-scrub"||id==="lc-wood"||id==="lc-grass"){const la=e.lngLat.lat,lo=e.lngLat.lng;k=ECO.refine(id==="lc-scrub"?"scrub":id==="lc-wood"?"wood":"grass",la,lo,waterDist(la,lo),drainDist(la,lo)).k}break}}
   if(!k){const h=habAt(e.lngLat.lat,e.lngLat.lng);k=h||"res"}
   const N=ECO.nc(e.lngLat.lat,e.lngLat.lng);const b=ECO.burnAt(e.lngLat.lat,e.lngLat.lng,tnow());
-  const html=`<div class="hpop"><b><span class="d" style="background:${HAB[k][1]}"></span>${esc(HAB[k][0])}</b><p>${esc(HDESC[k]||"")}</p>${N.cat!=="unknown"?`<p class="fine">Plants logged here: ${esc(ECO.NCL[N.cat])}</p>`:""}${b?`<p class="fine">🔥 ${esc(ECO.burnTxt(b))}</p>`:""}<button class="ft" id="popLog" style="margin-top:6px">📌 Log a find here</button></div>`;
+  const html=`<div class="hpop"><b><span class="d" style="background:${HAB[k][1]}"></span>${esc(HAB[k][0])}</b><p>${esc(HDESC[k]||"")}</p>${N.cat!=="unknown"?`<p class="fine">Plants logged here: ${esc(ECO.NCL[N.cat])}</p>`:""}${b?`<p class="fine">🔥 ${esc(ECO.burnTxt(b))}</p>`:""}${(()=>{const tp=tPtAt(e.lngLat.lat,e.lngLat.lng);return tp?`<p class="fine">⛰️ ${esc(terrTxt(tp.t))}</p>`:""})()}<button class="ft" id="popLog" style="margin-top:6px">📌 Log a find here</button></div>`;
   if(habPop)habPop.remove();habPop=new maplibregl.Popup({closeButton:false,maxWidth:"240px",offset:6}).setLngLat(e.lngLat).setHTML(html).addTo(map);habPop.on("close",()=>{habPopT=Date.now()});const pb=document.getElementById("popLog");if(pb)pb.onclick=()=>{habPop.remove();openLogSheet(e.lngLat.lat,e.lngLat.lng)}}
 /* ---------- taxonomy helpers: order names come from the Field Journal when the map runs inside it */
 const ORD=(()=>{try{const P=window.parent&&window.parent.__FJ;if(P&&P.D&&P.D.sp){const o={};for(const [id,v] of Object.entries(P.D.sp))if(v.o)o[id]=v.o;return o}}catch(e){}return {}})();
@@ -251,7 +251,7 @@ function initMap(la,lo){
   map.on("load",()=>{setTimeout(()=>{try{if(RT)drawRoute(false)}catch(e){}},800);const at=document.querySelector(".maplibregl-ctrl-attrib");if(at)at.classList.remove("maplibregl-compact-show");const ring=HULL.map(p=>[p[1],p[0]]);ring.push(ring[0]);
     map.getSource("region").setData({type:"FeatureCollection",features:[{type:"Feature",properties:{k:"mask"},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]],ring.slice().reverse()]}},{type:"Feature",properties:{k:"edge"},geometry:{type:"LineString",coordinates:ring}}]});
     map.getSource("spots").setData({type:"FeatureCollection",features:F.areas.flatMap(a=>a.spots.map(s=>({type:"Feature",properties:{n:s[1]},geometry:{type:"Point",coordinates:[s[3],s[2]]}})))});
-    loadEcoLayers();mapReady=true;{const t=LS.get("fm_trk",null);if(t)setTimeout(()=>trackSet(t),500)}habDirty=true;recalc(true)});
+    loadEcoLayers();mapReady=true;try{terrPaint()}catch(e){}{const t=LS.get("fm_trk",null);if(t)setTimeout(()=>trackSet(t),500)}habDirty=true;recalc(true)});
   map.on("sourcedata",e=>{if(e.sourceId==="ofm"&&e.isSourceLoaded){habDirty=true;clearTimeout(habT);habT=setTimeout(()=>{if(S.la!=null)recalc()},700)}});
   map.on("styleimagemissing",e=>{const id=e.id||"";if(id==="seedarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#1c7ed6";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id==="migarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#7b3fe4";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id.startsWith("pat-")&&!map.hasImage(id)){try{map.addImage(id,makePat(id.slice(4)),{pixelRatio:2})}catch(x){}}});
   map.on("click",e=>{const oe=e.originalEvent;if(oe&&oe.target&&oe.target.closest&&oe.target.closest(".bub,.plant,.maplibregl-marker"))return;setTimeout(()=>{if(oe.__fm)return;if(S.custom){openLogSheet(e.lngLat.lat,e.lngLat.lng);return}if(S.mode==="traps"){trapHere(e.lngLat.lat,e.lngLat.lng);return}if(S.demo){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}tapHab(e)},0)});
@@ -517,7 +517,7 @@ function score(id,C){const why=[];const s=SP[id];const k=s[2];
   const ms=mshare(id,C.mon);let ar=0,bestA=null;for(const [a,w] of C.W){const r=F.rec[a.k][id];if(!r||!w)continue;const v=w*Math.min(1,Math.log1p(r[0]*(k==="p"?Math.max(.5,ms):ms))/Math.log1p(k==="p"?60:120));if(v>ar){ar=v;bestA=[a,r]}}
   if(bestA)why.push(["🗺️",`${bestA[1][0]} iNaturalist records in ${bestA[0].name}`]);
   // 3. habitat
-  const hf=habFit(id,C.H);const bF=builtF(id,C.hB);if(bF>=1.25)why.push(["🏠",C.hB>=.6?"Usually logged around homes, yards and buildings like this":"Usually logged in wild spots like this"]);else if(bF<=.7)why.push(["🏠",C.hB>=.6?"Mostly logged in wilder places, not yards like this":"Mostly logged around homes and yards, not wild spots like this"]);const cat=s[5];const catN=(F.cats[k]||{})[cat];
+  const hf=habFit(id,C.H);const bF=builtF(id,C.hB);const tParts=[];const tF=C.T?terrFac(id,C.T.M,tParts):1;{const tw=C.T?terrWhy(id,C,tF,tParts):null;if(tw)why.push(tw)}if(bF>=1.25)why.push(["🏠",C.hB>=.6?"Usually logged around homes, yards and buildings like this":"Usually logged in wild spots like this"]);else if(bF<=.7)why.push(["🏠",C.hB>=.6?"Mostly logged in wilder places, not yards like this":"Mostly logged around homes and yards, not wild spots like this"]);const cat=s[5];const catN=(F.cats[k]||{})[cat];
   if(catN&&hf>=1.1)why.push(["🌿",`${catN}: a good match for the habitat here`]);else if(catN&&hf<.6)why.push(["🌿",`${catN}: not much of that habitat right here`]);
   // 4. hosts
   let hostF=1;const hosts=s[9]||[];
@@ -529,7 +529,7 @@ function score(id,C){const why=[];const s=SP[id];const k=s[2];
   // 5. season and behavior
   const sw=Math.min(1,ms);const pk=peakTxt(id);const ht=F.mh[id]?F.mh[id].reduce((a,b)=>a+b,0):0;
   if(ht>=6&&ms<.35)why.push(["📅",`Off season: ${pk?"most records in "+pk:"rarely seen in "+MON[C.mon]}`]);else if(ht>=6&&ms>=1.2)why.push(["📅",`In season now${pk?" (peaks "+pk+")":""}`]);else if(ht>=6)why.push(["📅",`Some records in ${MON[C.mon]}${pk?"; peaks "+pk:""}`]);
-  const act=activity(id,why)*shadeF(id,why);
+  const act=activity(id,why)*shadeF(id,why)*terrMicroF(id,C,why);
   // native vs introduced ground, and fire history
   let natF=1;const N=C.H.nc;if(N&&N.cat!=="unknown"){if(isIntro(id))natF=N.cat==="disturbed"?1.3:N.cat==="cultivated"?1.15:N.cat==="native"?.7:1;else if(k==="p")natF=N.cat==="native"?1.12:N.cat==="disturbed"?.75:N.cat==="cultivated"?.85:1}
   if(isIntro(id)&&natF>1.1)why.push(["🧭",`Introduced, and the plants logged here are ${ECO.NCL[N.cat]}`]);
@@ -540,12 +540,12 @@ function score(id,C){const why=[];const s=SP[id];const k=s[2];
   // 6. last 30 days nearby
   const tr=C.trend.get(id)||0;const trF=1+.12*Math.min(4,tr);if(tr)why.push(["📈",`${tr} sighting${tr>1?"s":""} within ${C.trK} km in the last 30 days`]);
   // combine
-  const z=(1.5*loc*Math.sqrt(bF)+1.0*ar*Math.min(1.5,hf)*bF*hostF*natF*Math.min(2.5,fF)+.05*Math.min(3,fF))*trF*seedF;
+  const z=(1.5*loc*Math.sqrt(bF*tF)+1.0*ar*Math.min(1.5,hf)*bF*tF*hostF*natF*Math.min(2.5,fF)+.05*Math.min(3,fF))*trF*seedF;
   let p=(1-Math.exp(-z))*(ht>=15&&ms<.15?.5:1)*Math.min(1.25,act)*cal(id)*(fF<1?fF:1);
   if(cal(id)!==1){const n=LOG.filter(e=>e.id===id);why.push(["✅",`Your log: found ${n.filter(e=>!e.miss).length}, missed ${n.filter(e=>e.miss).length}`])}
   p=Math.max(0,Math.min(.97,p));const p0=p;p=calP(p);
   const fb=freshBoost(id,C);if(fb&&fb.v>p){p=fb.v;why.unshift(["📸",fb.txt])}
-  return {id,p,p0,loc,ar,hf,bF,hostF,sw,act,tr,why,best,nR,last,fF,nMine,seedF}}
+  return {id,p,p0,loc,ar,hf,bF,tF,hostF,sw,act,tr,why,best,nR,last,fF,nMine,seedF}}
 /* ---------- recalculation ---------- */
 let lastAt=null,calcT=0;
 /* scouting: pan somewhere else and see the odds there, without moving your GPS dot */
@@ -558,7 +558,7 @@ function recalc0(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S
   if(habDirty)buildHab();lastAt=[la,lo];calcT=tnow();
   const R=S.drive?Math.max(S.f.rad,1200):S.f.rad;const d=new Date(tnow());
   learnMine();if(HABX.length)learnFromView();loadTargets(la,lo);try{shadeCalc(la,lo,R)}catch(e){}
-  const C={R,mon:d.getMonth(),yy:d.getFullYear()-2000,sig:S.drive?300:Math.max(120,R*.35),W:areaW(la,lo),H:habMix(la,lo,R),byS:new Map(),plantNear:new Map(),hostAt:new Map(),trend:new Map(),trK:S.nearAt?S.nearAt[2]:2,mine:new Map()};C.hB=hereBuilt(C.H);
+  const C={R,mon:d.getMonth(),yy:d.getFullYear()-2000,sig:S.drive?300:Math.max(120,R*.35),W:areaW(la,lo),H:habMix(la,lo,R),byS:new Map(),plantNear:new Map(),hostAt:new Map(),trend:new Map(),trK:S.nearAt?S.nearAt[2]:2,mine:new Map()};C.hB=hereBuilt(C.H);try{terrLoad(la,lo,R);C.T=terrMix(la,lo,R)}catch(e){C.T=null}
   for(const e of myFinds()){const dd=dist(la,lo,e.la,e.lo);if(dd>Math.max(R*1.6,500))continue;let a=C.mine.get(e.id);if(!a)C.mine.set(e.id,a=[]);a.push(Object.assign({d:dd},e))}
   C.zoneAt=new Map();for(const u of UZ){if(dist(la,lo,u.la,u.lo)>R)continue;for(const id of u.sp||[])if(SP[id]&&!C.zoneAt.has(id))C.zoneAt.set(id,u)}
   const plantMine=[];for(const [id,a] of C.mine)if(sK(id)==="p"||sK(id)==="f")for(const e of a)if(e.d<=R*1.2)plantMine.push([id,e]);
@@ -578,7 +578,7 @@ function recalc0(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S
   whereBar(C.H);drawRefined(la,lo,R);
   place(C,res);drawRadius(la,lo,R);renderList();try{checkAlerts(C)}catch(e){}if(!S.wkN){S.wkN=1;setTimeout(()=>{if(!alertOn)weekNudge()},12000)}}
 function whereBar(H){const hh=H.here;const X=H.X||{};let t=(HAB[hh]||HAB.res)[0];if(X.inferred)t+=" (from plant records)";if(X.fixed)t+=" (your fix)";
-  const bits=[];if(H.edge)bits.push("Edge: "+H.edge.map(k=>(HAB[k]||[k])[0].replace(/ \(.*\)/,"")).join(" / "));if(H.nc&&H.nc.cat!=="unknown")bits.push(ECO.NCL[H.nc.cat]);if(H.wd<120)bits.push("water "+Math.round(H.wd)+" m");
+  const bits=[];if(H.edge)bits.push("Edge: "+H.edge.map(k=>(HAB[k]||[k])[0].replace(/ \(.*\)/,"")).join(" / "));if(H.nc&&H.nc.cat!=="unknown")bits.push(ECO.NCL[H.nc.cat]);if(H.wd<120)bits.push("water "+Math.round(H.wd)+" m");{const T=S.lastCalc&&S.lastCalc.C&&S.lastCalc.C.T;if(T&&T.c)bits.push("⛰️ "+ftT(T.c.e))}
   const el=$("#whereHab");el.innerHTML=`<button class="hb" id="habBtn">${esc(t)} ✎</button>${bits.length?" · "+esc(bits.join(" · ")):""}${H.burn?` <button class="burnchip" id="burnBtn">🔥 ${esc(H.burn.name)} ${H.burn.year}</button>`:""}${H.inv?` <button class="invchip" id="invBtn">⚠️ ${esc(ECO.invName(H.inv.top[0][0],H.inv))} patch</button>`:""}`;
   $("#habBtn").onclick=()=>openHabFix(H);if(H.burn)$("#burnBtn").onclick=()=>openBurn(H.burn,S.la,S.lo);if(H.inv)$("#invBtn").onclick=()=>openInv(H.inv);
   const lt=lightNow();document.body.dataset.light=lt;const ni=$("#nightTag");if(ni){ni.textContent=lt==="night"?"🌙 Night":lt==="dusk"?"🌆 Sundown":lt==="dawn"?"🌅 Dawn":"";ni.classList.toggle("hidden",lt==="day")}
@@ -643,7 +643,7 @@ function place(C,res){const la=S.la,lo=S.lo,R=C.R;const out=[];const taken=[];co
       else if(C.seedAt.has(id)){const z=C.seedAt.get(id);pos=keepPos(id,"s",la,lo,R)||offset(z.la,z.lo,h32(id)%Math.max(6,Math.round(z.r*.7)),h32(id+"s")%628/100)}
       else if(hb&&hb.d<=R){pos=keepPos(id,"h",la,lo,R)||offset(hb.la,hb.lo,8+h32(id)%10,h32(id+"a")%628/100)}
       else if(keepPos(id,"f",la,lo,R))pos=keepPos(id,"f",la,lo,R);
-      else{const FT=(FIT[sK(id)]||{})[SP[id][5]]||{};const sm=C.H.samp.map(s0=>[s0,FT[s0[2]]||.7]).sort((a,b)=>b[1]-a[1]||((h32(id+""+a[0][0])%7)-(h32(id+""+b[0][0])%7)));const s0=sm[h32(id)%Math.min(4,sm.length)][0];pos=offset(s0[0],s0[1],h32(id+"j")%25,h32(id+"k")%628/100)}
+      else{const FT=(FIT[sK(id)]||{})[SP[id][5]]||{};const sm=C.H.samp.map(s0=>[s0,(FT[s0[2]]||.7)*Math.sqrt(terrPtFac(id,s0[0],s0[1]))]).sort((a,b)=>b[1]-a[1]||((h32(id+""+a[0][0])%7)-(h32(id+""+b[0][0])%7)));const s0=sm[h32(id)%Math.min(4,sm.length)][0];pos=offset(s0[0],s0[1],h32(id+"j")%25,h32(id+"k")%628/100)}
       if(dist(la,lo,pos[0],pos[1])>R)continue;
       PANCH.set(id,{k:mine?"m":logged?"r":micro&&C.microAt.has(id)?"z":C.zoneAt&&C.zoneAt.has(id)?"u":C.seedAt.has(id)?"s":hb&&hb.d<=R?"h":"f",p:pos});
       const p=freeSpot(taken,pos[0],pos[1],h32(id));const inv=isIntro(id)&&sK(id)==="a";const col=mine&&mine.custom?"blue":logged?"grey":inv?"red":blue?"blue":"green";
@@ -1005,7 +1005,7 @@ const cells=new Map();const cl=(k,a,b)=>{const key=k+"|"+Math.round(a/.00025)+"|
     for(const r of pool){const id=r.id;const s=SP[id];const k=s[2];let f=fit[k+s[5]]||(k==="p"?0:.15);if(MZFS[z.type].has(s[4]))f=Math.max(f,1)*1.6;
       let host=null;if(z.plants.size)for(const [hid,rel] of (s[9]||[]))if(z.plants.has(hid)){host=[hid,rel];break}if(host)f=Math.max(f,.8)*2.2;
       const added=z.added.has(id);const mineN=(z.mine.get(id)||0)+(added?1:0),missN=z.miss.get(id)||0;const here=(ids.get(id)||0)+2*mineN;if(here)f=Math.max(f,.6)*(1+.6*Math.min(4,here));
-      const lz=zlCarry(z,id,r,f);if(lz)f*=1+.3*Math.min(4,lz);if(missN)f*=Math.pow(.6,Math.min(4,missN));if(z.own&&mineN)f=Math.max(f,1.2);
+      if(r.tF){const tz=terrPtFac(id,z.la,z.lo)/r.tF;if(Math.abs(tz-1)>.03)f*=Math.max(.75,Math.min(1.33,tz))}const lz=zlCarry(z,id,r,f);if(lz)f*=1+.3*Math.min(4,lz);if(missN)f*=Math.pow(.6,Math.min(4,missN));if(z.own&&mineN)f=Math.max(f,1.2);
       if(z.type==="lamp"){const nf=s[7]&12;f*=nf?(night?1.6:.9):(night?.5:.8)}
       if(k==="p"&&z.type!=="shore"&&!(z.own&&mineN))continue;const weak=f<.45&&!here;if(weak&&!z.own)continue;const lk=k60.get(id)||0;const rep0=used.get(z.type+"|"+id)||0;const v=f*(.55*r.p+.6*(1-Math.exp(-.8*lk)))*(rep0?Math.pow(.6,rep0):1);if(v<.06&&!z.own)continue;L.push({r,v,host,here,mineN,lz,added,weak:weak||v<.06})}
     if(z.own){z.addL=[...z.added].map(id=>({id,r:byId.get(id)||null,mineN:z.mine.get(id)||0}));for(let i=L.length-1;i>=0;i--)if(z.added.has(L[i].r.id))L.splice(i,1)}
@@ -1231,7 +1231,7 @@ function renderOffline(){const el=$("#offl");const saved=LS.get("fm_tiles_saved"
 async function saveRegion(){if(!("caches" in window)){toast("This browser can't save maps");return}const bar=$("#offBar");bar.classList.remove("hidden");
   try{const tj=await (await fetch((TEST&&TEST.tilejson)||OFM)).json();const tpl=tj.tiles[0];const urls=[];
     const lx=(lo,z)=>Math.floor((lo+180)/360*2**z),ly=(la,z)=>{const r=la*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
-    for(let z=10;z<=14;z++)for(let x=lx(HB[1],z);x<=lx(HB[3],z);x++)for(let y=ly(HB[2],z);y<=ly(HB[0],z);y++)urls.push(tpl.replace("{z}",z).replace("{x}",x).replace("{y}",y));
+    for(let z=10;z<=14;z++)for(let x=lx(HB[1],z);x<=lx(HB[3],z);x++)for(let y=ly(HB[2],z);y<=ly(HB[0],z);y++)urls.push(tpl.replace("{z}",z).replace("{x}",x).replace("{y}",y));for(const k of TLIST){const [x,y]=k.split("_");urls.push(demBase()+`13/${x}/${y}.png`)}
     const c=await caches.open("fm-tiles");let done=0;const q=urls.slice();
     await Promise.all([0,1,2,3].map(async()=>{while(q.length){const u=q.shift();try{if(!(await c.match(u))){const r=await fetch(u);if(r.ok)await c.put(u,r)}}catch(e){}done++;bar.firstChild.style.width=(done/urls.length*100)+"%"}}));
     LS.set("fm_tiles_saved",{t:tnow(),n:urls.length});toast("Region map saved for offline");renderOffline()}
@@ -1270,10 +1270,10 @@ try{if(localStorage.getItem("fm_live_fix")!=="2"){localStorage.setItem("fm_live_
 function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const cp=t.closest(".camph");if(cp&&cp.id!=="mPh"){const m=/url\(["']?(.*?)["']?\)/.exec(cp.style.backgroundImage||"");if(m)viewPhoto(m[1],"Your photo");return}if(t.closest("button,a,input,label"))return;const ch=t.closest(".ch[data-id] .ph,.ch[data-id] h3,.ch[data-id] i,li[data-id]");if(!ch)return;const el=ch.closest("[data-id]");if(el&&+el.dataset.id)openInfo(+el.dataset.id)});$("#goGps").onclick=()=>{startCompass(true);startGps()};startCompass(false);try{if(localStorage.getItem("fm_gps")==="1")setTimeout(()=>{if(S.la==null&&!S.demo)startGps(true)},300)}catch(e){}$("#goDemo").onclick=startDemo;
   $("#btnPanel").onclick=openPanel;$("#panelX").onclick=closePanel;$("#scrim").onclick=closePanel;
   $("#btnCam").onclick=openLive;$("#btnMe").onclick=()=>{startCompass(true);if(S.scout){S.scout=null;recalc(true);scoutBtn()}S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
-  $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);map.easeTo({pitch:S.pitch?50:0});$("#btn3d").textContent=S.pitch?"3D":"2D"};$("#btn3d").textContent=S.pitch?"3D":"2D";
+  $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);map.easeTo({pitch:S.pitch?50:0});$("#btn3d").textContent=S.pitch?"3D":"2D";try{terr3D()}catch(e){}};$("#btn3d").textContent=S.pitch?"3D":"2D";
   const MODES=[["auto","🔄","Auto","Walking, switches to driving above 15 mph"],["walk","🚶","Walking","Everything within your radius"],["drive","🚗","Driving","Wider radius, fewer, bigger bubbles"],["hunt","🏹","Hunt","Only today’s Daily Hunt targets and species your challenges need"],["seeds","🌰","Seed flow","Native seeds on the move, where they land and sprout, and the bugs that follow them"],["micro","🔍","Micro ecosystems","Close-up spots around you (rocks, walls, trees, lights, drains, lawns, flowers) and what lives in each"],["custom","📌","My finds","Only your own pins. Tap the map to log a find, mark a spot or set a trap"],["traps","🪤","Traps","Only your baits and traps, with light reach, scent plumes and the paths bugs take to them"]];
-  const mm=$("#modeMenu");const drawMM=()=>{mm.innerHTML=MODES.map(([k,e,t,d])=>`<button data-m="${k}" class="${S.mode===k?"on":""}"><span>${e}</span><b>${t}</b><small>${d}</small></button>`).join("")+`<div class="mmtools"><button type="button" data-tool="listen">🎧<b>Listen</b></button><button type="button" data-tool="survey">📋<b>${SV?"Survey on":"Survey"}</b></button><button type="button" data-tool="shade" class="${S.f.shade!==0?"on":""}">🌗<b>Shade map ${S.f.shade!==0?"on":"off"}</b></button></div>`;
-    mm.querySelectorAll("[data-tool]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");const t=b.dataset.tool;if(t==="listen")openListen();else if(t==="survey")surveySetup();else shadeToggle(S.f.shade===0)});mm.querySelectorAll("button[data-m]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");setMode(b.dataset.m)})};
+  const mm=$("#modeMenu");const drawMM=()=>{mm.innerHTML=MODES.map(([k,e,t,d])=>`<button data-m="${k}" class="${S.mode===k?"on":""}"><span>${e}</span><b>${t}</b><small>${d}</small></button>`).join("")+`<div class="mmtools"><button type="button" data-tool="listen">🎧<b>Listen</b></button><button type="button" data-tool="survey">📋<b>${SV?"Survey on":"Survey"}</b></button><button type="button" data-tool="shade" class="${S.f.shade!==0?"on":""}">🌗<b>Shade map ${S.f.shade!==0?"on":"off"}</b></button><button type="button" data-tool="terr" class="${LS.get("fm_terr",0)===1?"on":""}">⛰️<b>Terrain ${LS.get("fm_terr",0)===1?"on":"off"}</b></button></div>`;
+    mm.querySelectorAll("[data-tool]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");const t=b.dataset.tool;if(t==="listen")openListen();else if(t==="survey")surveySetup();else if(t==="terr")terrToggle(!TVIS.on);else shadeToggle(S.f.shade===0)});mm.querySelectorAll("button[data-m]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();mm.classList.add("hidden");setMode(b.dataset.m)})};
   document.addEventListener("click",e=>{if(!mm.classList.contains("hidden")&&!e.target.closest("#modeMenu,#btnMode"))mm.classList.add("hidden")});
   $("#btnMode").onclick=()=>{drawMM();mm.classList.toggle("hidden")};
   window.__fmSetMode=m=>setMode(m);
@@ -1794,7 +1794,7 @@ function hull(pts){pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(pts.leng
 /* how strong sun-and-shade contrast is now, 0 (none: night, low sun, overcast) to 1 (clear sky, sun well up) */
 function shadeK(sun){const w=S.wx&&S.wx.cur;const cc=w&&w.cloud_cover!=null?w.cloud_cover:30;const alt=sun.alt/D2R;if(alt<4)return 0;return Math.max(0,Math.min(1,(alt-4)/16))*Math.max(0,Math.min(1,(85-cc)/55))}
 function shadeCalc(la,lo,R){if(!map)return;const t=tnow();const sun=sunPos(t,la,lo);SHD.sun=sun;const k=shadeK(sun);SHD.k=k;const src=map.getSource("shade");
-  const key=la.toFixed(3)+","+lo.toFixed(3)+","+R;if(SHD.key===key&&t-SHD.t<120e3&&!habDirty){if(S.f.shade!==0&&map.getSource("shade")&&!map.getLayer("shadeimg"))shadePaint();return}SHD.key=key;SHD.t=t;SHD.polys=[];SHD.grid=new Map();SHD.fr=null;
+  const key=la.toFixed(3)+","+lo.toFixed(3)+","+R;if(SHD.key===key&&t-SHD.t<120e3&&!habDirty){if(S.f.shade!==0&&map.getSource("shade")&&!map.getLayer("shadeimg"))shadePaint();return}SHD.key=key;SHD.t=t;SHD.polys=[];SHD.grid=new Map();SHD.fr=null;try{tShadeCalc(la,lo,R,sun)}catch(e){TSH.on=false;TSH.n=0}
   if(sun.alt<2*D2R){if(src)src.setData({type:"FeatureCollection",features:[]});shadePaint();return}
   const tanA=Math.tan(sun.alt),dir=sun.az+Math.PI;const ux=Math.sin(dir),uy=Math.cos(dir);const kx=1/mlng(la),ky=1/MLAT;const RR=R+120;const seen=new Set();
   const addP=(ring,h)=>{const L=Math.min(120,h/tanA);const pts=ring.map(p=>[p[0],p[1]]);for(const p of ring)pts.push([p[0]+ux*L*kx,p[1]+uy*L*ky]);const H=hull(pts);if(H.length<3)return;H.push(H[0]);
@@ -1807,7 +1807,8 @@ function shadeCalc(la,lo,R){if(!map)return;const t=tnow();const sun=sunPos(t,la,
   for(const [i,d] of obsNear(la,lo,Math.min(RR,500))){if(SHD.polys.length>=3000)break;const id=OID[i];if(sK(id)!=="p"||!TREES.has(sGen(id)))continue;const a=OLA[i],b=OLO[i];const kk="t"+a.toFixed(5)+b.toFixed(5);if(seen.has(kk))continue;seen.add(kk);
     const ring=[];for(let q=0;q<8;q++){const an=q/8*2*Math.PI;ring.push([b+4*Math.cos(an)*kx,a+4*Math.sin(an)*ky])}addP(ring,9)}
   if(src)src.setData({type:"FeatureCollection",features:[]});shadePaint();if(typeof showLight==="function")showLight()}
-function inShade(la,lo){if(!SHD.polys.length)return false;const a=SHD.grid.get(Math.floor(la/SHG)*1e6+Math.floor(lo/SHG));if(!a)return false;for(const P of a){if(lo<P.b[0]||lo>P.b[2]||la<P.b[1]||la>P.b[3])continue;if(pip(la,lo,P.o))return true}return false}
+function inShade(la,lo){return polyShade(la,lo)||tShade(la,lo)}
+function polyShade(la,lo){if(!SHD.polys.length)return false;const a=SHD.grid.get(Math.floor(la/SHG)*1e6+Math.floor(lo/SHG));if(!a)return false;for(const P of a){if(lo<P.b[0]||lo>P.b[2]||la<P.b[1]||la>P.b[3])continue;if(pip(la,lo,P.o))return true}return false}
 /* share of the ground in shade within r m of a point (a ring sample) */
 function shadeFrac(la,lo,r){let n=0,s=0;for(const fr of [0,.5,1])for(let i=0;i<(fr?12:1);i++){const p=fr?offset(la,lo,r*fr,i/12*2*Math.PI):[la,lo];n++;if(inShade(p[0],p[1]))s++}return s/n}
 /* does this species seek sun or shade right now? +1 sun, -1 shade, 0 doesn't care. Warm-blooded flyers bask when it's cool, everything hides from real heat */
@@ -1817,13 +1818,13 @@ function sunPref(id){const g=sG(id),f=sFam(id),k=sK(id);const w=S.wx&&S.wx.cur;c
   const sunny=(g==="lep"&&BUTTER.has(f))||g==="odo"||/Acrididae|Cicadidae|Apidae|Halictidae|Megachilidae|Andrenidae|Colletidae|Bombyliidae|Sphecidae|Crabronidae|Pompilidae|Vespidae|Salticidae|Oxyopidae|Asilidae|Coccinellidae|Buprestidae|Mutillidae/.test(f);
   if(sunny)return T>=93?-1:T<86?1:0;return T>=96?-1:0}
 /* the condition: how well the light around you suits it, scaled by how strong the contrast is. Small, like the wind and humidity factors (about ±12% at most). */
-function shadeF(id,why){if(!SHD.polys.length||!(SHD.k>0)||S.la==null||nightNow())return 1;const pref=sunPref(id);if(!pref)return 1;
-  if(SHD.fr==null)SHD.fr=shadeFrac(S.la,S.lo,Math.min(60,(S.lastCalc&&S.lastCalc.C?S.lastCalc.C.R:60)));const fr=SHD.fr;/* only buildings and mapped trees cast shadows here, so an all-sun or all-shade reading only counts where buildings are mapped all around */if((fr<.05||fr>.95)&&SHD.polys.length<40)return 1;const want=pref<0?fr:1-fr;/* share of ground in the light it wants */
+function shadeF(id,why){if((!SHD.polys.length&&!TSH.n)||!(SHD.k>0)||S.la==null||nightNow())return 1;const pref=sunPref(id);if(!pref)return 1;
+  if(SHD.fr==null)SHD.fr=shadeFrac(S.la,S.lo,Math.min(60,(S.lastCalc&&S.lastCalc.C?S.lastCalc.C.R:60)));const fr=SHD.fr;/* only buildings and mapped trees cast shadows here, so an all-sun or all-shade reading only counts where buildings are mapped all around */if((fr<.05||fr>.95)&&SHD.polys.length<40&&!TSH.near)return 1;const want=pref<0?fr:1-fr;/* share of ground in the light it wants */
   const f=1+.24*SHD.k*(want-.5);if(Math.abs(f-1)<.03)return 1;if(Math.abs(f-1)<.05)why=null;
   if(why)why.push([pref<0?"🌳":"☀️",pref<0?(want>=.5?`Plenty of shade around you (${Math.round(fr*100)}%), which it seeks out`:`Little shade around you (${Math.round(fr*100)}%), and it hides from the sun`):(want>=.5?`Sunny ground around you (${Math.round((1-fr)*100)}% in sun): good for basking`:`Mostly shaded around you (${Math.round(fr*100)}%): it prefers sunny patches`)]);return f}
 /* placing: a modeled bubble moves at most 12 m, and only when the contrast is strong and a better patch is right there. Records, live sightings, your finds, pins, tracked bubbles and micro or seed spots never move. */
 const SHA=new Map();
-function shadeShift(){if(!(SHD.k>=.55)||!SHD.polys.length||S.custom||S.drive||!["auto","walk","hunt"].includes(S.mode)||nightNow())return;const tk=TRK&&TRK.key;
+function shadeShift(){if(!(SHD.k>=.55)||(!SHD.polys.length&&!TSH.n)||S.custom||S.drive||!["auto","walk","hunt"].includes(S.mode)||nightNow())return;const tk=TRK&&TRK.key;
   for(const b of S.bub||[]){if(b._sh0||b.live||b.pin||b.mine||!b.id||!b.r||b.key===tk||b.col==="grey"||b.ring)continue;const pa=PANCH.get(b.id);if(!pa||pa.k!=="f")continue;/* only bubbles placed by habitat fit; records, hosts, seeds, spots and finds stay put */
     const pref=sunPref(b.id);if(!pref)continue;b._sh0=[b.la,b.lo];const want=pref<0;const c=SHA.get(b.key);
     if(c&&c.a[0]===b.la&&c.a[1]===b.lo&&(c.p?inShade(c.p[0],c.p[1])===want:inShade(b.la,b.lo)===want)){if(c.p){b.la=c.p[0];b.lo=c.p[1];b.shz={want,d:c.d}}continue}
@@ -2198,24 +2199,139 @@ function posEdit(u,kind){closeCard();closeEd();edLayers();S.follow=false;const o
 window.__FMT={get trkM(){return trkM},PANCH:()=>PANCH,camAdj:(g,st,ids)=>camAdj(g,st,ids),camLearn:(a,b)=>camLearn(a,b),get CFX(){return CFX},camResult:(P,a,b)=>camResult(P,a,b),planWalk,get RT(){return RT},addStop,routeTick,refreshRecords:m=>refreshRecords(m),calCurve:()=>calCurve(),calP:p=>calP(p),missW:e=>missW(e),phenShift:()=>phenShift(),zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 
 /* the shade layer: every shadow painted once onto one picture, so overlaps don't stack into dark blotches; how dark it is follows how much shade counts right now */
-function shadeShow(){return S.f.shade!==0&&SHD.polys.length>0&&SHD.sun&&SHD.sun.alt>=2*D2R}
+function shadeShow(){return S.f.shade!==0&&(SHD.polys.length>0||TSH.n>0)&&SHD.sun&&SHD.sun.alt>=2*D2R}
 function shadePaint(){if(!map||!map.getSource("shade"))return;const show=shadeShow();const L=map.getLayer("shadeimg");
   if(!show){if(L)map.setLayoutProperty("shadeimg","visibility","none");legendShade();return}
   let b=[180,90,-180,-90];for(const P of SHD.polys){if(P.b[0]<b[0])b[0]=P.b[0];if(P.b[1]<b[1])b[1]=P.b[1];if(P.b[2]>b[2])b[2]=P.b[2];if(P.b[3]>b[3])b[3]=P.b[3]}
+  const TE=TSH.on&&TSH.n&&TSH.ext?TSH.ext:null;const tdla=TSG/MLAT,tdlo=TSG/mlng(34.2);if(TE){b[0]=Math.min(b[0],(TE[2]-.5)*tdlo);b[2]=Math.max(b[2],(TE[3]+.5)*tdlo);b[1]=Math.min(b[1],(TE[0]-.5)*tdla);b[3]=Math.max(b[3],(TE[1]+.5)*tdla)}
   const mla=(b[1]+b[3])/2;const wm=(b[2]-b[0])*mlng(mla),hm=(b[3]-b[1])*MLAT;const sc=Math.min(1.4,2048/Math.max(wm,hm,1));const W=Math.max(2,Math.ceil(wm*sc)),Hh=Math.max(2,Math.ceil(hm*sc));
   const cv=document.createElement("canvas");cv.width=W;cv.height=Hh;const g=cv.getContext("2d");g.fillStyle="#26389a";g.beginPath();
   for(const P of SHD.polys){P.o.forEach((q,i)=>{const x=(q[0]-b[0])/(b[2]-b[0])*W,y=(b[3]-q[1])/(b[3]-b[1])*Hh;if(i)g.lineTo(x,y);else g.moveTo(x,y)});g.closePath()}g.fill("nonzero");
+  /* hill shadows, row by row */
+  /* one pixel per 16 m cell, then scaled up smoothly so the edges follow the ground instead of stair steps */
+  if(TE){const nw=TE[3]-TE[2]+1,nh=TE[1]-TE[0]+1;const tc=document.createElement("canvas");tc.width=nw;tc.height=nh;const tg=tc.getContext("2d");const im=tg.createImageData(nw,nh);
+    for(let i=TE[0];i<=TE[1];i++)for(let j=TE[2];j<=TE[3];j++)if(tShade(i*tdla,j*tdlo)){const q=((TE[1]-i)*nw+(j-TE[2]))*4;im.data[q]=0x26;im.data[q+1]=0x38;im.data[q+2]=0x9a;im.data[q+3]=255}tg.putImageData(im,0,0);
+    const sx=W/(b[2]-b[0]),sy=Hh/(b[3]-b[1]);g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(tc,((TE[2]-.5)*tdlo-b[0])*sx,(b[3]-(TE[1]+.5)*tdla)*sy,nw*tdlo*sx,nh*tdla*sy)}
   const url=cv.toDataURL("image/png");const co=[[b[0],b[3]],[b[2],b[3]],[b[2],b[1]],[b[0],b[1]]];const op=+(.2+.25*Math.min(1,SHD.k||0)).toFixed(2);
-  const src=map.getSource("shadeimg");if(src&&src.updateImage)src.updateImage({url,coordinates:co});else{map.addSource("shadeimg",{type:"image",url,coordinates:co})}
+  const src=map.getSource("shadeimg");/* one image update at a time: a new one while the last is still loading makes MapLibre abort it */if(src&&src.updateImage){clearTimeout(SHD.upT);const go=()=>{SHD.upAt=Date.now();try{src.updateImage({url,coordinates:co})}catch(e){}};if(Date.now()-(SHD.upAt||0)<400)SHD.upT=setTimeout(go,400);else go()}else{map.addSource("shadeimg",{type:"image",url,coordinates:co})}
   if(!map.getLayer("shadeimg"))map.addLayer({id:"shadeimg",type:"raster",source:"shadeimg",paint:{"raster-opacity":op,"raster-fade-duration":0,"raster-resampling":"linear"}},map.getLayer("bld")?"bld":undefined);
   else{map.setPaintProperty("shadeimg","raster-opacity",op);map.setLayoutProperty("shadeimg","visibility","visible")}legendShade()}
 function shadeTxt(){const s=SHD.sun;if(!s||s.alt<2*D2R)return "The sun is down, so shade doesn’t count right now.";const k=SHD.k||0;
   return `Sun ${Math.round(s.alt/D2R)}° up in the ${cmp((s.az/D2R+360)%360)}. ${k>=.55?"Strong contrast: sun lovers rank a little higher in the light, shade lovers in the shadows (at most about 12%).":k>=.2?"Mild contrast, so it only nudges the odds slightly.":"Little contrast right now (low sun or clouds), so it barely counts."}`}
 function shadeToggle(on){S.f.shade=on?1:0;saveF();const c=$("#fShade");if(c)c.checked=on;shadePaint();toast(on?"Shade map on. "+shadeTxt():"Shade map hidden. Shade still counts toward the odds")}
 function legendShade(f){const l=$("#legend");if(!l||(!f&&l.classList.contains("hidden")))return;let d=l.querySelector(".lshade");if(!d){d=document.createElement("div");d.className="lshade";l.appendChild(d)}
-  d.innerHTML=`<h4>Sun and shade</h4><div class="bl"><span class="shsw"></span><span></span></div><p class="fine"></p>`;d.querySelector(".bl span:last-child").textContent=S.f.shade!==0?"Shadow right now (buildings and big trees). Unshaded ground is in sun.":"Shade map hidden (tap 🌗 in the mode menu to show it).";d.querySelector("p").textContent=shadeTxt()+" It counts whether the map shows it or not."}
-{const _lg=legend;legend=function(){_lg();legendShade(1)}}
+  d.innerHTML=`<h4>Sun and shade</h4><div class="bl"><span class="shsw"></span><span></span></div><p class="fine"></p>`;d.querySelector(".bl span:last-child").textContent=S.f.shade!==0?"Shadow right now (buildings, big trees and hills). Unshaded ground is in sun.":"Shade map hidden (tap 🌗 in the mode menu to show it).";d.querySelector("p").textContent=shadeTxt()+" It counts whether the map shows it or not."}
+{const _lg=legend;legend=function(){_lg();legendShade(1);legendTerr(1)}}
 {const c=$("#fShade");if(c){c.checked=S.f.shade!==0;c.onchange=e=>shadeToggle(e.target.checked)}}
+/* ---------- terrain core: elevation, slope, aspect and landform from USGS 3DEP elevation (AWS Terrain Tiles, zoom 13, about 16 m a pixel).
+   The same code builds the species profiles (build_terr.js) and reads the ground on the phone, so both sides measure terrain the same way. ---------- */
+const TZ=13,TN=1<<TZ,TT=new Map();
+const TEB=[205,225,260,320,400];/* elevation bands in m (about 670, 740, 850, 1,050 and 1,310 ft): the valley floor, its edges, the foothills and the canyons above */
+const TSB=[3,10,20];/* slope bands in degrees: flat, gentle, moderate, steep */
+const TAN=["flat","north","east","south","west"];const TTN=["hollow","mid","rise"];
+function tPix(la,lo){const r=la*Math.PI/180;return [(lo+180)/360*TN*256,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*TN*256]}
+function tVal(ix,iy){const a=TT.get((ix>>8)+"_"+(iy>>8));if(!a||!a.length)return NaN;return a[(iy&255)*256+(ix&255)]}
+/* bilinear between pixel centers; NaN where no tile is loaded */
+function elevAt(la,lo){const [x,y]=tPix(la,lo);const fx=x-.5,fy=y-.5;const ix=Math.floor(fx),iy=Math.floor(fy);const dx=fx-ix,dy=fy-iy;
+  const a=tVal(ix,iy),b=tVal(ix+1,iy),c=tVal(ix,iy+1),d=tVal(ix+1,iy+1);return (a*(1-dx)+b*dx)*(1-dy)+(c*(1-dx)+d*dx)*dy}
+/* slope (degrees), the way the slope faces (compass degrees, downhill), and landform: height above the ground 150 m around (negative = a hollow, wash or canyon floor) */
+function terrAt(la,lo){const e=elevAt(la,lo);if(!(e===e))return null;const h=24;const kx=mlng(la);
+  const eE=elevAt(la,lo+h/kx),eW=elevAt(la,lo-h/kx),eN=elevAt(la+h/MLAT,lo),eS=elevAt(la-h/MLAT,lo);if(!(eE===eE&&eW===eW&&eN===eN&&eS===eS))return null;
+  const gx=(eE-eW)/(2*h),gy=(eN-eS)/(2*h);const sl=Math.atan(Math.hypot(gx,gy))*180/Math.PI;const asp=(Math.atan2(-gx,-gy)*180/Math.PI+360)%360;
+  let s=0,n=0;for(let i=0;i<12;i++){const an=i/12*2*Math.PI;const v=elevAt(la+150*Math.sin(an)/MLAT,lo+150*Math.cos(an)/kx);if(v===v){s+=v;n++}}const tpi=n>=8?e-s/n:0;
+  return {e,sl,asp,tpi}}
+function tBins(t){let eb=0;while(eb<TEB.length&&t.e>=TEB[eb])eb++;let sb=0;while(sb<TSB.length&&t.sl>=TSB[sb])sb++;
+  const ab=t.sl<5?0:1+Math.floor(((t.asp+45)%360)/90);const tb=t.tpi<-4?0:t.tpi>4?2:1;return [eb,sb,ab,tb]}
+const TDIMS=[TEB.length+1,TSB.length+1,5,3];
+/* ---------- terrain on the phone: loads the elevation tiles around you (cached for offline), reads elevation, slope, aspect and landform,
+   and turns them into gentle conditions: each species' terrain profile from its own records, sun-facing or shaded slopes, cold-air pooling,
+   and hill shadows. All of it counts whether the Terrain map style is shown or not. ---------- */
+const FMT=window.FMT||null;const TLIST=new Set(((FMT&&FMT.tiles)||[]).map(a=>a[0]+"_"+a[1]));const TPEND=new Map();let terrGen=0;
+const demBase=()=>location.href.replace(/[?#].*$/,"").replace(/[^/]*$/,"")+"dem/";
+function tKeysAround(la,lo,m){const [x0,y0]=tPix(la+m/MLAT,lo-m/mlng(la)),[x1,y1]=tPix(la-m/MLAT,lo+m/mlng(la));const out=[];
+  for(let x=Math.floor(x0/256);x<=Math.floor(x1/256);x++)for(let y=Math.floor(y0/256);y<=Math.floor(y1/256);y++)out.push(x+"_"+y);return out}
+async function tFetch(k){const [x,y]=k.split("_");const r=await fetch(demBase()+`13/${x}/${y}.png`);if(!r.ok)throw new Error("dem "+r.status);const bl=await r.blob();
+  let src=null;try{src=await createImageBitmap(bl,{colorSpaceConversion:"none",premultiplyAlpha:"none"})}catch(e){src=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(bl)})}
+  const cv=document.createElement("canvas");cv.width=cv.height=256;const g=cv.getContext("2d",{willReadFrequently:true});g.drawImage(src,0,0);const d=g.getImageData(0,0,256,256).data;
+  const a=new Float32Array(65536);for(let i=0;i<65536;i++)a[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;if(src.close)src.close();return a}
+/* starts loading the tiles within m meters; returns a promise only when something new is loading */
+function tEnsure(la,lo,m){const ps=[];for(const k of tKeysAround(la,lo,m)){if(TT.has(k)||!TLIST.has(k))continue;
+    if(!TPEND.has(k))TPEND.set(k,tFetch(k).then(a=>{TT.set(k,a)},()=>{TT.set(k,new Float32Array(0))}).finally(()=>TPEND.delete(k)));ps.push(TPEND.get(k))}
+  return ps.length?Promise.all(ps):null}
+let terrRe=null;function terrLoad(la,lo,R){const p=tEnsure(la,lo,Math.max(R,400)+2800);if(!p||terrRe)return;terrRe=p.then(()=>{terrRe=null;terrGen++;TPT.clear();TSH.m.clear();SHD.key="";if(TVIS.on)terrPaint();recalc(true)})}
+/* ground around you: the same sample points as the habitat mix (center counts 3x, rings out to your radius) */
+const TPT=new Map();
+function tPtAt(la,lo){const k=Math.round(la*7000)+"_"+Math.round(lo*7000);let v=TPT.get(k);if(v===undefined){const t=terrAt(la,lo);v=t?{t,b:tBins(t)}:null;if(TPT.size>20000)TPT.clear();TPT.set(k,v)}return v}
+function terrMix(la,lo,R){const M=TDIMS.map(n=>new Array(n).fill(0));let tw=0,miss=0;const add=(a,b,w)=>{const p=tPtAt(a,b);if(!p){miss+=w;return}p.b.forEach((v,d)=>{M[d][v]+=w});tw+=w};
+  add(la,lo,3);for(const [fr,n] of [[.2,6],[.45,10],[.7,14],[1,18]])for(let i=0;i<n;i++){const p=offset(la,lo,R*fr,i/n*2*Math.PI+fr);add(p[0],p[1],1/(1+fr*2))}
+  if(!tw||tw<miss)return null;for(const m of M)for(let i=0;i<m.length;i++)m[i]/=tw;const c=tPtAt(la,lo);return {M,c:c?c.t:null}}
+/* a species' terrain fit: how much more (or less) often it's logged on ground like this than other species of its kind, shrunk toward 1 for species with few records */
+const TA=8,TW=[.45,.35,.35,.35];
+function tProf(id){const a=FMT&&FMT.sp[id];if(!a)return null;const k=sK(id);const g=FMT.bg[k];if(!g)return null;const s=[];let o=0;for(const n of TDIMS){s.push(a.slice(o,o+n));o+=n}return {s,g}}
+function terrFac(id,M,parts){const P=tProf(id);if(!P||!M)return 1;let L=0;for(let d=0;d<4;d++){const s=P.s[d],g=P.g[d];const n=s.reduce((x,y)=>x+y,0);if(n<5)return 1;const G=g.reduce((x,y)=>x+y,0);let f=0;
+    for(let b=0;b<TDIMS[d];b++){if(!M[d][b])continue;const p=(g[b]+1)/(G+TDIMS[d]);f+=M[d][b]*((s[b]+TA*p)/(n+TA))/p}const l=TW[d]*Math.log(f);L+=l;if(parts)parts.push([d,l])}
+  return Math.max(.7,Math.min(1.45,Math.exp(L)))}
+function terrPtFac(id,la,lo){const p=tPtAt(la,lo);if(!p)return 1;return terrFac(id,TDIMS.map((n,d)=>{const v=new Array(n).fill(0);v[p.b[d]]=1;return v}))}
+const ft=m=>Math.round(m*3.2808);const ftT=m=>ft(m).toLocaleString()+" ft";
+function tBandTxt(d,b){if(d===0){const E=TEB;return b===0?`ground below ${ftT(E[0])}`:b===E.length?`ground above ${ftT(E[E.length-1])}`:`ground at ${ftT(E[b-1])}–${ftT(E[b])}`}
+  if(d===1)return ["flat ground","gentle slopes","moderate slopes","steep slopes"][b];if(d===2)return b?TAN[b]+"-facing slopes":"level ground";return ["low ground (washes, hollows and canyon floors)","mid-slope or level ground","ridges and rises"][b]}
+function terrWhy(id,C,f,parts){if(!C.T||Math.abs(f-1)<.15||!parts.length)return;const top=parts.slice().sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];const d=top[0];const M=C.T.M[d];let b=0;for(let i=1;i<M.length;i++)if(M[i]>M[b])b=i;
+  return ["⛰️",f>1?`Often logged on ${tBandTxt(d,b)} like here`:`Seldom logged on ${tBandTxt(d,b)} like here`]}
+/* the slope you stand on vs the sun: share of direct sun compared with flat ground */
+function slopeSun(t,sun){if(!t||!sun||sun.alt<=0)return 1;const sl=t.sl*D2R,as=t.asp*D2R;const ci=Math.sin(sun.alt)*Math.cos(sl)+Math.cos(sun.alt)*Math.sin(sl)*Math.cos(sun.az-as);return Math.max(0,Math.min(2.5,ci/Math.sin(sun.alt)))}
+/* microclimate: sun-facing slopes warm up early on cool days and bake in the heat; slopes facing away stay cool; cold air pools in low spots on clear, still nights. Small, about ±8% at most. */
+function terrMicroF(id,C,why){const t=C.T&&C.T.c;if(!t||sK(id)!=="a")return 1;const w=S.wx&&S.wx.cur;if(!w)return 1;const T=w.temperature_2m,cc=w.cloud_cover!=null?w.cloud_cover:30;const s=SP[id];const nightOnly=(s[7]&12)&&!(s[7]&3);
+  const sun=sunPos(tnow(),S.la,S.lo);if(sun.alt>5*D2R&&cc<70&&t.sl>=6&&!nightOnly&&sunPref(id)!==-1){const r=slopeSun(t,sun);const k=(70-cc)/70;
+    if(T<70&&r>1.15){const f=1+Math.min(.08,(r-1)*.12)*k;if(f>1.03)why.push(["⛰️",`This slope faces the sun (${Math.round((r-1)*100)}% more direct sun than flat ground), so it warms up early on a cool day`]);return f}
+    if(T>=88&&r>1.15){const f=1-.07*k;why.push(["⛰️","A sun-baked slope in this heat: most bugs hide or move to the shady side"]);return f}
+    if(T<62&&r<.75){const f=1-.06*k;why.push(["⛰️","This slope faces away from the sun and stays cool, so bugs warm up slowly here"]);return f}return 1}
+  if(sun.alt<-3*D2R&&t.tpi<-5&&cc<35&&(w.wind_speed_10m||0)<6&&(s[7]&12)){why.push(["⛰️","Cold air pools in this low spot on clear, still nights, so night bugs are a little slower here"]);return .95}return 1}
+/* hill shadows: a point is in shadow when the slope faces away from the sun or higher ground blocks it (marching toward the sun up to 2.7 km) */
+const TSH={m:new Map(),on:false,sun:null,n:0,ext:null};const TSD=[24,40,60,85,120,170,240,340,480,680,960,1350,1900,2700];
+function tShadowPt(la,lo,sun){const e0=elevAt(la,lo);if(!(e0===e0))return false;const kx=mlng(la);const h=16;const eE=elevAt(la,lo+h/kx),eW=elevAt(la,lo-h/kx),eN=elevAt(la+h/MLAT,lo),eS=elevAt(la-h/MLAT,lo);
+  if(eE===eE&&eW===eW&&eN===eN&&eS===eS){const gx=(eE-eW)/(2*h),gy=(eN-eS)/(2*h);const sl=Math.atan(Math.hypot(gx,gy)),as=Math.atan2(-gx,-gy);if(Math.sin(sun.alt)*Math.cos(sl)+Math.cos(sun.alt)*Math.sin(sl)*Math.cos(sun.az-as)<=.02)return true}
+  const tanA=Math.tan(sun.alt),ca=Math.cos(sun.az),sa=Math.sin(sun.az);for(const d of TSD){const e=elevAt(la+d*ca/MLAT,lo+d*sa/kx);if(e===e&&(e-e0-1)/d>tanA)return true}return false}
+const TSG=16;function tsKey(la,lo){const dla=TSG/MLAT,dlo=TSG/mlng(34.2);return [Math.round(la/dla),Math.round(lo/dlo)]}
+function tShade(la,lo){if(!TSH.on)return false;const [i,j]=tsKey(la,lo);const k=i*1e6+j;let v=TSH.m.get(k);if(v===undefined){const dla=TSG/MLAT,dlo=TSG/mlng(34.2);v=tShadowPt(i*dla,j*dlo,TSH.sun);if(TSH.m.size>60000)TSH.m.clear();TSH.m.set(k,v)}return v}
+function tShadeCalc(la,lo,R,sun){TSH.m.clear();TSH.n=0;TSH.ext=null;TSH.near=false;TSH.on=!!(sun&&sun.alt>=2*D2R&&sun.alt<=60*D2R&&elevAt(la,lo)===elevAt(la,lo));TSH.sun=sun;if(!TSH.on)return;
+  const ext=Math.min(R+120,650);const dla=TSG/MLAT,dlo=TSG/mlng(34.2);const [ci,cj]=tsKey(la,lo);const ni=Math.ceil(ext/TSG),nj=Math.ceil(ext/TSG);let n=0,nr=0;
+  for(let i=ci-ni;i<=ci+ni;i++)for(let j=cj-nj;j<=cj+nj;j++){if(tShade(i*dla,j*dlo)){n++;if(dist(la,lo,i*dla,j*dlo)<=60)nr++}}TSH.n=n;TSH.near=nr>0;TSH.ext=[ci-ni,ci+ni,cj-nj,cj+nj]}
+/* ---------- Terrain map style: hillshade lit from the real sun, contour lines every 25 ft (labels every 100 ft), and raised ground in 3D ---------- */
+const TVIS={on:LS.get("fm_terr",0)===1,cgen:-1};
+function terrBounds(){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const k of TLIST){const [x,y]=k.split("_").map(Number);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const lo=x=>x/TN*360-180,la=y=>Math.atan(Math.sinh(Math.PI*(1-2*y/TN)))*180/Math.PI;return [lo(x0),la(y1+1),lo(x1+1),la(y0)]}
+function terrSrc(){if(!map||!TLIST.size)return false;if(!map.getSource("dem")){const o={type:"raster-dem",tiles:[demBase()+"{z}/{x}/{y}.png"],tileSize:256,encoding:"terrarium",minzoom:13,maxzoom:13,bounds:terrBounds()};map.addSource("dem",o);map.addSource("demT",Object.assign({},o))}
+  if(!map.getSource("contours"))map.addSource("contours",{type:"geojson",data:{type:"FeatureCollection",features:[]}});return true}
+function terrBefore(){const L=map.getStyle().layers;const i=L.findIndex(l=>l.type==="line"||l.type==="symbol"||l.type==="fill-extrusion");return i>=0?L[i].id:undefined}
+function terrPaint(){if(!map||!mapReady)return;if(!TVIS.on){for(const id of ["hills","contour","contourlab"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility","none");if(map.getTerrain&&map.getTerrain())map.setTerrain(null);legendTerr();return}
+  if(!terrSrc())return;const sun=sunPos(tnow(),S.la!=null?S.la:34.2,S.lo!=null?S.lo:-118.5);const dir=sun.alt>2*D2R?((sun.az/D2R)+360)%360:315;
+  if(!map.getLayer("hills"))map.addLayer({id:"hills",type:"hillshade",source:"dem",paint:{"hillshade-exaggeration":.6,"hillshade-shadow-color":"#3b3a52","hillshade-highlight-color":"#fffdf5","hillshade-accent-color":"#5c5a70","hillshade-illumination-anchor":"map","hillshade-illumination-direction":dir}},terrBefore());
+  else{map.setLayoutProperty("hills","visibility","visible");map.setPaintProperty("hills","hillshade-illumination-direction",dir)}
+  if(!map.getLayer("contour")){const b=map.getLayer("bld")?"bld":undefined;map.addLayer({id:"contour",type:"line",source:"contours",paint:{"line-color":"#7a5a2b","line-opacity":["case",["get","maj"],.55,.28],"line-width":["case",["get","maj"],1.2,.6]}},b);
+    map.addLayer({id:"contourlab",type:"symbol",source:"contours",filter:["==",["get","maj"],1],minzoom:14.5,layout:{"symbol-placement":"line","text-field":["get","lab"],"text-font":["Noto Sans Regular"],"text-size":10,"symbol-spacing":320},paint:{"text-color":"#6b4c20","text-halo-color":"rgba(255,255,255,.8)","text-halo-width":1.2}},b)}
+  else for(const id of ["contour","contourlab"])map.setLayoutProperty(id,"visibility","visible");
+  terrContours();terr3D();legendTerr()}
+function terr3D(){if(!map||!map.setTerrain)return;const want=TVIS.on&&S.pitch&&terrSrc();const cur=map.getTerrain&&map.getTerrain();if(want&&!cur)map.setTerrain({source:"demT",exaggeration:1.5});else if(!want&&cur)map.setTerrain(null)}
+/* contour lines from the loaded tiles (marching squares between pixel centers, joined into lines) */
+function terrContours(){const src=map&&map.getSource("contours");if(!src||TVIS.cgen===terrGen+"|"+TT.size)return;TVIS.cgen=terrGen+"|"+TT.size;const IV=25/3.2808;const segs=new Map();const add=(lv,a,b)=>{let s=segs.get(lv);if(!s)segs.set(lv,s=[]);s.push([a,b])};
+  for(const [k,arr] of TT){if(!arr.length)continue;const [tx,ty]=k.split("_").map(Number);for(let py=0;py<256;py++)for(let px=0;px<256;px++){const ix=tx*256+px,iy=ty*256+py;
+    const v0=arr[py*256+px],v1=px<255?arr[py*256+px+1]:tVal(ix+1,iy),v2=py<255?(px<255?arr[(py+1)*256+px+1]:tVal(ix+1,iy+1)):tVal(ix+1,iy+1),v3=py<255?arr[(py+1)*256+px]:tVal(ix,iy+1);
+    if(!(v1===v1&&v2===v2&&v3===v3))continue;const mn=Math.min(v0,v1,v2,v3),mx=Math.max(v0,v1,v2,v3);let l=Math.ceil(mn/IV);
+    for(;l*IV<mx;l++){const L=l*IV;const c=(v0>=L?8:0)|(v1>=L?4:0)|(v2>=L?2:0)|(v3>=L?1:0);if(c===0||c===15)continue;
+      const T=["t",ix,iy,(L-v0)/(v1-v0)],Rr=["r",ix+1,iy,(L-v1)/(v2-v1)],B=["t",ix,iy+1,(L-v3)/(v2-v3)],Le=["r",ix,iy,(L-v0)/(v3-v0)];
+      const P={1:[[Le,B]],2:[[B,Rr]],3:[[Le,Rr]],4:[[T,Rr]],5:[[Le,T],[B,Rr]],6:[[T,B]],7:[[Le,T]],8:[[Le,T]],9:[[T,B]],10:[[T,Rr],[Le,B]],11:[[T,Rr]],12:[[Le,Rr]],13:[[B,Rr]],14:[[Le,B]]}[c];for(const [a,b] of P)add(l,a,b)}}}
+  const ll=e=>{const x=(e[0]==="t"?e[1]+e[3]:e[1])+.5,y=(e[0]==="t"?e[2]:e[2]+e[3])+.5;const lo=x/(TN*256)*360-180;const la=Math.atan(Math.sinh(Math.PI*(1-2*y/(TN*256))))*180/Math.PI;return [+lo.toFixed(6),+la.toFixed(6)]};
+  const ek=e=>e[0]+e[1]+"_"+e[2];const feats=[];
+  for(const [lv,ss] of segs){const by=new Map();ss.forEach((s,i)=>{for(const e of s){const k=ek(e);let a=by.get(k);if(!a)by.set(k,a=[]);a.push(i)}});const used=new Uint8Array(ss.length);
+    for(let i=0;i<ss.length;i++){if(used[i])continue;used[i]=1;const line=[ss[i][0],ss[i][1]];for(const dir of [1,0]){for(;;){const end=dir?line[line.length-1]:line[0];const nx=(by.get(ek(end))||[]).find(j=>!used[j]);if(nx==null)break;used[nx]=1;const s=ss[nx];const o=ek(s[0])===ek(end)?s[1]:s[0];if(dir)line.push(o);else line.unshift(o)}}
+      if(line.length<4)continue;const fv=Math.round(lv*25);feats.push({type:"Feature",properties:{maj:fv%100===0?1:0,lab:fv.toLocaleString()+" ft"},geometry:{type:"LineString",coordinates:line.map(ll)}})}}
+  src.setData({type:"FeatureCollection",features:feats})}
+function terrToggle(on){TVIS.on=!!on;LS.set("fm_terr",on?1:0);const c=$("#fTerr");if(c)c.checked=TVIS.on;if(S.la!=null)terrLoad(S.la,S.lo,S.f.rad);terrPaint();
+  toast(on?`Terrain on: hill shading lit from the real sun and contour lines every 25 ft${S.pitch?", with the ground raised in 3D":". Switch to 3D to raise the ground"}.`:"Terrain hidden. Elevation, slopes and hill shadows still count toward the odds")}
+function terrTxt(t){if(!t)return "";const f=t.sl<3?"flat ground":`a ${Math.round(t.sl)}° slope facing ${TAN[1+Math.floor(((t.asp+45)%360)/90)]}`;return `${ftT(t.e)} · ${f}${t.tpi<-4?" · low ground":t.tpi>4?" · on a rise":""}`}
+function legendTerr(f){const l=$("#legend");if(!l||(!f&&l.classList.contains("hidden")))return;let d=l.querySelector(".lterr");if(!d){d=document.createElement("div");d.className="lterr";l.appendChild(d)}
+  d.innerHTML=`<h4>Terrain</h4><p class="fine"></p>`;d.querySelector("p").textContent=(TVIS.on?"Hill shading is lit from where the sun is now. Thin brown lines every 25 ft, labeled every 100 ft. In 3D the ground is raised 1.5×.":"Terrain hidden (⛰️ in the mode menu shows it).")+" Elevation, slope, the way a slope faces, low ground vs rises and hill shadows count toward the odds either way. Elevation: USGS 3DEP via AWS Terrain Tiles, about 16 m detail."}
+{const c=$("#fTerr");if(c){c.checked=TVIS.on;c.onchange=e=>terrToggle(e.target.checked)}}
 /* ---------- light where you stand: sun height, clouds, and the building and tree shadows around you, in tiers like the wind chip ---------- */
 const LLV=[["Dark","🌑","#495057"],["Dim","🌆","#7048e8"],["Shade","🌳","#26389a"],["Soft light","⛅","#1c7ed6"],["Sunny","☀️","#e67700"],["Harsh sun","🔆","#c92a2a"]];
 function litNow(){if(S.la==null)return null;const t=tnow();const sun=sunPos(t,S.la,S.lo);const alt=sun.alt/D2R;const w=S.wx&&S.wx.cur;const cc=w&&w.cloud_cover!=null?w.cloud_cover:null;const c=(cc==null?20:cc)/100;const T=w&&w.temperature_2m!=null?w.temperature_2m:70;
@@ -2224,8 +2340,8 @@ function litNow(){if(S.la==null)return null;const t=tnow();const sun=sunPos(t,S.
   if(alt<2){o.L=1;o.name=LLV[1][0];o.ic=LLV[1][1];o.where="twilight";o.lux=Math.round(Math.max(1,400*Math.pow(10,(alt+6)/2.2)/10));return o}
   /* clear sky (Haurwitz), then clouds (Kasten-Czeplak); about a sixth of clear-sky light is diffuse sky light, more under clouds */
   const sa=Math.sin(sun.alt);const clear=1098*sa*Math.exp(-.057/sa);const ghi=clear*(1-.75*Math.pow(c,3.4));const dif=Math.min(ghi,clear*(.16+.3*c));const beam=Math.max(0,ghi-dif);
-  const sh=o.alt>=2&&inShade(S.la,S.lo);let g=ghi;void beam;
-  if(sh){g=dif;o.where="shadow"}
+  const sh=o.alt>=2&&inShade(S.la,S.lo);let g=ghi;
+  if(sh){g=dif;o.where="shadow";o.hill=!polyShade(S.la,S.lo)}else{const tp=tPtAt(S.la,S.lo);if(tp&&tp.t.sl>=3){o.slope=tp.t;o.sr=slopeSun(tp.t,sun);g=dif+beam*o.sr}}
   o.wm2=Math.round(g);o.lux=Math.round(g*110);o.ghi=Math.round(ghi);
   o.L=g<60?1:g<250?2:g<550?3:(g>=900||(g>=650&&T>=88))?5:4;o.name=o.L===2&&!sh?"Low light":LLV[o.L][0];o.ic=o.L===2&&!sh?"🌥️":LLV[o.L][1];return o}
 function showLight(){const el=$("#btnLight");if(!el)return;const o=litNow();if(!o){el.classList.add("hidden");return}el.classList.remove("hidden");const L=o.L;
@@ -2238,8 +2354,8 @@ function openLight(){const o=litNow();if(!o)return;const L=o.L;const M=S.lastCal
     ["Peak for sun lovers: butterflies, bees, grasshoppers, dragonflies, robber flies and jumping spiders","Butterflies bask with open wings on sunny ground, rocks and walls","Shade lovers move under cover: check under rocks, bark and leaf litter"],
     ["Glare and heat: many insects rest in shade, and above 93°F even sun lovers hide","Check the shady side of shrubs, walls and trees; flowers are busiest in the morning","For photos, step into open shade: direct sun blows out highlights"]][L].slice();
   const sub=[o.alt>=-6?`Sun ${Math.max(-6,Math.round(o.alt))}° ${o.alt<0?"below the horizon":"up"} in the ${cmp((o.sun.az/D2R+360)%360)}`:"Sun is down",
-    {night:"",twilight:"",shadow:"You're inside a shaded zone on the map (building or tree shadow)",sun:o.alt>=2?(o.L===2?"Open ground, but the sun is low or clouded":"You're in direct sun, outside the shaded zones"):""}[o.where],o.cc!=null?Math.round(o.cc)+"% cloud":""].filter(Boolean).join(" · ");
-  const fr=SHD.polys.length&&o.alt>=2?(SHD.fr!=null?SHD.fr:shadeFrac(S.la,S.lo,60)):null;
+    {night:"",twilight:"",shadow:o.hill?"You're in a hill's shadow (the sun is behind higher ground)":"You're inside a shaded zone on the map (building or tree shadow)",sun:o.alt>=2?(o.L===2?"Open ground, but the sun is low or clouded":"You're in direct sun, outside the shaded zones"):""}[o.where],o.cc!=null?Math.round(o.cc)+"% cloud":""].filter(Boolean).join(" · ");
+  const fr=(SHD.polys.length||TSH.n)&&o.alt>=2?(SHD.fr!=null?SHD.fr:shadeFrac(S.la,S.lo,60)):null;
   const up=[],down=[];if(M)for(const r of M.res){if(!r.why)continue;for(const [ic,t] of r.why){if(ic!=="☀️"&&ic!=="🌳")continue;if(/^(Plenty of shade|Sunny ground)/.test(t)){up.push([r,t]);break}if(/^(Little shade|Mostly shaded)/.test(t)){down.push([r,t]);break}}}
   const li=arr=>arr.slice(0,8).map(([r,t])=>`<li data-id="${r.id}"><span class="th" style="${thumbCss(r.id)}"></span><b>${esc(sN(r.id))}</b><small>${esc(t)}</small></li>`).join("");
   const lvl=o.lux>=1000?`about ${(Math.round(o.lux/1000)*1000).toLocaleString()} lux`:L===0?"dark":`about ${o.lux} lux`;
@@ -2247,7 +2363,7 @@ function openLight(){const o=litNow();if(!o)return;const L=o.L;const M=S.lastCal
    <div class="wscale">${LLV.map((v,i)=>`<span class="${i===L?"on":""}" style="--wc:${v[2]}">${v[0].replace(" sun","").replace(" light","")}</span>`).join("")}</div></div></div>
    <ul class="why">${(L===2&&o.where!=="shadow"?["Low sun or thick clouds: the light is soft everywhere, so shaded zones barely differ from open ground","Sun lovers slow down and bask on the brightest surfaces they can find","Cool, moist ground stays good for snails, isopods and fungi"]:PH).map(t=>`<li><span>${o.ic}</span><span>${esc(t)}</span></li>`).join("")}
    ${fr!=null?`<li><span>🗺️</span><span>${Math.round(fr*100)}% of the ground within 60 m of you is in shadow right now. ${SHD.k>=.55?"Strong contrast, so sun and shade lovers sort themselves out.":SHD.k>=.2?"Mild contrast, so it only nudges the odds.":"Low contrast, so it barely matters right now."}</span></li>`:""}
-   <li><span>📏</span><span>Dark: sun down · Dim: twilight, or under 60 W/m² · Shade: inside a shaded zone on the map, or under 250 W/m² (about 27,000 lux) on open ground (“Low light”) · Soft: 250–550 · Sunny: 550–900 · Harsh: over 900, or over 650 when it’s 88°F or hotter. Worked out from the sun’s height, cloud cover, and the building and tree shadows mapped around you; unmapped trees and awnings aren’t known.</span></li></ul>
+   <li><span>📏</span><span>Dark: sun down · Dim: twilight, or under 60 W/m² · Shade: inside a shaded zone on the map, or under 250 W/m² (about 27,000 lux) on open ground (“Low light”) · Soft: 250–550 · Sunny: 550–900 · Harsh: over 900, or over 650 when it’s 88°F or hotter. Worked out from the sun’s height, cloud cover, the slope you’re on, and the building, tree and hill shadows mapped around you; unmapped trees and awnings aren’t known.</span></li>${o.slope&&o.sr!=null&&Math.abs(o.sr-1)>=.05?`<li><span>⛰️</span><span>You’re on ${esc(terrTxt(o.slope))}: it gets ${Math.round(Math.abs(o.sr-1)*100)}% ${o.sr>1?"more":"less"} direct sun than flat ground right now.</span></li>`:""}</ul>
    ${up.length?`<h4 style="margin:12px 0 4px">⬆️ Helped by the light around you</h4><ul class="plist">${li(up)}</ul>`:""}
    ${down.length?`<h4 style="margin:12px 0 4px">⬇️ Held back by the light around you</h4><ul class="plist">${li(down)}</ul>${down.length>8?`<p class="fine">…and ${down.length-8} more.</p>`:""}`:""}
    ${!up.length&&!down.length?`<p class="fine">${L<=1?"Shade doesn’t count at night or dusk; the night factors take over.":"The light around you isn’t changing any odds right now."}</p>`:""}
@@ -2255,5 +2371,5 @@ function openLight(){const o=litNow();if(!o)return;const L=o.L;const M=S.lastCal
   card.classList.remove("hidden");card.scrollTop=0;$("#cX").onclick=closeCard}
 {const _sw=showWind;showWind=function(){_sw();showLight()}}
 {const b=$("#btnLight");if(b)b.onclick=openLight;setInterval(()=>{if(!document.hidden)showLight()},15000)}
-Object.defineProperty(window.__FMT,"ED",{get:()=>ED});Object.assign(window.__FMT,{stayMin,pinStay,litNow,showLight,openLight,shadePaint,shadeToggle,shadeTxt,zoneMenu,trapMenu,radiusEdit,posEdit,closeEd,plaus,lookAlike,laPool,sunPos,moonPos,moonPhase,moonNow,shadeCalc,SHD,inShade,shadeF,sunPref,shadeShift,sndFeat,sndMatch,SND,openListen,heardSave,surveySetup,openSurvey,survFinish,SURV,survCSV,trapSheet,openTrap,trapCheck,trapRank,trapWindows,trapFit,TL,trapGeo,drawTrapZones,trapICS,trapObjs,trapForTargets,saveFile});Object.defineProperties(window.__FMT,{SV:{get:()=>SV},TRP:{get:()=>TRP},LSN:{get:()=>LSN},LV:{get:()=>LV}});
+Object.defineProperty(window.__FMT,"ED",{get:()=>ED});Object.assign(window.__FMT,{MK,tapHab,terrAt,elevAt,terrMix,terrFac,terrPtFac,tPtAt,tShade,tShadeCalc,TSH,TT,TVIS,terrToggle,terrPaint,terrContours,slopeSun,terrMicroF,polyShade,terrTxt,stayMin,pinStay,litNow,showLight,openLight,shadePaint,shadeToggle,shadeTxt,zoneMenu,trapMenu,radiusEdit,posEdit,closeEd,plaus,lookAlike,laPool,sunPos,moonPos,moonPhase,moonNow,shadeCalc,SHD,inShade,shadeF,sunPref,shadeShift,sndFeat,sndMatch,SND,openListen,heardSave,surveySetup,openSurvey,survFinish,SURV,survCSV,trapSheet,openTrap,trapCheck,trapRank,trapWindows,trapFit,TL,trapGeo,drawTrapZones,trapICS,trapObjs,trapForTargets,saveFile});Object.defineProperties(window.__FMT,{SV:{get:()=>SV},TRP:{get:()=>TRP},LSN:{get:()=>LSN},LV:{get:()=>LV}});
 })();
