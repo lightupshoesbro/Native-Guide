@@ -317,3 +317,8 @@ body.editing #fab,body.editing #legend{display:none}
 #live .lvframe .lvzl.on{opacity:1;background:rgba(0,0,0,.55)}
 #live .lvb.hidden{display:none}#live .lvb.on{background:#ffd43b;color:#111}#live .lvb.pulse{animation:lvpulse 1.4s ease-in-out infinite}
 @keyframes lvpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,212,59,.7)}50%{box-shadow:0 0 0 8px rgba(255,212,59,0)}}
+/* mode menu: four tools in one row, and the menu never runs off the top of the screen (it scrolls instead) */
+.modemenu{max-height:calc(100vh - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 170px);max-height:calc(100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 170px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.modemenu .mmtools{grid-template-columns:repeat(4,1fr);gap:2px}.modemenu .mmtools button{padding:6px 2px;font-size:18px}.modemenu .mmtools button b{font-size:10.5px;line-height:1.15}
+@media (max-height:820px){.modemenu button{padding:5px 10px}.modemenu button small{font-size:11px;line-height:1.2}}
+.modemenu .mmtools{position:sticky;bottom:-6px;background:#fffdf7;margin-bottom:-6px;padding-bottom:6px;z-index:1}
