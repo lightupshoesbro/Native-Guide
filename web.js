@@ -285,3 +285,11 @@ window.fjDrainMap=function(){const F=window.__FJ;if(!F||!F.mapFind)return;let q=
   if(n){try{F.renderAll()}catch(e){}}};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>window.fjDrainMap(),300)});
 setTimeout(()=>window.fjDrainMap(),1500);
+/* ---------- endemic and threatened tags on species cards (status.js, shared with the map) ---------- */
+(function(){const css=document.createElement("style");css.textContent=".tag.st-end{background:#d3f0ec;color:#0b5d55}.tag.st-thr{background:#fde2e1;color:#a61e1e}.tag.st-risk{background:#fff0cc;color:#7a4f00}";document.head.appendChild(css);
+  const sc=document.createElement("script");sc.src="status.js";document.head.appendChild(sc);let bySci=null;
+  const idOf=sci=>{const F=window.__FJ;if(!F||!F.D)return null;if(!bySci){bySci=new Map();for(const [id,s] of Object.entries(F.D.sp))if(s.s)bySci.set(s.s,id)}return bySci.get(sci)||null};
+  function paint(){if(!window.SPST)return;for(const h of document.querySelectorAll(".dhead")){const t=h.querySelector(".tags"),sci=h.querySelector(".sci");if(!t||!sci)continue;const id=idOf(sci.textContent.trim());if(!id)continue;
+      const html=window.SPST.tags(id,"tag");if(t.dataset.st===html)continue;t.querySelectorAll(".st-end,.st-thr,.st-risk").forEach(e=>e.remove());if(html)t.insertAdjacentHTML("beforeend",html);t.dataset.st=html}}
+  let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;paint()})}).observe(document.body,{childList:true,subtree:true});
+  sc.onload=()=>{paint();setTimeout(()=>{const F=window.__FJ;if(F&&F.D)window.SPST.ensure(Object.keys(F.D.sp),paint)},6000)}})();

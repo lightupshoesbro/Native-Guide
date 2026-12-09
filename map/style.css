@@ -322,3 +322,4 @@ body.editing #fab,body.editing #legend{display:none}
 .modemenu .mmtools{grid-template-columns:repeat(4,1fr);gap:2px}.modemenu .mmtools button{padding:6px 2px;font-size:18px}.modemenu .mmtools button b{font-size:10.5px;line-height:1.15}
 @media (max-height:820px){.modemenu button{padding:5px 10px}.modemenu button small{font-size:11px;line-height:1.2}}
 .modemenu .mmtools{position:sticky;bottom:-6px;background:#fffdf7;margin-bottom:-6px;padding-bottom:6px;z-index:1}
+#card .pill.st-end{background:#0c8599}#card .pill.st-thr{background:#c92a2a}#card .pill.st-risk{background:#e67700}
