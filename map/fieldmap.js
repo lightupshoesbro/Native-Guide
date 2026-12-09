@@ -1516,7 +1516,9 @@ function trackSet(t){TRK=t;trkLast="";LS.set("fm_trk",t);if(!t){if(trkM){trkM.re
 /* keep a tracked bubble where it was when you picked it, so the pointer and the bubble stay together while you walk */
 function trkPin(capped,all){if(!TRK||!TRK.key||TRK.key.startsWith("pt:"))return capped;let b=capped.find(x=>x.key===TRK.key);
   if(!b){b=(all||[]).find(x=>x.key===TRK.key);if(b)capped=capped.concat([b])}
-  if(b){b.la=TRK.la;b.lo=TRK.lo;b.d=S.la!=null?dist(S.la,S.lo,b.la,b.lo):b.d}TRK.gone=!b;return capped}
+  /* a bubble that now sits on your own find stays on the find: the tracker moves to it instead of dragging the bubble back to where you started tracking */
+  if(b&&b.mine&&b.mine.custom){if(TRK.la!==b.la||TRK.lo!==b.lo){TRK.la=b.la;TRK.lo=b.lo;LS.set("fm_trk",TRK);trkLast="";if(trkM)trkM.setLngLat([b.lo,b.la])}}
+  else if(b){b.la=TRK.la;b.lo=TRK.lo;b.d=S.la!=null?dist(S.la,S.lo,b.la,b.lo):b.d}TRK.gone=!b;return capped}
 function trkSync(want){if(!TRK||!trkM)return;let o=null;for(const v of want.values())if(v.key===TRK.key){o=v;break}
   const ll=o?[o.dlo!=null?o.dlo:o.lo,o.dla!=null?o.dla:o.la]:[TRK.lo,TRK.la];trkM.setLngLat(ll)}
 function bearing(la1,lo1,la2,lo2){const y=(lo2-lo1)*mlng(la1),x=(la2-la1)*MLAT;return (Math.atan2(y,x)*180/Math.PI+360)%360}
