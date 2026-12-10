@@ -58,6 +58,18 @@ const S={la:null,lo:null,acc:null,spd:0,demo:false,mode:LS.get("fm_mode","auto")
   f:Object.assign({col:{blue:1,green:1,grey:1,red:1},kind:{a:1,p:1,f:1},grp:{},rad:400,native:false,plants:true},LS.get("fm_f",{})),
   wx:null,live:[],near:[],nearAt:null,liveAt:0,nearT:0,wxT:0,offline:false,lastCalc:null,bub:[],plants:[]};
 const LOG=LS.get("fm_log",[]);
+/* Dec 10: each find also stores the conditions it was made in (habitat, weather, shade, terrain, your own spots), so the journal's mastery ladders can ask for finds under specific conditions. Fields only get added; nothing else in the entry changes. */
+LOG.push=function(...a){for(const e of a)try{if(e&&!e.miss)fmCtx(e,true)}catch(x){}return Array.prototype.push.apply(this,a)};
+function fmCtx(e,live){if(!e||e.la==null)return e;
+  if(e.hab==null){try{const h=habAt(e.la,e.lo);if(h)e.hab=h}catch(x){}}
+  if(live){try{const w=S.wx&&S.wx.cur;if(w&&tnow()-(S.wx.t||0)<3*36e5)e.wx={T:Math.round(w.temperature_2m),c:w.weather_code,ws:Math.round(w.wind_speed_10m||0),cc:w.cloud_cover==null?null:Math.round(w.cloud_cover),r7:Math.round(S.wx.rain7||0),d:w.is_day}}catch(x){}
+    try{e.sh=inShade(e.la,e.lo)?1:0}catch(x){}}
+  if(e.tr==null){try{const t=terrAt(e.la,e.lo);if(t&&t.e===t.e)e.tr={el:Math.round(t.e),sl:Math.round(t.sl||0),as:Math.round(t.asp||0)}}catch(x){}}
+  try{const z=[];for(const u of UZ){if(u.la==null||(u.t||0)>e.t+6e5)continue;const d=dist(e.la,e.lo,u.la,u.lo);if(d<=(u.r||25))z.push(u.type||"spot")}if(z.length)e.zt=[...new Set(z)]}catch(x){}
+  return e}
+/* fill in habitat and terrain for older finds and for finds checked off in the journal with GPS (once, a few seconds after the map opens) */
+setTimeout(()=>{try{let n=0;for(const e of LOG)if(!e.miss&&e.la!=null&&(e.hab==null||e.tr==null)){fmCtx(e,false);n++}if(n)LS.set("fm_log",LOG);
+  let G=[];try{G=JSON.parse(localStorage.getItem("fj-geo-finds")||"[]")}catch(x){}let m=0;for(const e of G)if(e.la!=null&&(e.hab==null||e.tr==null)){fmCtx(e,false);m++}if(m)localStorage.setItem("fj-geo-finds",JSON.stringify(G))}catch(x){}},9000);
 /* a camera save can add a "found it" twin (auto:1, same species, a moment later) next to your pin: keep it on the pin, also after the pin is moved */
 function syncTwins(e){let n=0;if(!e||!e.custom)return 0;for(const x of LOG)if(x!==e&&x.auto&&x.id===e.id&&x.t>=e.t&&x.t-e.t<=5&&(x.la!==e.la||x.lo!==e.lo)){x.la=e.la;x.lo=e.lo;n++}return n}
 {let n=0;for(const e of LOG){if(typeof e.id==="string"&&e.id.trim()!==""&&!isNaN(+e.id)){e.id=+e.id;n++}if(typeof e.la==="string"){e.la=+e.la;e.lo=+e.lo;n++}}for(const e of LOG)if(e.custom)n+=syncTwins(e);if(n)LS.set("fm_log",LOG)}const saveF=()=>LS.set("fm_f",S.f);
