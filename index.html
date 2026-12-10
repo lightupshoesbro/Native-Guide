@@ -3167,7 +3167,27 @@ function msClaim(L){const M=msInit();const had=M.t[L.id]||0;if(L.tier<=had)retur
 function msPick(arr,n,not){const out=[],seen=new Set([].concat(not||[]));for(const v of qzShuf(arr)){if(!v||seen.has(v))continue;seen.add(v);out.push(v);if(out.length>=n)break}return out}
 function msLook(s,n){const A=Object.values(D.sp).filter(x=>x.k===s.k&&x.id!==s.id&&x.ph);const g=A.filter(x=>x.g===s.g),f=A.filter(x=>x.f===s.f&&x.g!==s.g),o=A.filter(x=>x.o===s.o&&x.f!==s.f),r=A.filter(x=>x.o!==s.o);
   const out=[];for(const L of [g,f,o,r])for(const x of qzShuf(L)){if(out.length>=n)break;if(!out.some(y=>(y.n||y.s)===(x.n||x.s)))out.push(x)}return out}
-function msQs(id){const s=D.sp[id],I=msInfo(id);const nm=x=>x.n||x.s;const Q=[];const mc=(sec,p,ans,dis,ex,img)=>{const o=qzShuf([ans].concat(dis.slice(0,3)));if(o.length<2)return;Q.push({sec,p,ans,opts:o,ex,img})};
+/* ---------- Wikipedia facts: fetched on the phone when a mastery quiz starts, checked, name-masked, cached */
+const MSWK_KEY="ng-wk";let _msWK=null;
+function msWKdb(){if(_msWK)return _msWK;try{_msWK=JSON.parse(localStorage.getItem(MSWK_KEY)||"null")}catch(e){_msWK=null}if(!_msWK||_msWK.v!==1)_msWK={v:1,m:{}};return _msWK}
+function msWKsave(){try{localStorage.setItem(MSWK_KEY,JSON.stringify(_msWK))}catch(e){}}
+const msRx=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+/* keep the lead only if it's really about this species, then hide every name that would give it away */
+function msWKclean(s,j){if(!j||j.type!=="standard"||!j.extract)return 0;const ti=String(j.title||""),ex=String(j.extract).replace(/\s+/g," ").trim();const sn=String(s.s||"").split(" ");const gen=sn[0]||"",ep=sn[1]||"";
+  if(!ep||ti.toLowerCase()===gen.toLowerCase())return 0; /* a genus page, not the species */
+  const low=ex.toLowerCase();const about=low.includes(String(s.s).toLowerCase())||(s.n&&low.includes(String(s.n).toLowerCase()))||low.includes(ti.toLowerCase())||low.includes(ep.toLowerCase());if(!about)return 0;
+  let t=ex;const names=[s.s,s.n,ti,gen[0]+". "+ep].filter(x=>x&&x.length>2).sort((a,b)=>b.length-a.length);
+  for(const n of names)t=t.replace(new RegExp("\\b"+msRx(n)+"\\b","gi"),"⟨X⟩");
+  for(const n of [ep,gen].filter(x=>x&&x.length>2))t=t.replace(new RegExp("\\b"+msRx(n)+"\\b","gi"),"…");
+  t=t.replace(/\(\s*(also\s+)?(called|known as)?[^()]*⟨X⟩[^()]*\)/gi,"").replace(/⟨X⟩(\s*,?\s*(or|and|also called|also known as)?\s*(the\s+)?⟨X⟩)+/gi,"⟨X⟩").replace(/(^|[.!?]\s+)(the\s+)?⟨X⟩/gi,(m,a)=>a+"This species").replace(/(the\s+)?⟨X⟩/gi,"this species").replace(/\s+([,.])/g,"$1").replace(/\s{2,}/g," ").replace(/^This species,\s+(?:the|a|an|or|also)\s[^,]{1,70},\s+(is|are|was)\b/i,"This species $1").replace(/\b(species),\s+(is|are|was)\b/gi,"$1 $2").replace(/[^.!?]*\bknown by the common names? this species\.\s*/gi,"");
+  const sent=t.split(/(?<=[.!?])\s+(?=[A-Z])/);let out="";for(const x of sent){if((out+" "+x).length>240&&out)break;out=(out?out+" ":"")+x}out=out.trim();if(out.length<40)return 0;if(out.length>260)out=out.slice(0,257).replace(/\s\S*$/,"")+"…";return out}
+async function msWKget(id){const db=msWKdb();const c=db.m[id];if(c!==undefined&&(c||Date.now()-(db.t0||0)<7*864e5))return c;const s=D.sp[id];if(!s||!navigator.onLine)return null;
+  try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),5000);const r=await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(String(s.s).replace(/ /g,"_")),{signal:ctl.signal,headers:{Accept:"application/json"}});clearTimeout(tm);
+    if(r.status===404){db.m[id]=0;if(!db.t0)db.t0=Date.now();msWKsave();return 0}if(!r.ok)return null;const v=msWKclean(s,await r.json());db.m[id]=v;if(!db.t0)db.t0=Date.now();msWKsave();return v}catch(e){return null}}
+/* the target's lead plus three from other families of the same kind (so they can't also be true of it) */
+async function msWKprep(id){const s=D.sp[id];const own=await msWKget(id);if(!own)return null;const pool=qzShuf(Object.values(D.sp).filter(x=>x.k===s.k&&x.f&&x.f!==s.f));
+  const dis=[];for(const x of pool.slice(0,10)){if(dis.length>=3)break;const v=await msWKget(x.id);if(v&&v!==own&&!dis.includes(v))dis.push(v)}return dis.length>=2?{own,dis}:null}
+function msQs(id,wk){const s=D.sp[id],I=msInfo(id);const nm=x=>x.n||x.s;const Q=[];const mc=(sec,p,ans,dis,ex,img)=>{const o=qzShuf([ans].concat(dis.slice(0,3)));if(o.length<2)return;Q.push({sec,p,ans,opts:o,ex,img})};
   const look=msLook(s,6);const bs=(s.ph&&s.ph.b)||[];
   // ID
   if(bs.length)mc("ID","What is this?",nm(s),look.map(nm),`It's ${nm(s)} (${s.s}).${look[0]?` Easy to mix up with ${nm(look[0])}.`:""}`,{b:bs[0]});
@@ -3189,13 +3209,14 @@ function msQs(id){const s=D.sp[id],I=msInfo(id);const nm=x=>x.n||x.s;const Q=[];
   {const L=(typeof hLinks==="function"?hLinks(id):[]);if(L.length){const r=L[0],o=D.sp[r.id];const lab=(typeof hRelLab==="function"?hRelLab(s,r):r.rel)||"is tied to";const tied=new Set(L.map(x=>x.id));const dis=Object.values(D.sp).filter(x=>x.k===o.k&&!tied.has(x.id)&&x.id!==s.id);
     mc("Interactions",`Which of these is it tied to (${lab})?`,nm(o),msPick(dis.map(nm),3,[nm(o)]),`${nm(s)} → ${nm(o)}: ${lab}.`)}}
   {const r=areaRecs(id).find(x=>x.c&&D.cats[s.k][x.c]);if(r){const c=catName(s.k,r.c);mc("Habitat",s.k==="a"?"Which field-guide group is it listed under here?":"Which habitat group is it listed under here?",c,msPick(Object.values(D.cats[s.k]),3,[c]),`${c}.`)}}
+  if(wk)mc("Wikipedia","Which of these Wikipedia descriptions is about it?",wk.own,wk.dis,"From its Wikipedia article (names hidden): "+wk.own);
   // extra questions for species with less data
   if(Q.length<12&&s.g&&s.k==="a")mc("Taxonomy","Which genus is it in?",s.g,msPick(same.filter(x=>x.f===s.f).map(x=>x.g),3,[s.g]).concat(msPick(same.map(x=>x.g),3,[s.g])).filter((v,i,a)=>a.indexOf(v)===i),`Genus ${s.g}.`);
   if(Q.length<12&&s.l){const ls=msPick(same.filter(x=>x.f!==s.f).map(x=>x.l),3,[s.l]);mc("Taxonomy","What kind of "+(s.k==="a"?"animal":s.k==="p"?"plant":"fungus")+" is it?",s.l,ls,`${s.l}${s.f?" ("+s.f+")":""}.`)}
   if(Q.length<12&&s.f){const rel=same.filter(x=>x.f===s.f&&x.g!==s.g);const oth=same.filter(x=>x.o!==s.o||x.k!=="a"&&x.f!==s.f);if(rel.length&&oth.length>=3){const r=qzShuf(rel)[0];mc("Taxonomy","Which of these is its closest relative in this app?",nm(r),msPick(oth.map(nm),3,[nm(r)]),`${nm(r)} is also in ${s.f}.`)}}
   if(Q.length<12&&s.cl&&s.k==="a")mc("Taxonomy","Which class is it in?",s.cl,msPick(same.map(x=>x.cl),3,[s.cl]),`Class ${s.cl}.`);
   if(Q.length<12&&I.mc>0&&I.mc<12){const on=[],off=[];for(let i=0;i<12;i++)(I.M>>i&1?on:off).push(MS_MON[i]);if(off.length>=3){const a=qzShuf(on)[0];mc("Season","In which of these months has it been recorded here?",a,msPick(off,3),`On record here in ${on.join(", ")}.`)}}
-  const idQ=Q.filter(q=>q.sec==="ID"),kQ=qzShuf(Q.filter(q=>q.sec!=="ID"));let out=idQ.slice(0,4).concat(kQ.slice(0,12-Math.min(4,idQ.length)));return out.slice(0,12)}
+  const idQ=Q.filter(q=>q.sec==="ID"),kQ=qzShuf(Q.filter(q=>q.sec!=="ID")).sort((a,b)=>(b.sec==="Wikipedia")-(a.sec==="Wikipedia"));let out=idQ.slice(0,4).concat(kQ.slice(0,12-Math.min(4,idQ.length)));return out.slice(0,12)}
 /* ---------- screens */
 function renderMastery(B){msInit();if(MSQ)return msQuizView(B);if(MSV!=null)return msLadderView(B,MSV);
   ui.mk=ui.mk||"all";ui.mq=ui.mq||"";const ids=Object.keys(D.sp).map(Number).filter(id=>ui.mk==="all"||D.sp[id].k===ui.mk);
@@ -3229,7 +3250,7 @@ function msLadderView(B,id){const L=msLadder(id);msClaim(L);const s=L.I.s;const 
     h+=`<div class="mstier ${st}"><div class="msth2"><span class="msn">${st==="done"?"✓":st==="lock"?"🔒":i+1}</span><b>Tier ${i+1} · ${esc(MS_T[i][0])}</b><span class="msx">+${MS_XP[i]} XP</span></div><ul>${reqs.map(r=>`<li class="${r.ok?"ok":""}"><span>${r.ok?"✓":"○"}</span><span>${esc(r.t)}${r.prog?` <small>(${esc(r.prog)})</small>`:""}${r.pack&&!r.ok&&st!=="lock"?` <button class="clear msgo" data-p="${esc(r.pack)}">Take it →</button>`:""}${r.quiz&&!r.ok?(st==="cur"?(cool?` <small>Try again in ${Math.ceil((36e5-(Date.now()-Q.fail))/6e4)} min</small>`:` <button class="primary sm msgo" data-q="1">Start the quiz</button>`):""):""}</span></li>`).join("")}</ul></div>`});
   B.innerHTML=h;B.querySelector(".qzhead b").textContent=s.n||s.s;
   $("msBack").onclick=()=>{MSV=null;renderHunt()};$("msCard").onclick=()=>openDetail(id);
-  B.querySelectorAll(".msgo").forEach(b=>b.onclick=()=>{if(b.dataset.q){const qs=msQs(id);if(qs.length<6){toast("🏅","Not enough data","This species doesn't have enough info for a full quiz yet.");return}MSQ={id,qs,i:0,done:false};renderHunt();window.scrollTo(0,0);return}
+  B.querySelectorAll(".msgo").forEach(b=>b.onclick=()=>{if(b.dataset.q){if(b.disabled)return;b.disabled=true;b.textContent="Loading…";msWKprep(id).catch(()=>null).then(wk=>{const qs=msQs(id,wk);if(qs.length<6){b.disabled=false;b.textContent="Start the quiz";toast("🏅","Not enough data","This species doesn't have enough info for a full quiz yet.");return}MSQ={id,qs,i:0,done:false};renderHunt();window.scrollTo(0,0)});return}
     const p=qzPacks().find(x=>x.id===b.dataset.p);if(!p)return;qzStart(p,ui.qmode||"mix");ui.htab="quiz";renderHunt();window.scrollTo(0,0)})}
 const msNeed=n=>Math.ceil(n*.83);
 function msQuizView(B){const R=MSQ;const s=D.sp[R.id];const sc=R.qs.filter(q=>q.ok).length;const N=R.qs.length,need=msNeed(N);
@@ -3250,7 +3271,7 @@ function msQuizView(B){const R=MSQ;const s=D.sp[R.id];const sc=R.qs.filter(q=>q.
 {const _od=openDetail;openDetail=function(id,push){_od(id,push);try{const L=msLadder(id);msClaim(L);const b=$("dBody");if(!b)return;const c=document.createElement("button");c.className="msbadge";
   c.innerHTML=`<span>🏅</span><span><b>${L.tier>=6?"Mastered":L.tier?`Mastery tier ${L.tier} of 6`:"Mastery: not started"}</b><small>${esc(L.tier<6?"Next: "+(L.T[L.tier].find(r=>!r.ok)||{t:""}).t.replace(/ \(.*\)$/,""):"Every tier done")}</small></span><span class="mspip">${[1,2,3,4,5,6].map(i=>`<i class="${i<=L.tier?"on":""}"></i>`).join("")}</span>`;
   c.onclick=()=>{closeDetail();MSQ=null;MSV=id;ui.view="hunt";ui.htab="mast";renderAll();window.scrollTo(0,0)};b.insertBefore(c,b.firstChild?b.firstChild.nextSibling:null)}catch(e){}}}
-window.__MS={msLadder,msQs,msEvents,start(id){MSQ={id,qs:msQs(id),i:0,done:false};MSV=id;ui.view="hunt";ui.htab="mast";renderAll()}};
+window.__MS={msLadder,msQs,msEvents,msWKclean,msWKprep,start(id,wk){MSQ={id,qs:msQs(id,wk),i:0,done:false};MSV=id;ui.view="hunt";ui.htab="mast";renderAll()}};
 
 window.__FJ={get D(){return D},walkNow(){return WALK?{n:wSteps(),paused:!!WALK.paused}:null},openWalk(){ui.view="hunt";ui.htab="walk";renderAll();window.scrollTo(0,0)},get AREA(){return AREA},get AREA_LL(){return AREA_LL},areaRecs,hLinks,openDetail,closeDetail,isFound,mapTargets(la,lo){const out={area:null,spot:null,hunt:[],chal:{}};try{const ns=nearestSpot([la,lo]);if(!ns)return out;const area=ns.a;out.area=area;const spot=(huntArea()===area&&ui.hspot)?ui.hspot:ns.s;out.spot=spot;const n=ui.hn===3?3:5,mix=ui.hmix||"m";const lkey=area+"|"+spot+"|"+mix+"|"+n;const H=hday();out.hunt=huntList(area,spot,n,mix,lkey,H).filter(r=>!H.done[r[0]]).map(r=>r[0]);const c=ctx();const L=level(xpOf(c)).l;const M=[];for(const kind of ["d","w"]){const {list}=picks(kind,c,L);for(const ch of list){if(META.cl[ch.ck])continue;let p=0;try{p=ch.p()}catch(e){}if(p>=ch.n)continue;const k=ch.k;let f=null;if(k.startsWith("g-")){const g=k.split("-")[1];f=s=>inG(s,g)}else if(k==="native")f=s=>inG(s,"bee")&&!isIntro(s);else if(k==="t2")f=(s,id)=>tierAt(id,area)>=2;else if(k==="water")f=(s,id)=>s.k==="a"&&habOf(id,area)==="W";else if(k==="chap")f=(s,id)=>(s.k==="a"&&s.cl==="Insecta"&&!isIntro(s))||(s.k==="p"&&!isIntro(s)&&habOf(id,area)==="S");if(f)M.push([f,ch.icon+" "+ch.t])}}if(M.length)for(const [id,s] of Object.entries(D.sp)){for(const [f,t] of M){let ok=false;try{ok=f(s,+id)}catch(e){}if(ok)(out.chal[id]=out.chal[id]||[]).push(t)}}}catch(e){out.err=String(e)}return out},get WALK(){return WALK},renderHunt,renderAll,mapFind(id,area){if(!D.sp[id])return 0;window.__fjNoGeo=1;try{if(!isFound(id,area))toggleFound(id,area);else logEvent(id,area==="all"?"any":area)}finally{window.__fjNoGeo=0}return 1},step(n){if(!WALK||WALK.paused)return;wInit();WALK.m+=n*0.762;WALK.lastMove=Date.now();const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>=250){WALK.banked+=st;addSteps(st,WALK.area,WALK.spot,"gps")}wProgress()}};
 })();
