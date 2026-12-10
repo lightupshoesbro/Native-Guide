@@ -3213,9 +3213,10 @@ async function msWiki(s,title){const db=msDdb();const key=String(s.id);const c=d
   db.w[key]={t:Date.now(),d};msDsave();return d}
 /* could this sentence (about another species) also be true of ours? then it can't be a wrong answer */
 function msMaybeTrue(x,W){const set=new Set(W.split(" "));const K=msWords(x);if(!K.length)return true;const hit=K.filter(w=>set.has(w)).length/K.length;if(hit>=.4)return true;
-  /* it must name something specific (a proper name or a word our article never uses), not just a number */
-  const caps=(x.match(/\s[A-Z][a-z]{3,}(?:\s[a-z]{3,})?/g)||[]).map(v=>v.trim().split(/\s/)[0].toLowerCase()).filter(w=>!["this","these","native","north","south","central","america","american","americas","united","states","california","mexico","canada","europe","african","asia"].includes(w));
-  if(!caps.some(w=>!set.has(w)))return true;
+  /* it must name another organism (a Latin binomial or a family/tribe name) that our article never mentions; place names, months and plain words don't count */
+  const tax=[];for(const m of x.matchAll(/\b([A-Z][a-z]{3,})\s([a-z]{3,}(?:us|um|a|ae|is|i|ii|ensis|oides|ata|atus|ella|ina|ica|icus|alis|ens|ii))\b/g))tax.push(m[1].toLowerCase());
+  for(const m of x.matchAll(/\b([A-Z][a-z]+(?:idae|inae|ini|oidea|aceae|ales|ptera))\b/g))tax.push(m[1].toLowerCase());
+  if(!tax.some(w=>!set.has(w)&&!W.includes(w)))return true;
   const key=(x.match(/\d+(?:[.,]\d+)?|\s[A-Z][a-z]{3,}/g)||[]).map(v=>v.trim().toLowerCase());return key.length>0&&key.every(k=>set.has(k)||W.includes(k))}
 async function msNat(id){const db=msDdb();const c=db.m[id];if(c&&Date.now()-c.t<30*864e5)return c.d;const s=D.sp[id];const B="https://api.inaturalist.org/v1/";const d={};
   const tx=await msJ(B+"taxa/"+id+"?locale=en");if(tx===null)return null;const t=tx&&tx.results&&tx.results[0];if(t){const A={};for(const a of t.ancestors||[])A[a.rank]=a;d.wiki=t.wikipedia_url?decodeURIComponent(String(t.wikipedia_url).split("/wiki/")[1]||"").replace(/_/g," "):"";
@@ -3265,7 +3266,8 @@ function msQs(id,dp){const s=D.sp[id],I=msInfo(id);const nm=x=>x.n||x.s;const Q=
     for(const [k,lab] of MS_TOP.map(t=>[t[0],t[1]])){const A=(wk.T[k]||[]).filter(x=>!usedS.has(np(x))),Dd=(dp.dis||{})[k]||[];if(!A.length||Dd.length<2)continue;const a=A[0];usedS.add(np(a));
       mc(lab,"Which of these is true of it? (from its Wikipedia article)",a,Dd,`From its Wikipedia article: ${a}${A[1]?" Also: "+A[1]:""}`,null,3)}}
   /* deep: iNaturalist records */
-  if(nat&&nat.mon){const m=nat.mon,tot=m.reduce((a,b)=>a+b,0);if(tot>=25){const pk=m.indexOf(Math.max(...m));const m2=m.slice().sort((a,b)=>b-a)[1];if(m[pk]/tot>=.14&&m[pk]>=1.12*m2){const opts=msPick(MS_MON.filter((x,i)=>Math.min(Math.abs(i-pk),12-Math.abs(i-pk))>=3),3);const what=s.k==="a"?"adults are":s.k==="p"?"it is in flower":"it is";
+  let caPk=-1;
+  if(nat&&nat.mon){const m=nat.mon,tot=m.reduce((a,b)=>a+b,0);if(tot>=25){const pk=m.indexOf(Math.max(...m));const m2=m.slice().sort((a,b)=>b-a)[1];if(m[pk]/tot>=.14&&m[pk]>=1.12*m2){caPk=pk;const opts=msPick(MS_MON.filter((x,i)=>Math.min(Math.abs(i-pk),12-Math.abs(i-pk))>=3),3);const what=s.k==="a"?"adults are":s.k==="p"?"it is in flower":"it is";
       mc("Season (California)",`Across California's research-grade iNaturalist records, in which month ${s.k==="a"?"are adults":s.k==="p"?"is it seen flowering":"is it"} recorded most?`,MS_MON[pk],opts,`${MS_MON[pk]}: ${m[pk]} of ${tot} California records where ${what} noted. Active months: ${MS_MON.filter((x,i)=>m[i]>=Math.max(2,tot*.04)).join(", ")}.`,null,3)}}}
   if(nat&&nat.stage){const st=Object.entries(nat.stage).sort((a,b)=>b[1]-a[1]);const tot=st.reduce((a,b)=>a+b[1],0);if(tot>=20&&st.length>=2&&st[0][1]>=1.4*st[1][1]){const all=["Adult","Larva","Nymph","Pupa","Egg","Juvenile","Teneral"];
       mc("Life stages","In California iNaturalist records, which life stage is photographed most often?",st[0][0],msPick(all.filter(x=>x!==st[0][0]),3),`${st.map(([k,v])=>`${k} ${v}`).join(", ")} (records with a life stage noted).`,null,3)}}
@@ -3273,7 +3275,7 @@ function msQs(id,dp){const s=D.sp[id],I=msInfo(id);const nm=x=>x.n||x.s;const Q=
   /* species-level from the app */
   {const L=(typeof hLinks==="function"?hLinks(id):[]);if(L.length){const r=L[0],o=D.sp[r.id];const lab=(typeof hRelLab==="function"?hRelLab(s,r):r.rel)||"is tied to";const tied=new Set(L.map(x=>x.id));const dis=Object.values(D.sp).filter(x=>x.k===o.k&&!tied.has(x.id)&&x.id!==s.id);
     mc("Interactions",`Which of these is it tied to (${lab})?`,nm(o),msPick(dis.map(nm),3,[nm(o)]),`${nm(s)} → ${nm(o)}: ${lab}.`,null,2)}}
-  if(I.pk>=0){const opts=msPick(MS_MON.filter((m,i)=>Math.min(Math.abs(i-I.pk),12-Math.abs(i-I.pk))>=3),3);mc("Season (here)","In which month is it recorded most in these parks?",MS_MON[I.pk],opts,`Local records peak in ${MS_MON[I.pk]}.`,null,2)}
+  if(I.pk>=0&&I.pk!==caPk){const opts=msPick(MS_MON.filter((m,i)=>Math.min(Math.abs(i-I.pk),12-Math.abs(i-I.pk))>=3),3);mc("Season (here)","In which month is it recorded most in these parks?",MS_MON[I.pk],opts,`Local records peak in ${MS_MON[I.pk]}.`,null,2)}
   {const st=s.en?"Native, and endemic to California":s.inz?"Introduced and invasive":+s.i===1?"Introduced (not invasive)":"Native here";mc("Status","What is its status here?",st,msPick(["Native here","Native, and endemic to California","Introduced (not invasive)","Introduced and invasive"],3,[st]),st+".",null,st==="Native here"?1:2)}
   if(s.k==="a"&&I.act){const A={1:"By day",2:"At dusk and dawn",3:"By day and at dusk",4:"At night",5:"Day and night",6:"Dusk and night",7:"Any time"};mc("Behavior","When is it active?",A[I.act],msPick(Object.values(A),3,[A[I.act]]),`Active ${(typeof ACTL!=="undefined"&&ACTL[I.act])||A[I.act].toLowerCase()}.`,null,1)}
   const shared=(f,v)=>v&&same.filter(x=>x[f]===v).length>=2;
