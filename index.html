@@ -505,7 +505,7 @@ html,body{overflow-x:clip}ul.list{grid-template-columns:minmax(0,1fr)}
   <section id="journalView" hidden>
     <div class="hero mini" data-wxslot data-mini></div>
     <div class="intro"><h2>Your journal</h2><p id="jsub"></p></div>
-    <div class="row2"><div class="seg" id="jSeg" role="group" aria-label="Journal section"><button data-j="sess">Sessions</button><button data-j="notes">Notes</button><button data-j="rev">Review</button></div><span style="flex:1"></span><button class="primary" id="newSess">+ Session</button></div>
+    <div class="row2"><div class="seg" id="jSeg" role="group" aria-label="Journal section"><button data-j="sess">Sessions</button><button data-j="notes">Notes</button><button data-j="rev">Review</button><button data-j="log">History</button></div><span style="flex:1"></span><button class="primary" id="newSess">+ Session</button></div>
     <div class="scroller" id="folderTabs" role="group" aria-label="Folders" style="margin-top:10px"></div>
     <div id="jlist"></div>
   </section>
@@ -536,7 +536,7 @@ html,body{overflow-x:clip}ul.list{grid-template-columns:minmax(0,1fr)}
     <li>Filters narrow by tier, habitat, the month it's active, order or family, found status, and night species. "Active now" shows what has been recorded in the current month.</li>
     <li>On a species card, add a note and a photo of your own. Everything you add is also listed under Journal.</li><li>Sessions: Journal › + New session. Note the weather and habitat, pick a timer (minutes to a month) and start. While a session is running, the boxes (dashed) log what you see this visit, even species you found before. Tap a checked box again to uncheck it; that also clears the checkmark for that area. Pause, adjust or end from the green bar; the results page shows everything you ticked and noted. Sort sessions into folders and continue them later.</li>
     <li>Goals: badges are one-time achievements (firsts, collections, combos like Monarch + Narrowleaf Milkweed + Large Milkweed Bug, rare and endemic finds, habitats, areas, weather and streaks). Challenges are 3 daily and 3 weekly tasks that reset on a timer, plus milestone chains with no time limit. Claim finished challenges for XP; XP raises your rank. You get one reroll per day and per week.</li>
-    <li>Hunt › Today: pick your area and spot (or tap "Where am I?") to get 3 or 5 random targets recorded there this month, and tick them off on that screen. You can swap up to 2 targets a day. "Out now" below lists what's active at that area this month, likeliest first. Steps tracks walking (GPS while the screen is open, or add steps from the Health app). History lists everything you've done, one line each.</li>
+    <li>Hunt › Today: pick your area and spot (or tap "Where am I?") to get 3 or 5 random targets recorded there this month, and tick them off on that screen. You can swap up to 2 targets a day. "Out now" below lists what's active at that area this month, likeliest first. Steps tracks walking (GPS while the screen is open, or add steps from the Health app). Mastery gives every species a 6-tier ladder that ends in a species mastery quiz. Your history (everything you've done, one line each) is under Journal › History.</li>
     <li>Hunt › Quiz: photo ID quizzes by area, habitat or group, plus specials (Latin names, families, native or introduced). Pick a question type, or build your own quiz from any species and your own photos. Your first 3 quizzes each day are ranked: they earn XP, feed your buddy and count for challenges and badges. After that you can keep practicing.</li>
     <li>Pets: your bay of eggs and seeds (Common, Uncommon, Rare and Exotic), earned now and then from challenges, Daily Hunts, quizzes, rank-ups and pet level-ups. Hatch one by walking, plus species tasks for rarer ones, then raise your buddy through its real life stages to level 10 by walking, finding species, quizzing, journaling and earning badges. Maxed pets can be recycled for a new egg or seed.</li>
     <li>Rare hatches: any egg or seed has about a 1 in 40 chance to hatch with a mutation (Albino, Melanistic, Golden or Rainbow) that recolors it and boosts its XP a little. During seasonal events (Christmas, Winter Frost, Valentine's, Spring Bloom, Summer Sun, Autumn Harvest, Halloween, Thankful), eggs and seeds you receive can also hatch in that event's colors, and bugs can hatch wearing the event's hat. These all stack and stay forever. See Pets › the event tab for what's live and when it ends.</li>
@@ -562,7 +562,7 @@ html,body{overflow-x:clip}ul.list{grid-template-columns:minmax(0,1fr)}
 <style>.fjalert{position:fixed;left:12px;right:70px;bottom:calc(env(safe-area-inset-bottom) + 64px);z-index:9100;background:#fffdf7;color:#1f2a22;border-radius:16px;box-shadow:0 6px 22px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px;padding:10px 10px 12px;transform:translateY(30px);opacity:0;pointer-events:none;transition:.3s;overflow:hidden;cursor:pointer;max-width:460px;margin:0 auto;border:2px solid #e0a100}.fjalert.show{transform:none;opacity:1;pointer-events:auto}.fjalert .ath{flex:0 0 46px;height:46px;border-radius:50%;background-size:cover;background-position:center;background-color:#eee;border:3px solid #e0a100;display:flex;align-items:center;justify-content:center;font-size:22px}.fjalert .ath.wk{border-color:#2f9e44}.fjalert .atx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.fjalert .atx small{font-size:11px;font-weight:700;color:#b07800;text-transform:uppercase;letter-spacing:.03em}.fjalert .atx b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjalert .atx i{font-size:12.5px;font-style:normal;opacity:.8}.fjalert .ax{border:0;background:none;font-size:16px;padding:6px;color:#555}.fjalert .atime{position:absolute;left:0;bottom:0;height:4px;width:100%;background:#e0a100;transform-origin:left}.fjalert.hunt{border-color:#1c7ed6}.fjalert.hunt .ath{border-color:#1c7ed6}.fjalert.hunt .atime{background:#1c7ed6}.fjalert.hunt .atx small{color:#1864ab}.walkchip{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 160px);z-index:9100;width:56px;height:56px;border-radius:14px;border:2px solid var(--accent,#2f6b3d);background:#fffdf7;color:#1f2a22;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;flex-direction:column;align-items:center;justify-content:center;padding:0;font-family:inherit;cursor:pointer;line-height:1.05}.walkchip.show{display:flex}.walkchip .wcn{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}.walkchip small{font-size:9.5px;opacity:.75;text-transform:uppercase;letter-spacing:.03em;max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.walkchip .wci{font-size:26px}.walkchip.rw{border-color:#e0a100;animation:wcpop .5s ease}.walkchip.paused{opacity:.7}@keyframes wcpop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}#mapOv{position:fixed;inset:0;z-index:9000;background:var(--bg);display:flex;flex-direction:column;visibility:hidden;pointer-events:none}#mapOv.on{visibility:visible;pointer-events:auto}body.mapon{overflow:hidden}.mapbar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 12px 6px;background:var(--surface);border-bottom:1px solid var(--line)}.mapbar .iconbtn{width:36px;height:36px;border:0;background:transparent;color:var(--ink)}.mapbar .iconbtn svg{width:22px;height:22px}#mapFr{flex:1;border:0;width:100%}.bkbox{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}.bkrow{display:flex;gap:8px;flex-wrap:wrap}.bkim{display:inline-flex;align-items:center;cursor:pointer}.mapfab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:800;display:flex;align-items:center;gap:6px;padding:10px 16px 10px 13px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink,#fff);font:600 15px/1 inherit;font-family:inherit;box-shadow:0 2px 10px rgba(0,0,0,.25)}.mapfab svg{width:19px;height:19px}#app{padding-bottom:76px}body.mapon .mapfab,body:has(.detail.on) .mapfab,body:has(.sheet.on) .mapfab{display:none}.wtrail{position:relative}.whab{position:absolute;left:8px;top:8px;z-index:3;background:rgba(255,255,255,.88);color:#1d2823;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.15)}.chm a{color:var(--accent);font-weight:600}</style>
 <script src="scenes.js"></script>
 <script src="web.js"></script>
-<script>
+<style>.msstat{display:flex;gap:14px;margin-top:8px;font-size:13px;color:var(--muted)}.msstat b{color:var(--ink,inherit);font-size:16px}.mssearch{width:100%;box-sizing:border-box;margin:8px 0;border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:12px;padding:9px 12px;font:inherit;font-size:15px}.mssec h3 small{color:var(--muted);font-weight:400;font-size:12px}.msrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:8px 10px;margin:0 0 7px;color:inherit;font:inherit}.msrow.t6{border-color:#d9a21b;background:color-mix(in srgb,#d9a21b 10%,var(--surface))}.msth{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background-color:var(--ph);background-size:1000% 1000%;display:flex;align-items:center;justify-content:center;font-size:20px}.msth.big{width:72px;height:72px;border-radius:16px}.mst{flex:1;min-width:0;display:flex;flex-direction:column}.mst b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mst small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mspip{display:flex;gap:3px;flex:0 0 auto}.mspip i{width:7px;height:16px;border-radius:4px;background:var(--line)}.mspip i.on{background:#3f9a5a}.msrow.t6 .mspip i.on{background:#d9a21b}.msmore{width:100%;margin-bottom:10px}.mshead{display:flex;gap:12px;align-items:center}.mstier{border:1.5px solid var(--line);border-radius:18px;padding:10px 12px;margin:0 0 9px;background:var(--surface)}.mstier.done{border-color:#3f9a5a;background:color-mix(in srgb,#3f9a5a 8%,var(--surface))}.mstier.cur{border-color:#2f6f9f;box-shadow:0 0 0 2px color-mix(in srgb,#2f6f9f 25%,transparent)}.mstier.lock{opacity:.62}.msth2{display:flex;align-items:center;gap:8px}.msth2 b{flex:1}.msn{width:24px;height:24px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.mstier.done .msn{background:#3f9a5a;color:#fff}.mstier.cur .msn{background:#2f6f9f;color:#fff}.msx{font-size:12px;color:var(--muted)}.mstier ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.mstier li{display:flex;gap:8px;font-size:14px;line-height:1.35}.mstier li>span:first-child{flex:0 0 16px;color:var(--muted)}.mstier li.ok>span:first-child{color:#3f9a5a;font-weight:700}.mstier li small{color:var(--muted)}.msgo{margin-left:4px}.mstier .primary.sm{display:inline-block;margin-top:6px}.mssecl{margin:6px 0 0;text-transform:uppercase;letter-spacing:.06em;font-size:11px}.mspics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mspic{border:2px solid var(--line);border-radius:14px;padding:0;background:var(--surface);overflow:hidden;display:flex;flex-direction:column;color:inherit}.mspic span{display:block;width:100%;aspect-ratio:1;background-size:1000% 1000%}.mspic small{padding:4px 6px;font-size:12px}.mspic.ok{border-color:#3f9a5a}.mspic.no{border-color:#c4553f}.mspic.dim{opacity:.55}.msbadge{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid #d9a21b;background:color-mix(in srgb,#d9a21b 9%,var(--surface));border-radius:16px;padding:9px 12px;margin:10px 0;color:inherit;font:inherit}.msbadge>span:nth-child(2){flex:1;display:flex;flex-direction:column}.msbadge small{color:var(--muted);font-size:12px}</style><script>
 (()=>{
 "use strict";
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -788,6 +788,7 @@ function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.o
 function renderJournal(){
   ui.jtab=ui.jtab||"sess";$("newSess").hidden=ui.jtab!=="sess";$("jSeg").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.j===ui.jtab);b.onclick=()=>{ui.jtab=b.dataset.j;renderJournal()}});
   if(ui.jtab==="sess"){const J=$("jlist");J.innerHTML="";renderSessions(J);return}
+  if(ui.jtab==="log"){$("folderTabs").hidden=true;$("jsub").textContent="Everything you've done, one line each, newest first.";const J=$("jlist");J.innerHTML="";renderLog(J);return}
   if(ui.jtab==="rev"){$("folderTabs").hidden=true;$("jsub").textContent="Your highlights, plus a spreadsheet export of every find.";renderReview($("jlist"));return}
   $("folderTabs").hidden=true;
   const all=[];for(const [k,v] of Object.entries(ST)){if(k[0]!=="s")continue;const id=+k.slice(1);if(!D.sp[id])continue;for(const n of v.notes||[])all.push({id,n})}
@@ -2297,11 +2298,11 @@ function renderHunt(){metaInit();updPetDot();
   if(ui.view==="pets"){const V=$("petsList");if(!V)return;if($("huntList"))$("huntList").innerHTML="";const ev=evAt(Date.now());ui.ptab=ui.ptab||"pets";
     V.innerHTML=`<div class="hero mini" data-wxslot data-mini></div><div class="seg gseg" id="pSeg" role="group" aria-label="Pets section"><button data-p="pets" aria-pressed="${ui.ptab==="pets"}">My pets</button><button data-p="ev" aria-pressed="${ui.ptab==="ev"}">${ev?ev.em+" "+esc(ev.n)+" event":"Events"}</button></div><div id="hBody"></div>`;paintWx();
     $("pSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.ptab=b.dataset.p;renderHunt()});if(ui.ptab==="ev")renderEvent($("hBody"));else renderPets($("hBody"));return}
-  const V=$("huntList");if(!V)return;if($("petsList"))$("petsList").innerHTML="";if(!ui.htab||ui.htab==="pets")ui.htab="hunt";
+  const V=$("huntList");if(!V)return;if($("petsList"))$("petsList").innerHTML="";if(!ui.htab||ui.htab==="pets")ui.htab="hunt";if(ui.htab==="log")ui.htab="mast";
   const qLeft=Math.max(0,QZ_DAY-qzToday());
-  V.innerHTML=`<div class="hero mini" data-wxslot data-mini></div><div class="seg gseg" id="hSeg" role="group" aria-label="Hunt section">${[["hunt","Today"],["quiz","Quiz"],["study","Study"],["walk","Steps"],["log","History"]].map(([k,l])=>`<button data-h="${k}" aria-pressed="${ui.htab===k}">${l}${k==="quiz"&&qLeft?`<span class="qcnt">${qLeft}</span>`:""}</button>`).join("")}</div><div id="hBody"></div>`;
-  paintWx();$("hSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.htab=b.dataset.h;if(b.dataset.h!=="quiz"){QBLD=null}renderHunt()});const B=$("hBody");
-  if(ui.htab==="hunt")renderToday(B);else if(ui.htab==="quiz")renderQuiz(B);else if(ui.htab==="study")renderStudy(B);else if(ui.htab==="walk")renderWalk(B);else renderLog(B)}
+  V.innerHTML=`<div class="hero mini" data-wxslot data-mini></div><div class="seg gseg" id="hSeg" role="group" aria-label="Hunt section">${[["hunt","Today"],["quiz","Quiz"],["study","Study"],["walk","Steps"],["mast","Mastery"]].map(([k,l])=>`<button data-h="${k}" aria-pressed="${ui.htab===k}">${l}${k==="quiz"&&qLeft?`<span class="qcnt">${qLeft}</span>`:""}</button>`).join("")}</div><div id="hBody"></div>`;
+  paintWx();$("hSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.htab=b.dataset.h;if(b.dataset.h!=="quiz"){QBLD=null}MSV=null;MSQ=null;renderHunt()});const B=$("hBody");
+  if(ui.htab==="hunt")renderToday(B);else if(ui.htab==="quiz")renderQuiz(B);else if(ui.htab==="study")renderStudy(B);else if(ui.htab==="walk")renderWalk(B);else renderMastery(B)}
 function goPets(){ui.view="pets";renderAll();window.scrollTo(0,0)}
 function updPetDot(){const b=$("vPets");if(!b)return;const P=META.pet;b.dataset.dot=((P.bag.length&&!P.inc)||(P.inc&&P.inc.ready))?"1":""}
 function renderToday(B){const P=META.pet,bud=P.buddy&&P.pets[P.buddy];
@@ -3097,6 +3098,160 @@ $("resetBtn").onclick=e=>{const b=e.target;if(!b.dataset.arm){b.dataset.arm=1;b.
 (()=>{try{const el=document.getElementById("fjdata");if(el)return Promise.resolve(JSON.parse(el.textContent))}catch(e){}return (()=>{try{const el=document.getElementById("fjdata");if(el)return Promise.resolve(JSON.parse(el.textContent))}catch(e){}return fetch("data.json").then(r=>{if(!r.ok)throw 0;return r.json()})})()})().then(d=>{D=d;D.areas.forEach(a=>AREA[a.key]=a);if(ui.area!=="all"&&!AREA[ui.area])ui.area="sep";
   for(const k in D.sp)D.sp[k].id=+k;for(const v of Object.values(D.inv).concat(Object.values(D.intro||{})))for(const r of v)if(D.sp[r[0]])D.sp[r[0]].i=1;if(!LISTS.some(l=>l[0]===ui.list))ui.list="rg";renderAll();renderSbar();checkRewards();loadWeather(false);const m=location.hash.match(/^#sp(\d+)$/);if(m&&D.sp[m[1]])openDetail(+m[1],false);connect()})
  .catch(()=>{$("title").textContent="Couldn't load the species data. Try reloading."});
+/* ---------- Mastery (Dec 9, 2026): a 6-tier ladder for every species, built from the app's own data and your own logs.
+   Tier 1 first find · 2 repeat finds + group ID quiz · 3 own photo + a field condition · 4 a partner species + a field note
+   · 5 two seasons + a second condition + the area quiz · 6 the species mastery quiz (12 questions, 10 to pass). */
+const MS_T=[["First find","🔎"],["Getting to know it","📒"],["Field notes","📸"],["Ecology","🕸️"],["Expert","🧭"],["Mastery quiz","🏅"]];
+const MS_XP=[10,20,30,45,60,120];
+let MSQ=null,MSV=null,_MSE=null,_MSEt=0;
+function msInit(){metaInit();META.mast=META.mast||{};const M=META.mast;M.t=M.t||{};M.q=M.q||{};return M}
+const msDay=ts=>{const d=new Date(ts);return d.getFullYear()*1000+d.getMonth()*40+d.getDate()};
+/* every time you logged each species: check-offs, session logs, map finds (with weather where the journal saw it) */
+function msEvents(){if(_MSE&&Date.now()-_MSEt<4000)return _MSE;const by=new Map();const add=(id,e)=>{id=+id;if(!D.sp[id])return;let a=by.get(id);if(!a)by.set(id,a=[]);a.push(e)};
+  metaInit();
+  try{for(const [k,v] of Object.entries(ST)){if(k[0]!=="s")continue;for(const [a,ts] of Object.entries(v.f||{}))if(ts)add(k.slice(1),{ts,w:"",a})}}catch(e){}
+  try{for(const x of Object.values(SESS))for(const g of x.sights||[])if(g.ts)add(g.id,{ts:g.ts,w:"",a:g.area||""})}catch(e){}
+  try{for(const e of META.ev||[])if(e.ts)add(e.id,{ts:e.ts,w:e.w||"",d:e.d,a:e.a||""})}catch(e){}
+  try{const L=JSON.parse(localStorage.getItem("fm_log")||"[]");for(const e of L)if(!e.miss&&!e.dup&&e.t)add(e.id,{ts:e.t,w:"",a:"map"})}catch(e){}
+  _MSE=by;_MSEt=Date.now();return by}
+/* sun times by month for the San Fernando Valley, local clock hours */
+const MS_RISE=[7,6.8,7,6.6,6,5.7,5.9,6.3,6.6,7,6.3,6.8],MS_SET=[17.2,17.6,19,19.5,19.9,20.1,20.1,19.7,19.1,18.4,16.9,16.8];
+function msTod(ts){const d=new Date(ts),h=d.getHours()+d.getMinutes()/60,m=d.getMonth();const r=MS_RISE[m],s=MS_SET[m];
+  if(Math.abs(h-r)<=1.5||Math.abs(h-s)<=1.5)return "dusk";if(h>s+.5||h<r-.5)return "night";return "day"}
+const MS_MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MS_SEAS=m=>m===11||m<2?"winter":m<5?"spring":m<8?"summer":"fall";
+const MS_WET=new Set(["Gastropoda","Malacostraca","Diplopoda","Chilopoda","Clitellata","Turbellaria","Rhabditophora"]);
+function msInfo(id){const s=D.sp[id];let M=0,pkC={},n=0,best=null;for(const a of D.areas){const r=(D.rec[a.key+s.k]||[]).find(x=>x[0]===id);if(!r)continue;M|=r[4]||0;n+=r[2]||0;if(r[6]>=0)pkC[r[6]]=(pkC[r[6]]||0)+(r[2]||1);if(!best||r[2]>best.r[2])best={a,r}}
+  let pk=-1,pv=0;for(const [m,v] of Object.entries(pkC))if(v>pv){pv=v;pk=+m}let mc=0;for(let i=0;i<12;i++)if(M>>i&1)mc++;
+  const rare=!best||best.r[1]>=3||n<8;const act=typeof actOf==="function"?actOf(s):(s.act||0);return {s,M,mc,pk,n,best,rare,act}}
+function msGroupPack(I){const s=I.s;const P=qzPacks();const has=id=>P.find(p=>p.id===id);let id=null;
+  if(s.k==="a")id=has("or-"+s.o)?"or-"+s.o:null;else if(s.k==="p")id=has("fa-"+s.f)?"fa-"+s.f:null;else id=s.lich?"fu-lich":"fu-mush";
+  if(!id&&I.best&&has("hb-"+s.k+I.best.r[3]))id="hb-"+s.k+I.best.r[3];if(!id||!has(id))id=has("sp-fam")?"sp-fam":P[0].id;return has(id)}
+function msAreaPack(I){const P=qzPacks();if(I.best){const p=P.find(x=>x.id==="ar-"+I.best.a.key+I.s.k);if(p)return p}return P.find(x=>x.id==="sp-t1")||P[0]}
+/* a condition a log can meet, picked from what the species actually does */
+function msConds(I){const s=I.s,C=[];const tod=t=>(e=>msTod(e.ts)===t);
+  if(s.k==="a"&&I.act){if(I.act===4||I.act===6)C.push({k:"night",t:"Log it after dark",f:tod("night")});else if(I.act===2)C.push({k:"dusk",t:"Log it at dusk or dawn",f:tod("dusk")});else if(I.act&4)C.push({k:"night",t:"Log it after dark (it's active by day and night)",f:tod("night")});else if(I.act&2)C.push({k:"dusk",t:"Log it around dusk or dawn",f:tod("dusk")});else C.push({k:"day",t:"Log it in daylight, when it's active",f:tod("day")})}
+  if(s.k==="f"||MS_WET.has(s.cl))C.push({k:"wet",t:"Log it on a rainy, drizzly or foggy day",f:e=>/rain|drizzle|fog|shower|storm/.test(e.w||"")});
+  if(I.pk>=0)C.push({k:"peak",t:`Log it in its peak month here (${MS_MON[I.pk]})`,f:e=>new Date(e.ts).getMonth()===I.pk});
+  if(I.mc>=3&&I.mc<=9){const mm=[];for(let i=0;i<12;i++)if(I.M>>i&1)mm.push(i);C.push({k:"season",t:`Log it in its season here (${MS_MON[mm[0]]}–${MS_MON[mm[mm.length-1]]})`,f:e=>I.M>>new Date(e.ts).getMonth()&1})}
+  if(!C.length)C.push({k:"area",t:"Log it in one of the areas where it's on record",f:e=>!!e.a&&e.a!=="any"&&e.a!=="map"&&areaRecs(I.s.id).some(x=>x.a.key===e.a)});
+  return C}
+function msOwnPhoto(id){const v=ST["s"+id];return !!(v&&(v.notes||[]).some(n=>n.img))}
+function msNote(id){const v=ST["s"+id];if(v&&(v.notes||[]).some(n=>(n.text||"").trim().length>=30))return true;
+  try{const S=META.study;const nm=[D.sp[id].n,D.sp[id].s].filter(Boolean).map(x=>x.toLowerCase());if(S&&S.obs)return S.obs.some(o=>{const t=((o.sp||"")+" "+(o.txt||"")).toLowerCase();return nm.some(x=>t.includes(x))})}catch(e){}return false}
+/* the ladder for one species, with live progress */
+function msLadder(id){const I=msInfo(id),s=I.s;const E=(msEvents().get(+id)||[]).slice().sort((a,b)=>a.ts-b.ts);const days=new Set(E.map(e=>msDay(e.ts))).size;
+  const need=I.rare?[1,2,3,4]:[1,3,5,8];const gp=msGroupPack(I),ap=msAreaPack(I);const C=msConds(I);const c1=C[0],c2=C[1]||null;
+  const links=(typeof hLinks==="function"?hLinks(id):[]).slice(0,8);const found=x=>{const v=ST["s"+x];return !!(v&&v.f&&Object.keys(v.f).length)||(msEvents().get(+x)||[]).length>0};
+  const seasons=new Set(E.map(e=>MS_SEAS(new Date(e.ts).getMonth())));const spots=new Set(E.map(e=>e.a).filter(a=>a&&a!=="any"));
+  const R=(t,ok,prog)=>({t,ok:!!ok,prog:prog||""});const dayR=n=>R(`Log it on ${n} different days`,days>=n,`${Math.min(days,n)} of ${n}`);
+  const qzR=(p,min)=>{const b=p?qzBest(p.id):-1;return Object.assign(R(`Score ${min}/10 or better on the “${p?p.t:"group"}” ID quiz`,b>=min,b>=0?`best ${b}/10`:"not taken"),{pack:p?p.id:null})};
+  const T=[];
+  T.push([R("Log it once (check it off, log it in a session, or tap Found it on the map)",E.length>=1)]);
+  T.push([dayR(need[1]),qzR(gp,7)]);
+  T.push([R(s.k==="a"?"Add your own photo of it to its card":"Add your own photo of it to its card (a close-up that shows its ID features)",msOwnPhoto(id)),R(c1.t,E.some(c1.f))]);
+  const t4=[dayR(need[2])];
+  if(links.length){const L=links.map(r=>D.sp[r.id]).filter(Boolean);t4.push(Object.assign(R(`Find a species it's tied to: ${L.slice(0,3).map(x=>x.n||x.s).join(", ")}${L.length>3?" or "+(L.length-3)+" more":""}`,links.some(r=>found(r.id))),{links:links.map(r=>r.id)}))}
+  else t4.push(R("Log it in 2 different areas or spots",spots.size>=2,`${Math.min(2,spots.size)} of 2`));
+  t4.push(R(s.k==="a"?"Write a field note on it (30+ characters: what it was doing, where, on what), or name it in a behavior watch":s.k==="p"?"Write a field note on it (30+ characters: flowering, fruiting, what was visiting it)":"Write a field note on it (30+ characters: what it was growing on, how wet it was)",msNote(id)));T.push(t4);
+  const t5=[dayR(need[3])];
+  if(I.mc>=6)t5.push(R("Log it in 2 different seasons",seasons.size>=2,`${seasons.size} of 2`));else t5.push(R("Log it in 2 different weeks of its season",new Set(E.map(e=>Math.floor(e.ts/(7*864e5)))).size>=2));
+  if(c2)t5.push(R(c2.t,E.some(c2.f)));t5.push(qzR(ap,8));T.push(t5);
+  const Q=msInit().q[id]||{};T.push([Object.assign(R("Pass the mastery quiz: up to 12 questions on ID and field knowledge (about 5 in 6 right to pass)",Q.pass,Q.best!=null?`best ${Q.best}/${Q.of||12}`:""),{quiz:1})]);
+  let tier=0;for(const t of T){if(t.every(r=>r.ok))tier++;else break}return {id,I,T,tier,days,E}}
+const msTierOf=id=>msLadder(id).tier;
+/* claim XP for newly finished tiers */
+function msClaim(L){const M=msInit();const had=M.t[L.id]||0;if(L.tier<=had)return;let x=0;for(let i=had;i<L.tier;i++)x+=MS_XP[i];M.t[L.id]=L.tier;const s=D.sp[L.id];
+  bonusXP(x,"Mastery");hist("🏅",`${s.n||s.s}: ${L.tier===6?"mastered!":"mastery tier "+L.tier+" (“"+MS_T[L.tier-1][0]+"”)"} +${x} XP`);toast("🏅",L.tier===6?`${s.n||s.s} mastered!`:`Mastery tier ${L.tier}: ${s.n||s.s}`,`+${x} XP`);saveMeta()}
+/* ---------- the mastery quiz: 4 ID questions and 8 field-knowledge questions, all from the app's own species data */
+function msPick(arr,n,not){const out=[],seen=new Set([].concat(not||[]));for(const v of qzShuf(arr)){if(!v||seen.has(v))continue;seen.add(v);out.push(v);if(out.length>=n)break}return out}
+function msLook(s,n){const A=Object.values(D.sp).filter(x=>x.k===s.k&&x.id!==s.id&&x.ph);const g=A.filter(x=>x.g===s.g),f=A.filter(x=>x.f===s.f&&x.g!==s.g),o=A.filter(x=>x.o===s.o&&x.f!==s.f),r=A.filter(x=>x.o!==s.o);
+  const out=[];for(const L of [g,f,o,r])for(const x of qzShuf(L)){if(out.length>=n)break;if(!out.some(y=>(y.n||y.s)===(x.n||x.s)))out.push(x)}return out}
+function msQs(id){const s=D.sp[id],I=msInfo(id);const nm=x=>x.n||x.s;const Q=[];const mc=(sec,p,ans,dis,ex,img)=>{const o=qzShuf([ans].concat(dis.slice(0,3)));if(o.length<2)return;Q.push({sec,p,ans,opts:o,ex,img})};
+  const look=msLook(s,6);const bs=(s.ph&&s.ph.b)||[];
+  // ID
+  if(bs.length)mc("ID","What is this?",nm(s),look.map(nm),`It's ${nm(s)} (${s.s}).${look[0]?` Easy to mix up with ${nm(look[0])}.`:""}`,{b:bs[0]});
+  if(bs.length>1)mc("ID","Another photo: name it",nm(s),msLook(s,6).map(nm),`${nm(s)} again, from a different angle or stage.`,{b:bs[1]});
+  else if(bs.length)mc("ID","Name it from its scientific name: "+s.s,nm(s),look.map(nm),`${s.s} is ${nm(s)}.`);
+  mc("ID",`What is the scientific name of ${nm(s)}?`,s.s,look.map(x=>x.s),`${nm(s)} is ${s.s}.`);
+  {const L=look.slice(0,3).filter(x=>x.ph&&x.ph.t!=null);if(s.ph&&s.ph.t!=null&&L.length>=2)Q.push({sec:"ID",p:`Which one is ${nm(s)}?`,ans:String(s.id),opts:qzShuf([String(s.id)].concat(L.map(x=>String(x.id)))),pics:1,ex:`The other${L.length>1?"s were":" was"} ${L.map(nm).join(", ")}.`})}
+  // field knowledge
+  const same=Object.values(D.sp).filter(x=>x.k===s.k&&x.id!==s.id);
+  if(s.f)mc("Taxonomy",`Which family is ${nm(s)} in?`,s.f,msPick(same.filter(x=>x.o===s.o).map(x=>x.f),3,[s.f]).concat(msPick(same.map(x=>x.f),3,[s.f])).filter((v,i,a)=>a.indexOf(v)===i),`${s.f}${s.l?" ("+s.l.toLowerCase()+")":""}${s.o?", in "+s.o:""}.`);
+  if(s.k==="a"&&s.o)mc("Taxonomy",`Which order is it in?`,s.o,msPick(same.map(x=>x.o),3,[s.o]),`${s.o}${s.cl?", class "+s.cl:""}.`);
+  else if(s.g)mc("Taxonomy",`Which genus is it in?`,s.g,msPick(same.filter(x=>x.f===s.f).map(x=>x.g),3,[s.g]).concat(msPick(same.map(x=>x.g),3,[s.g])).filter((v,i,a)=>a.indexOf(v)===i),`Genus ${s.g}.`);
+  const far=same.filter(x=>x.f!==s.f);
+  if(s.fd)mc(s.k==="a"?"Diet":"Life",s.k==="a"?"What does it eat, or what is it known for?":s.k==="p"?"Which describes it?":"How does it live?",s.fd,msPick(far.map(x=>x.fd),3,[s.fd]),s.fd);
+  if(s.w)mc("Finding it","Where should you look for it?",s.w,msPick(far.map(x=>x.w),3,[s.w]),s.w);
+  if(s.k==="a"&&I.act){const A={1:"By day",2:"At dusk and dawn",3:"By day and at dusk",4:"At night",5:"Day and night",6:"Dusk and night",7:"Any time"};mc("Behavior","When is it active?",A[I.act],msPick(Object.values(A),3,[A[I.act]]),`Active ${(typeof ACTL!=="undefined"&&ACTL[I.act])||A[I.act].toLowerCase()}.`)}
+  if(I.pk>=0){const opts=msPick(MS_MON.filter((m,i)=>Math.min(Math.abs(i-I.pk),12-Math.abs(i-I.pk))>=3),3);mc("Season","In which month is it recorded most here?",MS_MON[I.pk],opts,`Records peak in ${MS_MON[I.pk]}.`)}
+  {const st=s.en?"Native, and endemic to California":s.inz?"Introduced and invasive":s.i?"Introduced (not invasive)":"Native here";mc("Status","What is its status here?",st,msPick(["Native here","Native, and endemic to California","Introduced (not invasive)","Introduced and invasive"],3,[st]),st+".")}
+  {const L=(typeof hLinks==="function"?hLinks(id):[]);if(L.length){const r=L[0],o=D.sp[r.id];const lab=(typeof hRelLab==="function"?hRelLab(s,r):r.rel)||"is tied to";const tied=new Set(L.map(x=>x.id));const dis=Object.values(D.sp).filter(x=>x.k===o.k&&!tied.has(x.id)&&x.id!==s.id);
+    mc("Interactions",`Which of these is it tied to (${lab})?`,nm(o),msPick(dis.map(nm),3,[nm(o)]),`${nm(s)} → ${nm(o)}: ${lab}.`)}}
+  {const r=areaRecs(id).find(x=>x.c&&D.cats[s.k][x.c]);if(r){const c=catName(s.k,r.c);mc("Habitat",s.k==="a"?"Which field-guide group is it listed under here?":"Which habitat group is it listed under here?",c,msPick(Object.values(D.cats[s.k]),3,[c]),`${c}.`)}}
+  // extra questions for species with less data
+  if(Q.length<12&&s.g&&s.k==="a")mc("Taxonomy","Which genus is it in?",s.g,msPick(same.filter(x=>x.f===s.f).map(x=>x.g),3,[s.g]).concat(msPick(same.map(x=>x.g),3,[s.g])).filter((v,i,a)=>a.indexOf(v)===i),`Genus ${s.g}.`);
+  if(Q.length<12&&s.l){const ls=msPick(same.filter(x=>x.f!==s.f).map(x=>x.l),3,[s.l]);mc("Taxonomy","What kind of "+(s.k==="a"?"animal":s.k==="p"?"plant":"fungus")+" is it?",s.l,ls,`${s.l}${s.f?" ("+s.f+")":""}.`)}
+  if(Q.length<12&&s.f){const rel=same.filter(x=>x.f===s.f&&x.g!==s.g);const oth=same.filter(x=>x.o!==s.o||x.k!=="a"&&x.f!==s.f);if(rel.length&&oth.length>=3){const r=qzShuf(rel)[0];mc("Taxonomy","Which of these is its closest relative in this app?",nm(r),msPick(oth.map(nm),3,[nm(r)]),`${nm(r)} is also in ${s.f}.`)}}
+  if(Q.length<12&&s.cl&&s.k==="a")mc("Taxonomy","Which class is it in?",s.cl,msPick(same.map(x=>x.cl),3,[s.cl]),`Class ${s.cl}.`);
+  if(Q.length<12&&I.mc>0&&I.mc<12){const on=[],off=[];for(let i=0;i<12;i++)(I.M>>i&1?on:off).push(MS_MON[i]);if(off.length>=3){const a=qzShuf(on)[0];mc("Season","In which of these months has it been recorded here?",a,msPick(off,3),`On record here in ${on.join(", ")}.`)}}
+  const idQ=Q.filter(q=>q.sec==="ID"),kQ=qzShuf(Q.filter(q=>q.sec!=="ID"));let out=idQ.slice(0,4).concat(kQ.slice(0,12-Math.min(4,idQ.length)));return out.slice(0,12)}
+/* ---------- screens */
+function renderMastery(B){msInit();if(MSQ)return msQuizView(B);if(MSV!=null)return msLadderView(B,MSV);
+  ui.mk=ui.mk||"all";ui.mq=ui.mq||"";const ids=Object.keys(D.sp).map(Number).filter(id=>ui.mk==="all"||D.sp[id].k===ui.mk);
+  const q=ui.mq.trim().toLowerCase();const shown=q?ids.filter(id=>{const s=D.sp[id];return (s.n||"").toLowerCase().includes(q)||(s.s||"").toLowerCase().includes(q)}):ids;
+  const tiers=new Map();for(const id of shown){const L=msLadder(id);msClaim(L);tiers.set(id,L)}
+  const M=msInit();const all=Object.keys(D.sp);const done=all.filter(id=>(M.t[id]||0)>=6).length,started=all.filter(id=>(M.t[id]||0)>=1).length;
+  let h=`<div class="card"><h3>🏅 Mastery</h3><p class="cap" style="margin:0">Every species in the app has a 6-tier ladder. Each tier asks for more: more finds, your own photo, finding it under the right conditions, tracking down the plants or bugs it's tied to, and last, a 12-question mastery quiz on ID and field knowledge. Tiers unlock in order.</p>
+    <div class="msstat"><span><b>${done}</b> mastered</span><span><b>${started}</b> started</span><span><b>${all.length.toLocaleString()}</b> species</span></div></div>
+   <div class="scroller" id="msK">${[["all","All"],["a","Bugs"],["p","Plants"],["f","Fungi"]].map(([k,l])=>`<button class="pill" data-k="${k}" aria-pressed="${ui.mk===k}">${l}</button>`).join("")}</div>
+   <input id="msQ" class="mssearch" type="search" placeholder="Search a species" value="${esc(ui.mq)}" autocomplete="off">
+   <div id="msL"></div>`;
+  B.innerHTML=h;B.querySelectorAll("#msK button").forEach(b=>b.onclick=()=>{ui.mk=b.dataset.k;renderMastery(B)});
+  let qt=0;$("msQ").oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{ui.mq=e.target.value;renderMastery(B);const i=$("msQ");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)};
+  const L=$("msL");ui.msMore=ui.msMore||{};
+  for(let t=6;t>=0;t--){const rows=[...tiers.values()].filter(x=>x.tier===t);if(!rows.length)continue;
+    rows.sort((a,b)=>b.days-a.days||(b.I.n-a.I.n));const lim=ui.msMore[t]||(t===0?30:60);
+    const sec=document.createElement("div");sec.className="mssec";sec.innerHTML=`<h3 class="hab">${t===6?"🏅 Mastered":t===0?"Not started":`${MS_T[t-1][1]} Tier ${t} done · ${esc(MS_T[t-1][0])}`} <small>${rows.length}</small></h3>`;
+    for(const x of rows.slice(0,lim))sec.appendChild(msRow(x));
+    if(rows.length>lim){const b=document.createElement("button");b.className="clear msmore";b.textContent=`Show ${Math.min(120,rows.length-lim)} more`;b.onclick=()=>{ui.msMore[t]=lim+120;renderMastery(B)};sec.appendChild(b)}
+    L.appendChild(sec)}
+  if(!tiers.size)L.innerHTML='<p class="empty">No species match.</p>'}
+function msRow(x){const s=x.I.s;const el=document.createElement("button");el.className="msrow t"+x.tier;let th="";if(s.ph&&s.ph.t!=null){const [bg,pos]=thumbPos(s.ph.t);th=`background-image:${bg};background-position:${pos}`}
+  const next=x.tier<6?x.T[x.tier].find(r=>!r.ok):null;
+  el.innerHTML=`<span class="msth" style="${th}">${th?"":KIC(s.k)}</span><span class="mst"><b>${esc(s.n||s.s)}</b><small>${esc(next?"Next: "+next.t.replace(/ \(.*\)$/,""):"Mastered")}</small></span><span class="mspip">${[1,2,3,4,5,6].map(i=>`<i class="${i<=x.tier?"on":""}"></i>`).join("")}</span>`;
+  el.onclick=()=>{MSV=s.id;renderHunt();window.scrollTo(0,0)};return el}
+function msLadderView(B,id){const L=msLadder(id);msClaim(L);const s=L.I.s;const Q=msInit().q[id]||{};const cool=Q.fail&&Date.now()-Q.fail<36e5;
+  let th="";if(s.ph&&s.ph.t!=null){const [bg,pos]=thumbPos(s.ph.t);th=`background-image:${bg};background-position:${pos}`}
+  let h=`<div class="qzhead"><button class="ghost sm" id="msBack">← All species</button><b></b><span>${L.tier} / 6</span></div>
+   <div class="card mshead"><span class="msth big" style="${th}"></span><div><h3 style="margin:0">${esc(s.n||s.s)}</h3><i class="cap">${esc(s.s)}</i><p class="cap" style="margin:4px 0 0">${L.days} day${L.days===1?"":"s"} logged${L.I.rare?" · rare here, so it needs fewer finds":""}</p><button class="clear" id="msCard">Open species card</button></div></div>`;
+  L.T.forEach((reqs,i)=>{const st=i<L.tier?"done":i===L.tier?"cur":"lock";
+    h+=`<div class="mstier ${st}"><div class="msth2"><span class="msn">${st==="done"?"✓":st==="lock"?"🔒":i+1}</span><b>Tier ${i+1} · ${esc(MS_T[i][0])}</b><span class="msx">+${MS_XP[i]} XP</span></div><ul>${reqs.map(r=>`<li class="${r.ok?"ok":""}"><span>${r.ok?"✓":"○"}</span><span>${esc(r.t)}${r.prog?` <small>(${esc(r.prog)})</small>`:""}${r.pack&&!r.ok&&st!=="lock"?` <button class="clear msgo" data-p="${esc(r.pack)}">Take it →</button>`:""}${r.quiz&&!r.ok?(st==="cur"?(cool?` <small>Try again in ${Math.ceil((36e5-(Date.now()-Q.fail))/6e4)} min</small>`:` <button class="primary sm msgo" data-q="1">Start the quiz</button>`):""):""}</span></li>`).join("")}</ul></div>`});
+  B.innerHTML=h;B.querySelector(".qzhead b").textContent=s.n||s.s;
+  $("msBack").onclick=()=>{MSV=null;renderHunt()};$("msCard").onclick=()=>openDetail(id);
+  B.querySelectorAll(".msgo").forEach(b=>b.onclick=()=>{if(b.dataset.q){const qs=msQs(id);if(qs.length<6){toast("🏅","Not enough data","This species doesn't have enough info for a full quiz yet.");return}MSQ={id,qs,i:0,done:false};renderHunt();window.scrollTo(0,0);return}
+    const p=qzPacks().find(x=>x.id===b.dataset.p);if(!p)return;qzStart(p,ui.qmode||"mix");ui.htab="quiz";renderHunt();window.scrollTo(0,0)})}
+const msNeed=n=>Math.ceil(n*.83);
+function msQuizView(B){const R=MSQ;const s=D.sp[R.id];const sc=R.qs.filter(q=>q.ok).length;const N=R.qs.length,need=msNeed(N);
+  if(R.done){const pass=sc>=need;const M=msInit();const Q=M.q[R.id]=M.q[R.id]||{};Q.best=Math.max(Q.best||0,sc);Q.of=N;if(!R.saved){R.saved=1;Q.n=(Q.n||0)+1;if(pass){Q.pass=Date.now();delete Q.fail}else Q.fail=Date.now();hist("🏅",`Mastery quiz on ${s.n||s.s}: ${sc}/${N}${pass?" (passed)":""}`);saveMeta()}
+    B.innerHTML=`<div class="card qzend"><div class="qzbig">${sc}/${N}</div><p>${pass?`Passed. ${esc(s.n||s.s)} is mastered.`:`You need ${need} right to pass. You can try again in an hour, and the questions change each time.`}</p><button class="primary qznext" id="msDone">Back to the ladder</button></div>`;
+    $("msDone").onclick=()=>{MSQ=null;MSV=R.id;renderHunt()};return}
+  const q=R.qs[R.i];let img="";if(q.img&&q.img.b!=null){const i=s.ph.b.indexOf(q.img.b),a=(s.ph.a||[])[i]||["",""];img=`<div class="qzimg"><div class="img" role="img" aria-label="Mystery species photo" style="${bigStyle(q.img.b)}"></div><span class="qzcred">Photo: ${esc(a[0])} (${esc((a[1]||"").toUpperCase())}) via iNaturalist</span></div>`}
+  const opt=(o,i)=>{const cls=q.pick==null?"":o===q.ans?" ok":o===q.pick?" no":" dim";if(q.pics){const x=D.sp[o];const [bg,pos]=thumbPos(x.ph.t);return `<button class="mspic${cls}" data-i="${i}"${q.pick!=null?" disabled":""} aria-label="Option ${i+1}"><span style="background-image:${bg};background-position:${pos}"></span>${q.pick!=null?`<small>${esc(x.n||x.s)}</small>`:""}</button>`}
+    return `<button class="qzopt${cls}" data-i="${i}"${q.pick!=null?" disabled":""}>${esc(o)}</button>`};
+  B.innerHTML=`<div class="qzhead"><button class="ghost sm" id="msQuit">✕ Quit</button><b></b><span>${R.i+1} / ${R.qs.length} · ✓ ${sc}</span></div><div class="bar"><i style="width:${Math.round(100*R.i/R.qs.length)}%"></i></div>
+   <p class="cap mssecl">${esc(q.sec)}</p>${img}<p class="qzp">${esc(q.p)}</p><div class="${q.pics?"mspics":"qzopts"}">${q.opts.map(opt).join("")}</div>
+   ${q.pick!=null?`<p class="qzres ${q.ok?"ok":"no"}">${q.ok?"✓ Correct!":"✗ Not quite."}</p><div class="qzinfo"><p style="margin:0">${esc(q.ex||"")}</p></div><button class="primary qznext" id="msNext">${R.i+1<R.qs.length?"Next question":"See results"}</button>`:""}`;
+  B.querySelector(".qzhead b").textContent="Mastery: "+(s.n||s.s);
+  $("msQuit").onclick=()=>{MSQ=null;renderHunt()};
+  B.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{if(q.pick!=null)return;q.pick=q.opts[+b.dataset.i];q.ok=q.pick===q.ans;renderHunt()});
+  if($("msNext"))$("msNext").onclick=()=>{if(R.i+1<R.qs.length)R.i++;else R.done=true;renderHunt();window.scrollTo(0,0)}}
+/* the species card shows its mastery tier */
+{const _od=openDetail;openDetail=function(id,push){_od(id,push);try{const L=msLadder(id);msClaim(L);const b=$("dBody");if(!b)return;const c=document.createElement("button");c.className="msbadge";
+  c.innerHTML=`<span>🏅</span><span><b>${L.tier>=6?"Mastered":L.tier?`Mastery tier ${L.tier} of 6`:"Mastery: not started"}</b><small>${esc(L.tier<6?"Next: "+(L.T[L.tier].find(r=>!r.ok)||{t:""}).t.replace(/ \(.*\)$/,""):"Every tier done")}</small></span><span class="mspip">${[1,2,3,4,5,6].map(i=>`<i class="${i<=L.tier?"on":""}"></i>`).join("")}</span>`;
+  c.onclick=()=>{closeDetail();MSQ=null;MSV=id;ui.view="hunt";ui.htab="mast";renderAll();window.scrollTo(0,0)};b.insertBefore(c,b.firstChild?b.firstChild.nextSibling:null)}catch(e){}}}
+window.__MS={msLadder,msQs,msEvents,start(id){MSQ={id,qs:msQs(id),i:0,done:false};MSV=id;ui.view="hunt";ui.htab="mast";renderAll()}};
+
 window.__FJ={get D(){return D},walkNow(){return WALK?{n:wSteps(),paused:!!WALK.paused}:null},openWalk(){ui.view="hunt";ui.htab="walk";renderAll();window.scrollTo(0,0)},get AREA(){return AREA},get AREA_LL(){return AREA_LL},areaRecs,hLinks,openDetail,closeDetail,isFound,mapTargets(la,lo){const out={area:null,spot:null,hunt:[],chal:{}};try{const ns=nearestSpot([la,lo]);if(!ns)return out;const area=ns.a;out.area=area;const spot=(huntArea()===area&&ui.hspot)?ui.hspot:ns.s;out.spot=spot;const n=ui.hn===3?3:5,mix=ui.hmix||"m";const lkey=area+"|"+spot+"|"+mix+"|"+n;const H=hday();out.hunt=huntList(area,spot,n,mix,lkey,H).filter(r=>!H.done[r[0]]).map(r=>r[0]);const c=ctx();const L=level(xpOf(c)).l;const M=[];for(const kind of ["d","w"]){const {list}=picks(kind,c,L);for(const ch of list){if(META.cl[ch.ck])continue;let p=0;try{p=ch.p()}catch(e){}if(p>=ch.n)continue;const k=ch.k;let f=null;if(k.startsWith("g-")){const g=k.split("-")[1];f=s=>inG(s,g)}else if(k==="native")f=s=>inG(s,"bee")&&!isIntro(s);else if(k==="t2")f=(s,id)=>tierAt(id,area)>=2;else if(k==="water")f=(s,id)=>s.k==="a"&&habOf(id,area)==="W";else if(k==="chap")f=(s,id)=>(s.k==="a"&&s.cl==="Insecta"&&!isIntro(s))||(s.k==="p"&&!isIntro(s)&&habOf(id,area)==="S");if(f)M.push([f,ch.icon+" "+ch.t])}}if(M.length)for(const [id,s] of Object.entries(D.sp)){for(const [f,t] of M){let ok=false;try{ok=f(s,+id)}catch(e){}if(ok)(out.chal[id]=out.chal[id]||[]).push(t)}}}catch(e){out.err=String(e)}return out},get WALK(){return WALK},renderHunt,renderAll,mapFind(id,area){if(!D.sp[id])return 0;window.__fjNoGeo=1;try{if(!isFound(id,area))toggleFound(id,area);else logEvent(id,area==="all"?"any":area)}finally{window.__fjNoGeo=0}return 1},step(n){if(!WALK||WALK.paused)return;wInit();WALK.m+=n*0.762;WALK.lastMove=Date.now();const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>=250){WALK.banked+=st;addSteps(st,WALK.area,WALK.spot,"gps")}wProgress()}};
 })();
 </script>
