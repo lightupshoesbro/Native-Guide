@@ -290,6 +290,6 @@ setTimeout(()=>window.fjDrainMap(),1500);
   const sc=document.createElement("script");sc.src="status.js";document.head.appendChild(sc);let bySci=null;
   const idOf=sci=>{const F=window.__FJ;if(!F||!F.D)return null;if(!bySci){bySci=new Map();for(const [id,s] of Object.entries(F.D.sp))if(s.s)bySci.set(s.s,id)}return bySci.get(sci)||null};
   function paint(){if(!window.SPST)return;for(const h of document.querySelectorAll(".dhead")){const t=h.querySelector(".tags"),sci=h.querySelector(".sci");if(!t||!sci)continue;const id=idOf(sci.textContent.trim());if(!id)continue;
-      const html=window.SPST.tags(id,"tag");if(t.dataset.st===html)continue;t.querySelectorAll(".st-end,.st-thr,.st-risk").forEach(e=>e.remove());if(html)t.insertAdjacentHTML("beforeend",html);t.dataset.st=html}}
+      const _s=window.__FJ&&window.__FJ.D.sp[id];const html=window.SPST.tags(id,"tag",!!(_s&&+_s.i===1));if(t.dataset.st===html)continue;t.querySelectorAll(".st-end,.st-thr,.st-risk").forEach(e=>e.remove());if(html)t.insertAdjacentHTML("beforeend",html);t.dataset.st=html}}
   let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;paint()})}).observe(document.body,{childList:true,subtree:true});
   sc.onload=()=>{paint();setTimeout(()=>{const F=window.__FJ;if(F&&F.D)window.SPST.ensure(Object.keys(F.D.sp),paint)},6000)}})();

@@ -40,7 +40,8 @@
     finally{busy=false}}
   function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
   /* tag HTML; cls is the class each app uses for its tags ("tag" in the journal, "pill" on the map) */
-  function tags(id,cls){const s=get(id);if(!s)return "";let h="";if(s.endemic)h+=`<span class="${cls} st-end" title="Found naturally only in California">Endemic to California</span> `;
+  /* intro: the app counts it as introduced here, so a native-range threatened status or an endemic flag would mislead (Roman, Dec 10) */
+  function tags(id,cls,intro){const s=get(id);if(!s||intro)return "";let h="";if(s.endemic)h+=`<span class="${cls} st-end" title="Found naturally only in California">Endemic to California</span> `;
     if(s.level)h+=`<span class="${cls} ${s.level===2?"st-thr":"st-risk"}" title="${esc(s.label)}">${s.level===2?"Threatened":"At risk"}: ${esc(s.label)}</span> `;return h}
   window.SPST={get,ensure,tags,parse,rate};
 })();

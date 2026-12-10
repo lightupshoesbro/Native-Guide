@@ -24,7 +24,9 @@ const SP=F.sp;// id -> [name, sci, kind, group, family, cat, thumb, flags, tip, 
 const sN=id=>SP[id]?(SP[id][0]||SP[id][1]):"",sS=id=>SP[id]?SP[id][1]:"",sK=id=>SP[id]?SP[id][2]:"a",sG=id=>SP[id]?SP[id][3]:"oth";
 const isIntro=id=>SP[id]&&(SP[id][7]&1);
 // Dec 9: natives that iNat place lists had marked introduced; and the bugs the journal treats as invasive (the rest of the red bugs are "Introduced")
-for(const i of [48987,55698,1389508,207615])if(SP[i])SP[i][7]&=~1;
+for(const i of [48987,55698,1389508,207615,47340,209624,81579,121716,230519])if(SP[i])SP[i][7]&=~1;
+// Dec 10: introduced per iNat California records (Roman: go with iNat where the app wasn't sure)
+for(const i of [201452,382843,446915,343592,953566,55667,200054,56535,129323,143563,343586,500043])if(SP[i])SP[i][7]|=1;
 const INVZ=new Set([67598,199404,155453,62984,199388,64221,82290,119608,68165,84640,48484,51702,152131,81923,199381,155373,257156,366894,47383,480298,202861,125669,366887,124432,326609,541678,367947,356419,229899,207583,1463107]);
 const invLbl=id=>INVZ.has(+id)?"Invasive":"Introduced";
 const GROUPS={lep:["Butterflies and moths","🦋"],col:["Beetles","🪲"],hym:["Bees, wasps and ants","🐝"],dip:["Flies","🪰"],hem:["True bugs","🐞"],odo:["Dragonflies","🪷"],ort:["Grasshoppers and mantids","🦗"],spi:["Spiders","🕷️"],crawl:["Isopods, centipedes and kin","🐛"],mol:["Snails, slugs and worms","🐌"],oth:["Other bugs","🐜"],plant:["Plants","🌿"],fungus:["Mushrooms and fungi","🍄"],lichen:["Lichens","🪨"]};
@@ -1171,7 +1173,7 @@ function openBubble(b){const id=b.id;const r=b.r||(id&&S.lastCalc?S.lastCalc.by.
   if(b.mine)why.push(["✅",`You found it here on ${new Date(b.mine.t).toLocaleDateString()}`]);
   if(id&&TGT.hunt.has(id))why.push(["🏹",`On today’s Daily Hunt${TGT.spot?" for this spot":""}`]);if(id&&TGT.chal.has(id))for(const t of TGT.chal.get(id).slice(0,2))why.push(["🏆",`Counts toward: ${t.replace(/^\S+ /,"")}`]);
   if(r)for(const w of r.why)why.push(w);
-  const name=id?sN(id):b.o.n,sci=id?sS(id):b.o.s;const intro=(id&&isIntro(id)?`<span class="pill intro">Introduced</span> `:"")+(id&&window.SPST?window.SPST.tags(id,"pill"):"");
+  const name=id?sN(id):b.o.n,sci=id?sS(id):b.o.s;const intro=(id&&isIntro(id)?`<span class="pill intro">Introduced</span> `:"")+(id&&window.SPST?window.SPST.tags(id,"pill",!!isIntro(id)):"");
   const ph=id&&thumbCss(id)?`<div class="ph" style="${thumbCss(id)}"></div>`:b.o&&b.o.ph?`<div class="ph" style="background-image:url('${esc(b.o.ph)}')"></div>`:`<div class="ph">${id?gEm(id):"❔"}</div>`;
   const tip=id&&SP[id][8]?`<div class="tip">💡 ${esc(SP[id][8])}</div>`:"";
   const link=b.o?b.o.u:`https://www.inaturalist.org/taxa/${id}`;
