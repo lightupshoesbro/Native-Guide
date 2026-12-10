@@ -3286,6 +3286,9 @@ function msQs(id,dp){const s=D.sp[id],I=msInfo(id);const nm=x=>x.n||x.s;const Q=
   if(s.k==="a"&&s.o)mc("Taxonomy","Which order is it in?",s.o,msPick(same.map(x=>x.o),3,[s.o]),`${s.o}${s.cl?", class "+s.cl:""}.`,null,1);
   {const r=areaRecs(id).find(x=>x.c&&D.cats[s.k][x.c]);if(r){const c=catName(s.k,r.c);mc("Habitat",s.k==="a"?"Which field-guide group is it listed under here?":"Which habitat group is it listed under here?",c,msPick(Object.values(D.cats[s.k]),3,[c]),`${c}.`,null,1)}}
   /* pick: up to 4 ID questions, then the deepest knowledge questions; group-level ones only fill gaps */
+  /* Roman (Dec 9): no iNat mix-up or most-photographed questions; at most 1 taxonomy and 1 measured-number question */
+  {const cap={Taxonomy:1,"Measured facts":1};const seen={};for(let i=Q.length-1;i>=0;i--){const q=Q[i];if(/mixed up with/.test(q.p)||q.sec==="Life stages"){Q.splice(i,1);continue}}
+   const keep=[];for(const q of Q.slice().sort((a,b)=>b.t-a.t)){if(cap[q.sec]!=null){seen[q.sec]=(seen[q.sec]||0)+1;if(seen[q.sec]>cap[q.sec])continue}keep.push(q)}Q.length=0;Q.push(...keep)}
   const idQ=Q.filter(q=>q.sec==="ID").sort((a,b)=>b.t-a.t);const kQ=Q.filter(q=>q.sec!=="ID");const byT=t=>qzShuf(kQ.filter(q=>q.t===t));const ord=byT(3).concat(byT(2),byT(1));
   const idN=Math.min(4,idQ.length);return idQ.slice(0,idN).concat(qzShuf(ord.slice(0,12-idN)))}
 /* ---------- screens */
