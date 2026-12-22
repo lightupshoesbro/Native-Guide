@@ -664,6 +664,81 @@ li.sp:active .thumb{transform:scale(1.06)}.thumb{transition:transform .2s}
 :root.aero-calm .aerohello{display:none}
 :root.aero-calm .qzopt.no,:root.aero-calm .qzopt.ok,:root.aero-calm .mapfab{animation:none}
 @media (prefers-reduced-motion:reduce){.qzopt.no,.qzopt.ok,.mapfab{animation:none}}
+/* ===== v2: bottom tab bar ===== */
+:root{--leaf:#3f9a5a;--sun:#f2b437;--tabh:68px}
+:root.aero-tabs .brand .seg{display:none}
+.aerotabs{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:45;height:var(--tabh);max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px;border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(236,250,246,.72));border:1px solid rgba(255,255,255,.95);box-shadow:0 10px 30px rgba(20,80,110,.20),0 2px 6px rgba(20,60,80,.10),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+:root[data-theme="dark"] .aerotabs{background:linear-gradient(180deg,rgba(30,52,48,.86),rgba(18,34,32,.82));border-color:rgba(140,220,210,.16);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .aerotabs{background:linear-gradient(180deg,rgba(30,52,48,.86),rgba(18,34,32,.82));border-color:rgba(140,220,210,.16);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}}
+.aerotabs button{position:relative;z-index:1;border:0;background:none;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.01em;padding:0}
+.aerotabs button svg{width:24px;height:24px;transition:transform .3s cubic-bezier(.2,1.4,.4,1),color .2s}
+.aerotabs button[aria-pressed="true"]{color:#fff}
+.aerotabs button[aria-pressed="true"] span{color:var(--accent)}
+.aerotabs button[aria-pressed="true"] svg{transform:translateY(-6px) scale(1.08)}
+.aerotabs button.bounce svg{animation:aeroTabHop .55s cubic-bezier(.2,1.5,.4,1)}
+@keyframes aeroTabHop{0%{transform:translateY(0) scale(.85)}55%{transform:translateY(-10px) scale(1.15)}100%{transform:translateY(-6px) scale(1.08)}}
+.aerotabs button[data-dot="1"]::after{content:"";position:absolute;top:10px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#e8573f;box-shadow:0 0 0 2px #fff,0 0 8px rgba(232,87,63,.6);animation:aeroBob 2s ease-in-out infinite}
+.atind{position:absolute;z-index:0;top:6px;left:6px;width:calc((100% - 12px)/5);height:calc(100% - 12px);transform:translateX(calc(var(--ti,0)*100%));transition:transform .45s cubic-bezier(.2,1.2,.35,1);pointer-events:none}
+.atind::before{content:"";position:absolute;left:50%;top:2px;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 38%),linear-gradient(160deg,var(--aqua),var(--accent));box-shadow:0 6px 16px var(--glow),inset 0 -3px 6px rgba(0,0,0,.15)}
+.aerotabs button[aria-pressed="true"] span{transform:translateY(4px)}
+.aerotabs button span{transition:transform .3s}
+#app{padding-bottom:calc(var(--tabh) + 40px)!important}
+:root.aero-tabs .mapfab{bottom:calc(var(--tabh) + 20px + env(safe-area-inset-bottom))}
+:root.aero-tabs .toasts{bottom:calc(var(--tabh) + 22px)}
+:root.aero-tabs .fjalert{bottom:calc(env(safe-area-inset-bottom) + var(--tabh) + 70px)}
+body.mapon .aerotabs,body:has(.detail.on) .aerotabs,body:has(.sheet.on) .aerotabs{display:none}
+/* header title for the current section */
+.aerotitle{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-left:4px;background:linear-gradient(90deg,var(--accent),var(--aqua));-webkit-background-clip:text;background-clip:text;color:transparent}
+.aerotitle.in{animation:aeroTitle .45s cubic-bezier(.2,1.2,.4,1)}
+@keyframes aeroTitle{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.brand h1 .full{display:none}
+.brand h1{display:flex;align-items:center}
+/* full-screen section swap */
+.aero-r{animation:aeroFromR .42s cubic-bezier(.2,.9,.3,1) both}
+.aero-l{animation:aeroFromL .42s cubic-bezier(.2,.9,.3,1) both}
+@keyframes aeroFromR{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes aeroFromL{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+:root.aero-calm .aero-r,:root.aero-calm .aero-l,:root.aero-calm .aerotitle.in,:root.aero-calm .aerotabs button.bounce svg{animation:none}
+@media (prefers-reduced-motion:reduce){.aero-r,.aero-l,.aerotitle.in,.aerotabs button.bounce svg,.aerotabs button[data-dot="1"]::after{animation:none}}
+.atind::before{top:-20px;width:52px;height:52px;margin-left:-26px;border:3px solid rgba(255,255,255,.95)}
+:root[data-theme="dark"] .atind::before{border-color:rgba(30,52,48,.95)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .atind::before{border-color:rgba(30,52,48,.95)}}
+.aerotabs button[aria-pressed="true"] svg{transform:translateY(-19px) scale(1.12)}
+.aerotabs button[aria-pressed="true"] span{transform:translateY(8px);font-weight:800}
+@keyframes aeroTabHop{0%{transform:translateY(0) scale(.85)}55%{transform:translateY(-26px) scale(1.2)}100%{transform:translateY(-19px) scale(1.12)}}
+.aerotabs button[aria-pressed="true"] span{transform:translateY(5px)}
+#journalView .row2>.seg{min-width:0;overflow-x:auto;scrollbar-width:none}
+#newSess{flex:none;white-space:nowrap}
+/* nature layer: hills, leaves, sun, per-tab sky tint */
+#aeroSky u{position:absolute;top:-40px;border-radius:0 100% 0 100%;background:currentColor;opacity:.32;animation:aeroLeaf linear infinite,aeroSway ease-in-out infinite alternate}
+#aeroSky u::after{content:"";position:absolute;left:50%;top:10%;bottom:10%;width:1px;background:rgba(255,255,255,.5);transform:rotate(-8deg)}
+@keyframes aeroLeaf{from{transform:translate(0,-40px) rotate(0)}to{transform:translate(60px,110vh) rotate(540deg)}}
+@keyframes aeroSway{from{margin-left:-18px}to{margin-left:18px}}
+.aerohills{position:absolute;left:0;right:0;bottom:0;height:22vh;min-height:120px}
+.aerohills svg{width:100%;height:100%;display:block}
+.aerohills .h1{fill:#bfe3c4;opacity:.55}.aerohills .h2{fill:#9fd2a9;opacity:.55}.aerohills .h3{fill:#7fbf8e;opacity:.5}
+.aerosun{position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,236,170,.55),rgba(255,236,170,0) 65%);animation:aeroSun 9s ease-in-out infinite alternate}
+@keyframes aeroSun{from{transform:scale(1);opacity:.8}to{transform:scale(1.12);opacity:1}}
+:root[data-theme="dark"] .aerohills .h1{fill:#1d3a30}:root[data-theme="dark"] .aerohills .h2{fill:#183127}:root[data-theme="dark"] .aerohills .h3{fill:#13281f}
+:root[data-theme="dark"] .aerosun{background:radial-gradient(circle,rgba(200,225,255,.22),rgba(200,225,255,0) 65%)}
+:root[data-theme="dark"] #aeroSky u{opacity:.14}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .aerohills .h1{fill:#1d3a30}:root:not([data-theme="light"]) .aerohills .h2{fill:#183127}:root:not([data-theme="light"]) .aerohills .h3{fill:#13281f}:root:not([data-theme="light"]) .aerosun{background:radial-gradient(circle,rgba(200,225,255,.22),rgba(200,225,255,0) 65%)}:root:not([data-theme="light"]) #aeroSky u{opacity:.14}}
+#aeroSky::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .8s,background .8s}
+:root[data-atab="vHunt"] #aeroSky::before{opacity:1;background:linear-gradient(180deg,rgba(255,214,150,.20),rgba(255,214,150,0) 55%)}
+:root[data-atab="vPets"] #aeroSky::before{opacity:1;background:linear-gradient(180deg,rgba(170,230,150,.22),rgba(170,230,150,0) 60%)}
+:root[data-atab="vJournal"] #aeroSky::before{opacity:1;background:linear-gradient(180deg,rgba(245,232,200,.25),rgba(245,232,200,0) 60%)}
+:root[data-atab="vGoals"] #aeroSky::before{opacity:1;background:linear-gradient(180deg,rgba(255,220,120,.22),rgba(255,220,120,0) 55%)}
+@media (prefers-reduced-motion:reduce){#aeroSky u,.aerosun{animation:none}}
+:root.aero-calm #aeroSky u{display:none}
+.atind::before{transition:background .4s}
+:root[data-atab="vHunt"] .atind::before{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 38%),linear-gradient(160deg,#f3b648,#d9772e);box-shadow:0 6px 16px rgba(217,119,46,.4),inset 0 -3px 6px rgba(0,0,0,.15)}
+:root[data-atab="vPets"] .atind::before{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 38%),linear-gradient(160deg,#8fd06a,#3f9a5a);box-shadow:0 6px 16px rgba(63,154,90,.4),inset 0 -3px 6px rgba(0,0,0,.15)}
+:root[data-atab="vJournal"] .atind::before{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 38%),linear-gradient(160deg,#b9a07a,#7d6446);box-shadow:0 6px 16px rgba(125,100,70,.4),inset 0 -3px 6px rgba(0,0,0,.15)}
+:root[data-atab="vGoals"] .atind::before{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 38%),linear-gradient(160deg,#f6d55c,#d6a21e);box-shadow:0 6px 16px rgba(214,162,30,.45),inset 0 -3px 6px rgba(0,0,0,.15)}
+:root[data-atab="vHunt"] .aerotabs button[aria-pressed="true"] span{color:#c96a22}
+:root[data-atab="vPets"] .aerotabs button[aria-pressed="true"] span{color:var(--leaf)}
+:root[data-atab="vJournal"] .aerotabs button[aria-pressed="true"] span{color:#8a6c48}
+:root[data-atab="vGoals"] .aerotabs button[aria-pressed="true"] span{color:#b8860b}
 </style><script>
 (()=>{
 "use strict";
@@ -3537,6 +3612,10 @@ const calm=()=>document.documentElement.classList.contains("aero-calm")||matchMe
 try{if(localStorage.getItem("ng-aero-calm")==="1")document.documentElement.classList.add("aero-calm")}catch(e){}
 function sky(){if(document.getElementById("aeroSky"))return;const d=document.createElement("div");d.id="aeroSky";d.setAttribute("aria-hidden","true");
   for(let i=0;i<11;i++){const b=document.createElement("i");const s=14+Math.random()*46;b.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-duration:${22+Math.random()*26}s;animation-delay:${-Math.random()*40}s`;d.appendChild(b)}
+  const LC=["#6fae57","#8fbf5a","#4f9a68","#c7b24a","#7fb38a"];
+  for(let i=0;i<6;i++){const l=document.createElement("u");const s=12+Math.random()*10;l.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s*1.5}px;color:${LC[i%5]};animation-duration:${30+Math.random()*30}s,${4+Math.random()*3}s;animation-delay:${-Math.random()*50}s,${-Math.random()*4}s`;d.appendChild(l)}
+  const h=document.createElement("div");h.className="aerohills";h.innerHTML='<svg viewBox="0 0 400 120" preserveAspectRatio="none"><path class="h1" d="M0 70 C60 40 110 45 170 62 S290 30 400 55 V120 H0Z"/><path class="h2" d="M0 92 C70 70 130 78 200 88 S320 66 400 82 V120 H0Z"/><path class="h3" d="M0 108 C90 96 160 100 230 106 S340 94 400 102 V120 H0Z"/></svg>';d.appendChild(h);
+  const sun=document.createElement("b");sun.className="aerosun";d.appendChild(sun);
   document.body.prepend(d)}
 let PX=innerWidth/2,PY=innerHeight/2;
 addEventListener("pointerdown",e=>{PX=e.clientX;PY=e.clientY},{capture:true,passive:true});
@@ -3554,9 +3633,33 @@ const _ht=huntToggle;huntToggle=function(id){let c0=0;try{c0=Object.keys(hday().
 const _to=toast;toast=function(){const r=_to.apply(this,arguments);try{setTimeout(()=>burst(innerWidth/2,innerHeight-70,null,10),180)}catch(e){}return r};
 // quiz: a correct pick sparkles
 document.addEventListener("click",e=>{const o=e.target.closest&&e.target.closest(".qzopt");if(!o)return;const x=e.clientX,y=e.clientY;setTimeout(()=>{const el=document.elementFromPoint(x,y);const q=el&&el.closest&&el.closest(".qzopt");if(q&&q.classList.contains("ok"))burst(x,y,"Correct!",10)},60)},true);
+
+// ===== Bottom tab bar (v2): mirrors the original view buttons, which stay in the DOM and keep all logic =====
+const TABS=[["vSpecies","Species",'<path d="M5 19c0-8 6-14 15-14-1 9-7 15-15 14z"/><path d="M5 19l7-7"/>'],
+ ["vHunt","Hunt",'<circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'],
+ ["vPets","Pets",'<path d="M12 20v-7"/><path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 11c0-4 3-6 7-6 0 4-3 6-7 6z"/>'],
+ ["vJournal","Journal",'<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M10 8h5M10 12h5"/>'],
+ ["vGoals","Goals",'<circle cx="12" cy="9" r="5"/><path d="M9 13l-2 8 5-3 5 3-2-8"/>']];
+let curIdx=-1;
+function tabbar(){if(document.getElementById("aeroTabs"))return;const nav=document.createElement("nav");nav.id="aeroTabs";nav.className="aerotabs";nav.setAttribute("aria-label","Sections");
+  nav.innerHTML='<span class="atind" aria-hidden="true"></span>'+TABS.map(([id,l,ic],i)=>`<button data-for="${id}" data-i="${i}" aria-label="${l}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><span>${l}</span></button>`).join("");
+  document.body.appendChild(nav);document.documentElement.classList.add("aero-tabs");
+  nav.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const o=document.getElementById(b.dataset.for);if(!o)return;
+    if(o.getAttribute("aria-pressed")==="true"){window.scrollTo({top:0,behavior:calm()?"auto":"smooth"});return}o.click()});
+  // page title in the header
+  const h1=document.querySelector(".brand h1");if(h1&&!document.getElementById("aeroTitle")){const t=document.createElement("span");t.id="aeroTitle";t.className="aerotitle";h1.appendChild(t)}
+  const sync=()=>{let idx=0;TABS.forEach(([id],i)=>{const o=document.getElementById(id),b=nav.querySelector(`[data-for="${id}"]`);if(!o||!b)return;const on=o.getAttribute("aria-pressed")==="true";if(on)idx=i;b.setAttribute("aria-pressed",on?"true":"false");b.dataset.dot=o.dataset.dot||""});
+    nav.style.setProperty("--ti",idx);document.documentElement.dataset.atab=TABS[idx][0];
+    if(idx!==curIdx){const prev=curIdx;curIdx=idx;const t=document.getElementById("aeroTitle");if(t){t.textContent=TABS[idx][1];t.classList.remove("in");void t.offsetWidth;t.classList.add("in")}
+      if(prev>=0)swap(idx>prev?1:-1);const b=nav.querySelector(`[data-i="${idx}"]`);if(b&&!calm()){b.classList.remove("bounce");void b.offsetWidth;b.classList.add("bounce")}}};
+  const mo=new MutationObserver(sync);TABS.forEach(([id])=>{const o=document.getElementById(id);if(o)mo.observe(o,{attributes:true,attributeFilter:["aria-pressed","data-dot"]})});sync()}
+function swap(dir){window.scrollTo(0,0);if(calm())return;const v=["speciesView","huntView","petsView","journalView","goalsView"][curIdx];const app=document.getElementById("app");if(!app)return;
+  const els=[...app.children].filter(c=>c.tagName!=="HEADER"&&c.offsetParent!==null);const top=app.querySelector("header.top");
+  for(const c of els.concat(top?[top]:[])){c.classList.remove("aero-l","aero-r");void c.offsetWidth;c.classList.add(dir>0?"aero-r":"aero-l")}}
+document.addEventListener("animationend",e=>{if(e.animationName==="aeroFromR"||e.animationName==="aeroFromL")e.target.classList.remove("aero-l","aero-r")});
 // view changes slide in
 function enter(){if(calm())return;const app=document.getElementById("app");if(!app)return;for(const c of app.children){if(c.tagName==="HEADER"||c.offsetParent===null)continue;c.classList.remove("aero-in");void c.offsetWidth;c.classList.add("aero-in")}}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".brand .seg button,.htabs button,.gseg button");if(b)setTimeout(enter,0)},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".htabs button,.gseg button");if(b)setTimeout(enter,0)},true);
 document.addEventListener("animationend",e=>{if(e.animationName==="aeroIn"&&e.target.classList.contains("aero-in"))e.target.classList.remove("aero-in")});
 
 // Help sheet: animations switch
@@ -3573,6 +3676,7 @@ function hello(){try{const k="ng-aero-hello",t=new Date().toDateString();if(loca
   const d=document.createElement("div");d.className="aerohello";d.setAttribute("role","status");d.innerHTML=`<i>🌿</i><span><b>${g}, naturalist</b><small></small></span>`;d.querySelector("small").textContent=sub;
   document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add("on"));setTimeout(()=>{d.classList.remove("on");setTimeout(()=>d.remove(),600)},3200)}
 setTimeout(()=>{calmRow();hello()},600);
+if(document.body)tabbar();else addEventListener("DOMContentLoaded",tabbar);
 if(document.body)sky();else addEventListener("DOMContentLoaded",sky);
 })();
 
