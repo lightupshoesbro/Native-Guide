@@ -140,17 +140,52 @@ async function exportAll(){const data={app:"field-journal",v:1,at:new Date().toI
   try{const c=await caches.open(PHOTOS);for(const r of await c.keys()){const b=await (await c.match(r)).blob();data.photos[r.url.split("/_blob/")[1]]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})}}catch(e){}
   // the map's camera photos live in their own cache (fm-photos), keyed by their full address
   data.mphotos={};try{const c=await caches.open("fm-photos");for(const r of await c.keys()){const b=await (await c.match(r)).blob();data.mphotos[r.url]=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})}}catch(e){}
-  const blob=new Blob([JSON.stringify(data)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`field-journal-backup-${new Date().toLocaleDateString("en-CA")}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
-  return {n:Object.keys(data.ls).length,p:Object.keys(data.photos).length+Object.keys(data.mphotos).length}}
+  const name=`field-journal-backup-${new Date().toLocaleDateString("en-CA")}.json`;const blob=new Blob([JSON.stringify(data)],{type:"application/json"});let via="download";
+  /* the share sheet lets you "Save to Files" (iCloud Drive) straight from the phone; falls back to a download */
+  let file=null;try{file=new File([blob],name,{type:"application/json"})}catch(e){}
+  if(file&&navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"Field Journal backup"});via="share"}catch(e){if(e&&e.name==="AbortError")throw e;via="download"}}
+  if(via==="download"){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+  bkMark();return {n:Object.keys(data.ls).length,p:Object.keys(data.photos).length+Object.keys(data.mphotos).length,via,mb:(blob.size/1048576).toFixed(1)}}
+/* backup bookkeeping: when you last saved a copy, and how much you've logged since */
+const BKK="ng-bk";/* not fj-: it shouldn't travel inside the backup itself */
+function bkActivity(){let n=0;try{n+=(JSON.parse(localStorage.getItem("fj-meta")||"{}").ev||[]).length}catch(e){}try{n+=JSON.parse(localStorage.getItem("fm_log")||"[]").length}catch(e){}try{for(const v of Object.values(JSON.parse(localStorage.getItem("fj-state")||"{}")))n+=(v&&v.notes?v.notes.length:0)}catch(e){}return n}
+function bkInfo(){let b={};try{b=JSON.parse(localStorage.getItem(BKK)||"{}")||{}}catch(e){}return b}
+function bkMark(){const b=bkInfo();b.at=Date.now();b.n=bkActivity();b.snooze=0;try{localStorage.setItem(BKK,JSON.stringify(b))}catch(e){}bkBanner(false);bkStatus()}
+function bkAgo(ts){if(!ts)return "never";const d=Math.floor((Date.now()-ts)/864e5);return d<1?"today":d===1?"yesterday":d+" days ago"}
+function bkNeeds(){const b=bkInfo(),act=bkActivity(),since=act-(b.n||0);if(act<5)return null;if(b.snooze&&Date.now()<b.snooze)return null;
+  if(!b.at)return {since:act,msg:`You've logged ${act} things and haven't saved a backup yet.`};
+  const days=(Date.now()-b.at)/864e5;if((days>=7&&since>=1)||since>=30)return {since,msg:`${since} new log${since===1?"":"s"} since your last backup ${bkAgo(b.at)}.`};return null}
+function bkBanner(show){let el=document.getElementById("bkBan");if(!show){if(el)el.classList.remove("on");return}const need=bkNeeds();if(!need)return;
+  if(!el){el=document.createElement("div");el.id="bkBan";el.className="bkban";el.setAttribute("role","status");document.body.appendChild(el)}
+  el.innerHTML=`<span class="bki">🛟</span><span class="bkt"><b>Back up your journal</b><small></small></span><button class="primary sm" id="bkNow">Back up</button><button class="bkx" id="bkLater" aria-label="Later">✕</button>`;el.querySelector("small").textContent=need.msg+" Your finds live only on this phone.";
+  requestAnimationFrame(()=>el.classList.add("on"));clearTimeout(window.__bkT);window.__bkT=setTimeout(()=>bkBanner(false),15000);
+  el.querySelector("#bkNow").onclick=async()=>{const b=el.querySelector("#bkNow");b.textContent="Preparing…";b.disabled=true;try{await exportAll()}catch(e){b.textContent="Back up";b.disabled=false}};
+  el.querySelector("#bkLater").onclick=()=>{const b=bkInfo();b.snooze=Date.now()+3*864e5;try{localStorage.setItem(BKK,JSON.stringify(b))}catch(e){}bkBanner(false)}}
+function bkStatus(){const s=document.getElementById("bkStat");if(!s)return;const b=bkInfo(),since=bkActivity()-(b.n||0);const days=b.at?(Date.now()-b.at)/864e5:99;const lvl=!b.at?"bad":days>14||since>=30?"bad":days>7||since>=10?"warn":"good";
+  s.className="bkstat "+lvl;s.innerHTML=`<i></i><span><b>Last backup: ${bkAgo(b.at)}</b><small>${b.at?`${Math.max(0,since)} new log${since===1?"":"s"} since then`:"Save a copy to Files or iCloud Drive"}</small></span>`}
+/* automatic daily snapshots of your logs and settings (not photos), kept on this phone for 7 days.
+   They guard against a bad import or an accidental reset; only a backup file guards against losing the phone. */
+function snapDB(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error("no idb"));const r=indexedDB.open("ng-snap",1);r.onupgradeneeded=()=>r.result.createObjectStore("s",{keyPath:"day"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function snapTake(){try{const day=new Date().toLocaleDateString("en-CA");const db=await snapDB();const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(fj|fm_)/.test(k))ls[k]=localStorage.getItem(k)}
+  if(!ls["fj-state"]&&!ls["fj-meta"])return;await new Promise((res,rej)=>{const t=db.transaction("s","readwrite");const st=t.objectStore("s");st.put({day,at:Date.now(),ls,n:bkActivity()});
+    const all=st.getAllKeys();all.onsuccess=()=>{const ks=all.result.sort();for(const k of ks.slice(0,Math.max(0,ks.length-7)))st.delete(k)};t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
+async function snapList(){try{const db=await snapDB();return await new Promise(res=>{const r=db.transaction("s").objectStore("s").getAll();r.onsuccess=()=>res((r.result||[]).sort((a,b)=>b.at-a.at));r.onerror=()=>res([])})}catch(e){return []}}
+async function snapRestore(day){const db=await snapDB();const x=await new Promise((res,rej)=>{const r=db.transaction("s").objectStore("s").get(day);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});if(!x)throw new Error("missing");
+  for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(/^(fj|fm_)/.test(k)&&!(k in x.ls))localStorage.removeItem(k)}for(const [k,v] of Object.entries(x.ls))localStorage.setItem(k,v);return x}
+window.__ngBackup={exportAll,bkNeeds,bkInfo,bkActivity,snapTake,snapList,bkBanner};
 async function importAll(file){const data=JSON.parse(await file.text());if(!data||data.app!=="field-journal"||!data.ls)throw new Error("Not a Field Journal backup");
   for(const [k,v] of Object.entries(data.ls))if(/^(fj|fm_)/.test(k))localStorage.setItem(k,v);
   const c=await caches.open(PHOTOS);for(const [id,url] of Object.entries(data.photos||{})){const b=await (await fetch(url)).blob();await c.put(new Request(new URL("_blob/"+id,location.href).href),new Response(b,{headers:{"Content-Type":b.type}}))}
   if(data.mphotos){const m=await caches.open("fm-photos");for(const [u,url] of Object.entries(data.mphotos)){let key=u;try{const x=new URL(u);key=new URL(x.pathname.replace(/^.*\/map\//,"map/"),location.href).href}catch(e){}const b=await (await fetch(url)).blob();await m.put(new Request(key),new Response(b,{headers:{"content-type":b.type||"image/jpeg"}}))}}
-  return Object.keys(data.ls).length}
+  bkMark();return Object.keys(data.ls).length}
 function backupUI(){const h=document.getElementById("help");if(!h||document.getElementById("bkBox"))return;const d=document.createElement("div");d.id="bkBox";d.className="bkbox";
-  d.innerHTML=`<h3>Backup</h3><p class="cap">Everything is saved on this phone only. Export a backup file now and then (it includes your photos), and import it on a new phone or after clearing Safari data.</p><div class="bkrow"><button class="primary sm" id="bkEx">Export backup</button><label class="ghost sm bkim">Import backup<input type="file" id="bkIn" accept="application/json,.json" hidden></label></div><p class="cap" id="bkMsg"></p>`;
+  d.innerHTML=`<h3>Backup</h3><div id="bkStat" class="bkstat"></div><p class="cap">Everything is saved on this phone only. Back up now and then: on iPhone, pick <b>Save to Files</b> and choose iCloud Drive so the copy is safe off the phone. The file includes your photos. Import it on a new phone or after clearing Safari data.</p><div class="bkrow"><button class="primary sm" id="bkEx">Back up now</button><label class="ghost sm bkim">Import backup<input type="file" id="bkIn" accept="application/json,.json" hidden></label></div><p class="cap" id="bkMsg"></p>
+   <details class="bksnap"><summary>Automatic snapshots (last 7 days)</summary><p class="cap">Each day the app keeps a copy of your logs and settings (not photos) on this phone. Use one to undo a bad import or an accidental reset.</p><div id="bkSnaps" class="cap">Loading…</div></details>`;
   const close=h.querySelector("button.primary,button:last-child");h.insertBefore(d,close&&close.parentNode===h?close:null);
-  document.getElementById("bkEx").onclick=async()=>{const m=document.getElementById("bkMsg");m.textContent="Preparing…";try{const r=await exportAll();m.textContent=`Saved a backup with ${r.n} sections and ${r.p} photos.`}catch(e){m.textContent="Couldn't make the backup file."}};
+  document.getElementById("bkEx").onclick=async()=>{const m=document.getElementById("bkMsg");m.textContent="Preparing…";try{const r=await exportAll();m.textContent=`${r.via==="share"?"Backup shared":"Backup downloaded"}: ${r.n} sections, ${r.p} photos, ${r.mb} MB.`;try{window.__aero&&window.__aero.burst(innerWidth/2,innerHeight/2,"Backed up",14)}catch(e){}}catch(e){m.textContent=e&&e.name==="AbortError"?"Cancelled. Nothing was saved.":"Couldn't make the backup file."}};
+  bkStatus();snapList().then(L=>{const box=document.getElementById("bkSnaps");if(!box)return;if(!L.length){box.textContent="No snapshots yet. The first one is taken today.";return}
+    box.innerHTML="";for(const x of L){const r=document.createElement("div");r.className="bksrow";r.innerHTML=`<span><b>${new Date(x.at).toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})}</b><small>${x.n} logs</small></span><button class="ghost sm">Restore</button>`;
+      const b=r.querySelector("button");b.onclick=async()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Tap again: replaces today's logs";return}b.textContent="Restoring…";try{await snapRestore(x.day);location.reload()}catch(e){b.textContent="Couldn't restore"}};box.appendChild(r)}});
   document.getElementById("bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=document.getElementById("bkMsg");m.textContent="Importing…";try{const n=await importAll(f);m.textContent=`Imported ${n} sections. Reloading…`;setTimeout(()=>location.reload(),900)}catch(err){m.textContent="That file isn't a Field Journal backup."}}}
 /* ---------- online lookup: Wikipedia + iNaturalist, used when the app's own notes don't cover a question */
 const STOP=new Set("what which where when does doesn have with that this they them their there about from into your look like kind much many will would could should tell know here more most some other than then also it's its".split(" "));
@@ -263,7 +298,7 @@ window.fjWalkPos=function(c){const F=window.__FJ,W=F&&F.WALK;if(!W||habQ.busy)re
 
 /* ---------- wiring after the app has built its page ---------- */
 function wire(){if(!document.getElementById("vMap")){const b=document.createElement("button");b.id="vMap";b.className="mapfab";b.setAttribute("aria-label","Open the Field Map");b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span>';b.onclick=mapScreen;document.body.appendChild(b)}
-  backupUI();if(location.hash==="#map")mapScreen();
+  backupUI();setTimeout(snapTake,8000);setTimeout(()=>bkBanner(true),5000);if(location.hash==="#map")mapScreen();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
