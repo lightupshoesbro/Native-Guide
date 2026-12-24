@@ -172,6 +172,15 @@ async function snapTake(){try{const day=new Date().toLocaleDateString("en-CA");c
 async function snapList(){try{const db=await snapDB();return await new Promise(res=>{const r=db.transaction("s").objectStore("s").getAll();r.onsuccess=()=>res((r.result||[]).sort((a,b)=>b.at-a.at));r.onerror=()=>res([])})}catch(e){return []}}
 async function snapRestore(day){const db=await snapDB();const x=await new Promise((res,rej)=>{const r=db.transaction("s").objectStore("s").get(day);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});if(!x)throw new Error("missing");
   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(/^(fj|fm_)/.test(k)&&!(k in x.ls))localStorage.removeItem(k)}for(const [k,v] of Object.entries(x.ls))localStorage.setItem(k,v);return x}
+
+/* keep this device's data: ask the browser not to clear it, and greet an empty device with an import offer */
+function fjKeep(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>{if(!p)navigator.storage.persist().catch(()=>{})})}catch(e){}
+  let found=0;try{for(const v of Object.values(JSON.parse(localStorage.getItem("fj-state")||"{}")))if(v&&v.f&&Object.keys(v.f).length)found++}catch(e){}const empty=!found&&bkActivity()===0;
+  const seen=localStorage.getItem("ng-fresh");if(!empty){try{localStorage.setItem("ng-fresh","1")}catch(e){}return}
+  setTimeout(()=>{if(document.getElementById("fjNew"))return;const el=document.createElement("div");el.id="fjNew";el.className="bkban on";el.setAttribute("role","status");
+    el.innerHTML=`<span class="bki">📲</span><span class="bkt"><b>${seen?"This browser's journal is empty":"New device?"}</b><small>${seen?"Your logs were here before, so this browser may have cleared its site data.":"Your journal saves on each device separately."} Bring your progress over with a backup file from your phone.</small></span><label class="primary sm bkim" style="cursor:pointer">Import<input type="file" accept="application/json,.json" hidden></label><button class="bkx" aria-label="Close">✕</button>`;
+    document.body.appendChild(el);el.querySelector(".bkx").onclick=()=>el.remove();
+    el.querySelector("input").onchange=async e=>{const f=e.target.files[0];if(!f)return;const sm=el.querySelector("small");sm.textContent="Importing…";try{const n=await importAll(f);sm.textContent=`Imported ${n} sections. Reloading…`;setTimeout(()=>location.reload(),900)}catch(err){sm.textContent="That file isn't a Field Journal backup."}}},3500)}
 window.__ngBackup={exportAll,bkNeeds,bkInfo,bkActivity,snapTake,snapList,bkBanner};
 async function importAll(file){const data=JSON.parse(await file.text());if(!data||data.app!=="field-journal"||!data.ls)throw new Error("Not a Field Journal backup");
   for(const [k,v] of Object.entries(data.ls))if(/^(fj|fm_)/.test(k))localStorage.setItem(k,v);
@@ -298,7 +307,7 @@ window.fjWalkPos=function(c){const F=window.__FJ,W=F&&F.WALK;if(!W||habQ.busy)re
 
 /* ---------- wiring after the app has built its page ---------- */
 function wire(){if(!document.getElementById("vMap")){const b=document.createElement("button");b.id="vMap";b.className="mapfab";b.setAttribute("aria-label","Open the Field Map");b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span>';b.onclick=mapScreen;document.body.appendChild(b)}
-  backupUI();setTimeout(snapTake,8000);setTimeout(()=>bkBanner(true),5000);if(location.hash==="#map")mapScreen();
+  backupUI();fjKeep();setTimeout(snapTake,8000);setTimeout(()=>bkBanner(true),5000);if(location.hash==="#map")mapScreen();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
