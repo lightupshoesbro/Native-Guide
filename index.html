@@ -4785,7 +4785,7 @@ async function cmpShow(G,c,i,fl,mine,held){await cmpWait(held?1300:CMP_T0.end+(f
   const board=document.querySelector(".cmpboard"),cell=board&&board.children[[...board.children].findIndex(x=>x.classList.contains("cmpban"))>=0?i+1:i];
   if(board&&cell&&M){const br=board.getBoundingClientRect(),cr=cell.getBoundingClientRect();board.style.setProperty("--cx",(cr.left+cr.width/2-br.left)+"px");board.style.setProperty("--cy",(cr.top+cr.height/2-br.top)+"px");
     board.classList.add("cam");cell.classList.add("hero");const sk=document.createElement("button");sk.className="cmpskip";sk.textContent="Skip ›";sk.onclick=()=>{try{M.cancel()}catch(e){}};document.body.appendChild(sk);
-    await cmpWait(560);if(GMX.cmp===G){try{await M.pop(c.id,{rect:cell.querySelector(".cc").getBoundingClientRect(),ms:2600})}catch(e){}}
+    await cmpWait(560);if(GMX.cmp===G){try{await M.pop(c.id,{rect:cell.querySelector(".cc").getBoundingClientRect(),ms:3600})}catch(e){}}
     sk.remove();board.classList.remove("cam");cell.classList.remove("hero");await cmpWait(520)}
   if(GMX.cmp!==G)return;G.hold=null;G.fl=fl;G.anim={q:fl.length>=2?2:1,fo:1};gmFx("capture");setTimeout(()=>gmFx(mine?"right":"wrong"),260);renderHunt();await cmpWait(1000)}
 function cmpHeld(c,fl){const M=window.CMP3D;try{return !!(fl.length&&M&&M.has&&M.has(c.id)&&!matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}}
