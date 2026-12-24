@@ -1181,7 +1181,15 @@ html.aero-calm .pxline{animation:none;stroke-dashoffset:0}html.aero-calm .pxring
 @media (max-width:380px){.cc{width:74px}.cmphand{gap:12px 10px}}
 @media (prefers-reduced-motion:reduce){.gm-cmp .gmbg::before,.cmpcell.last .cc,.cmpcell.flip .cc{animation:none}}
 @media (max-width:480px){.cmpboard{max-width:300px;gap:9px;padding:10px}}
-.gmprize{position:absolute;right:-8px;top:-6px;font-size:16px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));pointer-events:none}
+.gmprize{position:absolute;right:-10px;top:4px;font-size:16px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));pointer-events:none}
+/* top-down habitat maps */
+.gmtopo{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gmtopo .gtsh{animation:gtsh 6s linear infinite}
+@keyframes gtsh{to{stroke-dashoffset:-36}}
+.gmpath:has(.gmtopo) .gmline path{stroke:rgba(255,255,255,.95);filter:drop-shadow(0 0 1px rgba(0,0,0,.35))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gmtopo{filter:brightness(.62) saturate(.85)}}:root[data-theme="dark"] .gmtopo{filter:brightness(.62) saturate(.85)}
+@media (prefers-reduced-motion:reduce){.gmtopo .gtsh{animation:none}}
+:root.aero-calm .gmtopo .gtsh{animation:none}
 </style><script>
 (()=>{
 "use strict";
@@ -4846,7 +4854,7 @@ function gmMapView(B){const G=gmGame();const w=GMX.w||0;const W=G.worlds[w];
   h+=`<div class="card gmwhead ${G.bg}"><span class="gmwi">${W.ic}</span><span><h3>${esc(W.t)}</h3><small>${esc(desc)}</small></span>${gmWClear(G.k,w)===GM_NST&&gmWStars(G.k,w)===GM_NST*3?'<span class="gmtrophy" title="All stars">🏆</span>':gmWClear(G.k,w)===GM_NST?'<span class="gmtrophy" title="World cleared">🏅</span>':""}</div>`;
   if(!gmWOpen(G.k,w))h+=`<p class="cap gmlockmsg">Clear 4 stages of ${esc(G.worlds[w-1].t)} to open this world.</p>`;
   /* winding level path */
-  h+=`<div class="gmpath ${G.bg}"><div class="gmscene" aria-hidden="true">${gmScene(G.k)}</div>${Array.from({length:GM_NST},(_,s)=>{const op=gmSOpen(G.k,w,s),st=gmStars(G.k,w,s),boss=s===GM_NST-1;return `<button class="gmnode${op?"":" lock"}${st?" done":""}${boss?" boss":""}" data-s="${s}" style="--x:${[12,48,80,56,20,40,76,50][s]}%" ${op?"":"disabled"} aria-label="Stage ${s+1}${boss?" (boss)":""}, ${st} stars"><span>${op?(boss?"👑":s+1):"🔒"}</span><i>${"★".repeat(st)}<em>${"★".repeat(3-st)}</em></i>${G.k==="cmp"&&s%2===1&&!st?'<b class="gmprize" title="Card prize">🃏</b>':""}</button>`}).join("")}<svg class="gmline" viewBox="0 0 100 ${GM_NST*12}" preserveAspectRatio="none" aria-hidden="true"><path d="${(()=>{const xs=[12,48,80,56,20,40,76,50];let d="";xs.forEach((x,i)=>{const y=6+i*12;d+=i?` S ${(xs[i-1]+x)/2} ${y-6} ${x} ${y}`:`M ${x} ${y}`});return d})()}"/></svg></div>`;
+  h+=`<div class="gmpath ${G.bg}"><div class="gmscene" aria-hidden="true">${gmTopo(G.k,w)}</div>${Array.from({length:GM_NST},(_,s)=>{const op=gmSOpen(G.k,w,s),st=gmStars(G.k,w,s),boss=s===GM_NST-1;return `<button class="gmnode${op?"":" lock"}${st?" done":""}${boss?" boss":""}" data-s="${s}" style="--x:${[12,48,80,56,20,40,76,50][s]}%" ${op?"":"disabled"} aria-label="Stage ${s+1}${boss?" (boss)":""}, ${st} stars"><span>${op?(boss?"👑":s+1):"🔒"}</span><i>${"★".repeat(st)}<em>${"★".repeat(3-st)}</em></i>${G.k==="cmp"&&s%2===1&&!st?'<b class="gmprize" title="Card prize">🃏</b>':""}</button>`}).join("")}<svg class="gmline" viewBox="0 0 100 ${GM_NST*12}" preserveAspectRatio="none" aria-hidden="true"><path d="${(()=>{const xs=[12,48,80,56,20,40,76,50];let d="";xs.forEach((x,i)=>{const y=6+i*12;d+=i?` S ${(xs[i-1]+x)/2} ${y-6} ${x} ${y}`:`M ${x} ${y}`});return d})()}"/></svg></div>`;
   h+=`<p class="cap gmhow">${G.k==="link"?"Drag a bubble onto the species it fits, or tap a bubble and then tap the target. Read the link in the banner first.":G.k==="web"?"Drag each species into its role on the blank web. Some species fit two roles (a butterfly is a plant eater as a caterpillar and a pollinator as an adult), and either counts.":G.k==="cmp"?"Take turns dropping cards on empty squares. When your card's spikes on a side outnumber the spikes on the rival card it touches, you capture that card. On boards with an odd number of open squares you go first; otherwise your rival does. Most cards on the full board wins: win by 5+ for 3 stars, 3+ for 2.":"Drag each species into the habitat it belongs to in this app."}${G.k==="cmp"?"":" No mistakes = 3 stars, 1–2 mistakes = 2 stars."}</p>`;
   if(G.k==="cmp")h=h.replace('<div class="gmpath',`<button class="primary cmpcards" id="cmpCards">🃏 My cards (${Object.keys(CMPS.own).filter(id=>CMP_BY[id]).length}/${CMP_CARDS.length}) and deck</button><div class="gmpath`);
   B.innerHTML=`<div class="gmwrap">${h}</div>`;
@@ -4939,6 +4947,54 @@ function gmDoneView(B){const G=gmGame(),w=GMX.w,s=GMX.s,r=GMX.res;const W=G.worl
   B.innerHTML=`<div class="gmwrap">${gmStage(inner,G)}</div>`;
   $("gmMap").onclick=()=>{GMX.v="map";gmFx("back");renderHunt()};$("gmAgain").onclick=()=>gmStart(s);if($("gmGo"))$("gmGo").onclick=()=>gmStart(s+1);
   if(r.stars===3)try{if(window.__aero)__aero.burst(innerWidth/2,innerHeight*.3,"",18)}catch(e){}}
+/* ---------- top-down habitat maps behind the level path (simple shapes, 3-4 features each) */
+const GT_TH={
+ S:{base:["#c9d3a8","#b8c493"],f:[["shrub",9,"#8fa77c","#a9bd96"],["shrub",6,"#7d9a74","#98b08c"],["dots",10,"#f4ecd2"],["sand",3]]},
+ C:{base:["#8e9e68","#7d8f5a"],f:[["shrub",14,"#4f6b3a","#66834c"],["shrub",8,"#5c7442","#78905a"],["rock",4]]},
+ W:{base:["#7fa06a","#6f9160"],f:[["oak",5],["dots",14,"#c99a52"],["shrub",4,"#5b7d4a","#729561"]]},
+ O:{base:["#e4cf86","#d8bf72"],f:[["tuft",22,"#b99a45"],["dots",12,"#f2f0e6"],["dots",8,"#e48a4a"],["oak",1]]},
+ R:{base:["#93b77b","#82a86c"],f:[["creek"],["willow",5],["rock",5],["tuft",10,"#5f8a4e"]]},
+ log:{base:["#a07a52","#8d6a45"],f:[["leaf",24],["log",2],["mush",5],["dots",10,"#6f8f4a"]]},
+ flower:{base:["#9cc27f","#8db570"],f:[["flower",16,"#f2a6c4"],["flower",12,"#f6d55c"],["flower",8,"#ffffff"],["tuft",10,"#6f9c58"]]},
+ water:{base:["#8fb77a","#7da86a"],f:[["pond"],["pad",9],["reed",8],["rock",3]]},
+ yard:{base:["#a4cf7e","#93c06d"],f:[["patio"],["shrub",6,"#5f8f48","#7aa862"],["flower",8,"#f2a6c4"],["dots",6,"#f6d55c"]]},
+ trail:{base:["#c9d3a8","#b8c493"],f:[["sand",0],["trailp"],["shrub",9,"#8fa77c","#a9bd96"],["rock",3]]},
+ canyon:{base:["#d7b98c","#c9a676"],f:[["ridge"],["rock",8],["shrub",6,"#7d8f5a","#93a56d"]]},
+ ring:{base:["#bcd88f","#a9c97c"],f:[["stones"],["tuft",14,"#7fa35a"],["flower",8,"#f6d55c"],["oak",2]]}};
+function gmTheme(k,w){const W=gmGame().worlds[w]||{};
+ if(k==="web")return W.hab||W.micro;
+ if(k==="link")return ["water","W","flower","log","O","S"][w]||"S";
+ if(k==="cmp")return ["yard","trail","R","canyon","ring"][w]||"yard";
+ if(k==="hab")return W.kind==="a"?"flower":W.kind==="f"?"log":W.bins;
+ return "S"}
+function gmTopo(k,w){const th=gmTheme(k,w);const keys=th.length>1&&/^[SCWOR]+$/.test(th)?th.split(""):[th];const H=170;let seed=(w+1)*7919+k.length*104729;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ const bands=keys.length;let s=`<svg class="gmtopo" viewBox="0 0 100 ${H}" preserveAspectRatio="xMidYMid slice">`;
+ keys.forEach((key,bi)=>{const T=GT_TH[key]||GT_TH.S;const y0=H*bi/bands,y1=H*(bi+1)/bands,id="gtb"+k+w+bi;
+  s+=`<defs><radialGradient id="${id}" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="${T.base[0]}"/><stop offset="1" stop-color="${T.base[1]}"/></radialGradient></defs><rect x="0" y="${y0}" width="100" height="${y1-y0+.5}" fill="url(#${id})"/>`;
+  const P=()=>[3+rnd()*94,y0+3+rnd()*(y1-y0-6)];
+  for(const [f,n,c1,c2] of T.f){const cnt=Math.max(1,Math.round((n||1)/bands*(bands>1?1.6:1)));
+   if(f==="shrub")for(let i=0;i<cnt;i++){const [x,y]=P(),r=2.4+rnd()*2.6;s+=`<circle cx="${x+.9}" cy="${y+1.1}" r="${r}" fill="rgba(0,0,0,.13)"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c1}"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.55}" fill="${c2}"/>`}
+   else if(f==="oak")for(let i=0;i<cnt;i++){const [x,y]=P(),r=6+rnd()*3;s+=`<circle cx="${x+1.6}" cy="${y+2}" r="${r}" fill="rgba(0,0,0,.15)"/>`;for(let j=0;j<6;j++){const a=j/6*6.283;s+=`<circle cx="${x+Math.cos(a)*r*.45}" cy="${y+Math.sin(a)*r*.45}" r="${r*.55}" fill="#4d7a3c"/>`}s+=`<circle cx="${x-r*.15}" cy="${y-r*.2}" r="${r*.5}" fill="#6b9850"/><circle cx="${x-r*.3}" cy="${y-r*.35}" r="${r*.22}" fill="#86b065"/>`}
+   else if(f==="willow")for(let i=0;i<cnt;i++){const [x,y]=P(),r=3.5+rnd()*2;s+=`<circle cx="${x+1}" cy="${y+1.2}" r="${r}" fill="rgba(0,0,0,.13)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#9cbf6a"/><circle cx="${x-.6}" cy="${y-.6}" r="${r*.6}" fill="#b6d483"/>`}
+   else if(f==="dots")for(let i=0;i<cnt;i++){const [x,y]=P();s+=`<circle cx="${x}" cy="${y}" r="${.5+rnd()*.6}" fill="${c1}"/>`}
+   else if(f==="flower")for(let i=0;i<cnt;i++){const [x,y]=P();for(let j=0;j<5;j++){const a=j/5*6.283;s+=`<circle cx="${x+Math.cos(a)*1.1}" cy="${y+Math.sin(a)*1.1}" r=".8" fill="${c1}"/>`}s+=`<circle cx="${x}" cy="${y}" r=".6" fill="#e8a33a"/>`}
+   else if(f==="tuft")for(let i=0;i<cnt;i++){const [x,y]=P();s+=`<path d="M${x-1.2} ${y+1}L${x-.4} ${y-1.4}M${x} ${y+1}L${x} ${y-1.8}M${x+1.2} ${y+1}L${x+.5} ${y-1.4}" stroke="${c1}" stroke-width=".5" stroke-linecap="round"/>`}
+   else if(f==="rock")for(let i=0;i<cnt;i++){const [x,y]=P(),r=1.4+rnd()*1.8;s+=`<ellipse cx="${x+.6}" cy="${y+.7}" rx="${r}" ry="${r*.8}" fill="rgba(0,0,0,.15)"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.8}" fill="#a8a294"/><ellipse cx="${x-r*.25}" cy="${y-r*.25}" rx="${r*.5}" ry="${r*.35}" fill="#c6c0b2"/>`}
+   else if(f==="sand")for(let i=0;i<Math.max(2,cnt);i++){const [x,y]=P();s+=`<ellipse cx="${x}" cy="${y}" rx="${6+rnd()*6}" ry="${3+rnd()*3}" fill="rgba(240,228,190,.55)"/>`}
+   else if(f==="leaf")for(let i=0;i<cnt;i++){const [x,y]=P(),a=rnd()*180;s+=`<ellipse cx="${x}" cy="${y}" rx="1.6" ry=".8" transform="rotate(${a} ${x} ${y})" fill="${["#c4873e","#b5702f","#d9a256","#8f5a2c"][i%4]}"/>`}
+   else if(f==="log")for(let i=0;i<cnt;i++){const [x,y]=P(),a=-30+rnd()*60;s+=`<g transform="rotate(${a} ${x} ${y})"><rect x="${x-11}" y="${y-2.4}" width="22" height="4.8" rx="2.4" fill="rgba(0,0,0,.18)" transform="translate(.8 1)"/><rect x="${x-11}" y="${y-2.4}" width="22" height="4.8" rx="2.4" fill="#6e4a2c"/><rect x="${x-10}" y="${y-1.6}" width="18" height="1" rx=".5" fill="#86603c"/><ellipse cx="${x+10.4}" cy="${y}" rx="1.4" ry="2.4" fill="#c8a06a"/><ellipse cx="${x+10.4}" cy="${y}" rx=".6" ry="1.1" fill="#a87d4a"/></g>`}
+   else if(f==="mush")for(let i=0;i<cnt;i++){const [x,y]=P(),r=1.4+rnd()*.8;s+=`<circle cx="${x+.4}" cy="${y+.5}" r="${r}" fill="rgba(0,0,0,.18)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#d0533b"/><circle cx="${x-.5}" cy="${y-.4}" r=".35" fill="#fff"/><circle cx="${x+.5}" cy="${y+.3}" r=".3" fill="#fff"/>`}
+   else if(f==="creek"){const yc=(y0+y1)/2,h=y1-y0;const d=`M-5 ${y0+h*.15} C30 ${y0+h*.3} 70 ${y0+h*.2} 60 ${yc} S10 ${y0+h*.75} 105 ${y0+h*.9}`;s+=`<path d="${d}" stroke="#6f8f5a" stroke-width="11" fill="none" stroke-linecap="round" opacity=".6"/><path d="${d}" stroke="#7fc0dc" stroke-width="8" fill="none" stroke-linecap="round"/><path class="gtsh" d="${d}" stroke="#bfe6f3" stroke-width="1.2" stroke-dasharray="3 6" fill="none"/>`}
+   else if(f==="pond"){const yc=(y0+y1)/2,h=y1-y0;s+=`<ellipse cx="54" cy="${yc}" rx="36" ry="${h*.3}" fill="#6f8f5a" opacity=".55"/><ellipse cx="54" cy="${yc}" rx="33" ry="${h*.27}" fill="#77b8d6"/><ellipse class="gtsh" cx="48" cy="${yc-h*.06}" rx="18" ry="${h*.1}" fill="none" stroke="#c4e8f4" stroke-width=".8" stroke-dasharray="4 5"/>`}
+   else if(f==="pad"){const yc=(y0+y1)/2,h=y1-y0;for(let i=0;i<cnt;i++){const x=30+rnd()*48,y=yc-h*.2+rnd()*h*.4,r=1.6+rnd()*1.2,a=rnd()*360;s+=`<path d="M${x} ${y}L${x+r} ${y-.3}A${r} ${r} 0 1 1 ${x+r} ${y+.3}Z" transform="rotate(${a} ${x} ${y})" fill="#5f9a48"/>`;if(i%3===0)s+=`<circle cx="${x}" cy="${y}" r=".7" fill="#f4b6cf"/>`}}
+   else if(f==="reed")for(let i=0;i<cnt;i++){const [x,y]=P();s+=`<g stroke="#4d7a3c" stroke-width=".5" stroke-linecap="round"><path d="M${x} ${y}l-1.5 -1.5M${x} ${y}l1.5 -1.5M${x} ${y}l0 -2.2M${x} ${y}l-2 .3M${x} ${y}l2 .3"/></g><ellipse cx="${x}" cy="${y-2.4}" rx=".4" ry=".9" fill="#7a5230"/>`}
+   else if(f==="patio"){for(let i=0;i<9;i++){const x=6+(i%3)*8,y=y0+6+Math.floor(i/3)*8;s+=`<rect x="${x}" y="${y}" width="7" height="7" rx="1" fill="#d8d2c4" stroke="#bdb5a4" stroke-width=".4"/>`}s+=`<path d="M70 ${y0+10} h24 v14 h-24z" fill="#9a6b45"/><path d="M70 ${y0+13.5} h24 M70 ${y0+17} h24 M70 ${y0+20.5} h24" stroke="#7d5535" stroke-width=".4"/>`}
+   else if(f==="trailp"){const d=`M-5 ${y0+20} C35 ${y0+35} 70 ${y0+60} 45 ${y0+90} S20 ${y0+140} 105 ${y0+160}`;s+=`<path d="${d}" stroke="#e7d7ad" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#d6c393" stroke-width="1" stroke-dasharray="1 3" fill="none"/>`}
+   else if(f==="ridge"){for(let j=0;j<4;j++){const yy=y0+20+j*38;s+=`<path d="M-5 ${yy} C25 ${yy-8} 55 ${yy+10} 105 ${yy-4}" stroke="rgba(150,110,70,.35)" stroke-width="1.4" fill="none"/>`}s+=`<path d="M-5 ${y0+85} C30 ${y0+78} 60 ${y0+95} 105 ${y0+88}" stroke="#b99a6e" stroke-width="6" fill="none" opacity=".5"/>`}
+   else if(f==="stones"){const yc=(y0+y1)/2;for(let i=0;i<12;i++){const a=i/12*6.283,x=50+Math.cos(a)*30,y=yc+Math.sin(a)*50;s+=`<ellipse cx="${x+.6}" cy="${y+.7}" rx="2.6" ry="2" fill="rgba(0,0,0,.15)"/><ellipse cx="${x}" cy="${y}" rx="2.6" ry="2" fill="#b4ae9f"/><ellipse cx="${x-.6}" cy="${y-.5}" rx="1.2" ry=".8" fill="#d0cabd"/>`}}}
+  if(bi>0)s+=`<path d="M0 ${y0} C25 ${y0-2} 75 ${y0+2} 100 ${y0}" stroke="rgba(255,255,255,.35)" stroke-width=".6" fill="none"/>`});
+ return s+`</svg>`}
+
 function gmScene(k){const D0={link:["🌼","🌸","🌿","🦋","🌼","🍃","🌺","🐝","🌿","🌼"],web:["🍄","🌿","🪵","🍂","🐞","🌱","🍄","🌳","🐜","🍂"],cmp:["🏳️","⭐","🪨","🌵","🏁","⭐","🪨","🏳️","🌵","⭐"],hab:["🌲","💧","🌾","🌳","🪨","🌿","💧","🌾","🌲","⛰️"]}[k]||[];
   const P=[[6,4],[88,9],[30,17],[70,26],[8,35],[92,44],[34,53],[64,63],[10,74],[86,86]];
   return `<span class="gmsky"></span><span class="gmsun"></span><span class="gmcl c1"></span><span class="gmcl c2"></span>`+D0.map((e,i)=>`<span class="gmdeco" style="left:${P[i][0]}%;top:${P[i][1]}%;animation-delay:${-i*.7}s">${e}</span>`).join("")+`<svg class="gmhills" viewBox="0 0 100 40" preserveAspectRatio="none"><path class="a" d="M0 22 C20 10 35 14 50 20 S80 8 100 18 V40 H0Z"/><path class="b" d="M0 30 C25 22 45 26 60 30 S85 24 100 28 V40 H0Z"/></svg>`}
