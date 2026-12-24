@@ -1181,6 +1181,7 @@ html.aero-calm .pxline{animation:none;stroke-dashoffset:0}html.aero-calm .pxring
 @media (max-width:380px){.cc{width:74px}.cmphand{gap:12px 10px}}
 @media (prefers-reduced-motion:reduce){.gm-cmp .gmbg::before,.cmpcell.last .cc,.cmpcell.flip .cc{animation:none}}
 @media (max-width:480px){.cmpboard{max-width:300px;gap:9px;padding:10px}}
+.gmprize{position:absolute;right:-8px;top:-6px;font-size:16px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3));pointer-events:none}
 </style><script>
 (()=>{
 "use strict";
@@ -4589,7 +4590,7 @@ function cmpEnd(){const G=GMX&&GMX.cmp;if(!G||GMX.v!=="cmp")return;const me=cmpS
   const stars=margin<=0?0:margin>=5?3:margin>=3?2:1;const k=gmKey(Gm.k,w,s);const prev=GMS.s[k]||0;const rw=[];
   const wasClear=gmWClear(Gm.k,w)===GM_NST,wasPerfect=wasClear&&gmWStars(Gm.k,w)===GM_NST*3;
   if(stars>prev){GMS.s[k]=stars;const xp=(stars-prev)*5;bonusXP(xp,"Games: Competition");rw.push(`+${xp} XP for ${stars-prev} new star${stars-prev>1?"s":""}`);if(stars===3){buddyXP(10,true);rw.push("+10 buddy XP for a 3-star win")}}
-  if(stars&&!prev){const c=cmpCardReward(Math.min(4,W.prize+(s===7?1:0)),"a Competition win");if(c)rw.push(`New card: ${gmName(c.id)} (${CMP_T[c.t]} ${CMP_EL[c.e][1]})`);GMX.newCard=c?c.id:null}else GMX.newCard=null;
+  if(stars&&!prev&&s%2===1){const c=cmpCardReward(Math.min(4,W.prize+(s===7?1:0)),"a Competition win");if(c)rw.push(`New card: ${gmName(c.id)} (${CMP_T[c.t]} ${CMP_EL[c.e][1]})`);GMX.newCard=c?c.id:null}else GMX.newCard=null;
   gmSave();
   const nowClear=gmWClear(Gm.k,w)===GM_NST,nowPerfect=nowClear&&gmWStars(Gm.k,w)===GM_NST*3;
   if(nowClear&&!wasClear&&!GMS.w[Gm.k+"-"+w]){GMS.w[Gm.k+"-"+w]=1;const p=drop(`clearing ${W.t} in Competition`,[60,35,5,0]);rw.push(`World cleared! ${p?"An "+(p.k==="a"?"egg":"seed")+" is in your bay.":"Your bay was full, so it became buddy XP."}`)}
@@ -4607,7 +4608,7 @@ function cmpCardsView(B0){const deck=cmpDeck();const f=GMX.cf||"all";const own=C
      <div class="jrow">${own[sel.id]?`<button class="primary sm" id="cmpTog">${inD?"Take out of deck":"Put in deck"}</button>`:""}<button class="ghost sm" id="cmpOpen">Open species card</button></div></div></div>`}
   h+=`<div class="seg cmpf">${[["all","All"],["a","Bugs"],["p","Plants"],["f","Fungi"],...Object.entries(CMP_EL).map(([k,v])=>[k,v[1]])].map(([k,l])=>`<button aria-pressed="${f===k}" data-cf="${k}">${l}</button>`).join("")}</div>`;
   h+=`<div class="cmpgrid">${L.map(c=>own[c.id]?`<button class="cmpslot${deck.includes(c.id)?" indeck":""}${GMX.newCard===c.id?" new":""}" data-cs="${c.id}">${cmpCard(c,{own:0})}</button>`:`<button class="cmpslot lock" data-cs="${c.id}" aria-label="Not collected yet, ${CMP_T[c.t]}"><span class="cclock t${c.t}"><b>?</b><small>${CMP_T[c.t]}</small><small>${c.k==="a"?"Bug":c.k==="p"?"Plant":"Fungus"} · ${CMP_EL[c.e][1]}</small></span></button>`).join("")}</div>
-   <p class="cap" style="text-align:center">Win Competition matches for new cards (better cards in harder worlds). Every egg or seed you earn anywhere in the app also brings a card of the same rarity.</p>`;
+   <p class="cap" style="text-align:center">Your first win on every other match (2, 4, 6 and the boss) gives a new card, with better cards in harder worlds. Cards can also turn up from anything that can give an egg or seed: hunts, quizzes, challenges, milestones, ranks, buddy levels and game worlds.</p>`;
   B0.innerHTML=`<div class="gmwrap">${h}</div>`;
   $("gmMap").onclick=()=>{GMX.v="map";GMX.csel=null;gmFx("back");renderHunt()};
   B0.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{GMX.cf=b.dataset.cf;renderHunt()});
@@ -4615,8 +4616,8 @@ function cmpCardsView(B0){const deck=cmpDeck();const f=GMX.cf||"all";const own=C
   if($("cmpTog"))$("cmpTog").onclick=()=>{let d=cmpDeck();const id=sel.id;if(d.includes(id)){if(d.length<=1)return;d=d.filter(x=>x!==id)}else{if(d.length>=6){d.pop()}d.unshift(id)}
     /* keep 6 by filling from owned cards */CMPS.deck=d;CMPS.deck=cmpDeck();cmpSave();gmFx(d.includes(id)?"add":"remove");renderHunt()};
   if($("cmpOpen"))$("cmpOpen").onclick=()=>openDetail(sel.id)}
-/* every egg or seed drop also brings a card of the same rarity */
-try{const _cmpDrop=drop;drop=function(src){const it=_cmpDrop.apply(this,arguments);try{if(it&&it.r){const c=cmpCardReward(Math.max(1,Math.min(4,it.r)),src);if(c&&!firstCheck)setTimeout(()=>toast("🃏",`New card: ${gmName(c.id)}`,`${CMP_T[c.t]} Competition card, with your new ${it.k==="a"?"egg":"seed"}`),1200)}}catch(e){}return it}}catch(e){}
+/* cards come from the same reward moments as eggs and seeds, with their own separate roll (same odds and rarity weights) */
+try{const _cmpDrop=drop;drop=function(src,w,chance){const it=_cmpDrop.apply(this,arguments);try{if(!firstCheck&&(chance==null||Math.random()<chance)){const c=cmpCardReward(Math.max(1,Math.min(4,rollR(w||[1]))),src);if(c)setTimeout(()=>toast("🃏",`New card: ${gmName(c.id)}`,`${CMP_T[c.t]} Competition card from ${src}`),1200)}}catch(e){}return it}}catch(e){}
 
 /* ---------- Games (Hunt › Study › Games), Dec 24 2026.
    Four drag-and-drop puzzle games built only from data already in the app:
@@ -4845,7 +4846,7 @@ function gmMapView(B){const G=gmGame();const w=GMX.w||0;const W=G.worlds[w];
   h+=`<div class="card gmwhead ${G.bg}"><span class="gmwi">${W.ic}</span><span><h3>${esc(W.t)}</h3><small>${esc(desc)}</small></span>${gmWClear(G.k,w)===GM_NST&&gmWStars(G.k,w)===GM_NST*3?'<span class="gmtrophy" title="All stars">🏆</span>':gmWClear(G.k,w)===GM_NST?'<span class="gmtrophy" title="World cleared">🏅</span>':""}</div>`;
   if(!gmWOpen(G.k,w))h+=`<p class="cap gmlockmsg">Clear 4 stages of ${esc(G.worlds[w-1].t)} to open this world.</p>`;
   /* winding level path */
-  h+=`<div class="gmpath ${G.bg}"><div class="gmscene" aria-hidden="true">${gmScene(G.k)}</div>${Array.from({length:GM_NST},(_,s)=>{const op=gmSOpen(G.k,w,s),st=gmStars(G.k,w,s),boss=s===GM_NST-1;return `<button class="gmnode${op?"":" lock"}${st?" done":""}${boss?" boss":""}" data-s="${s}" style="--x:${[12,48,80,56,20,40,76,50][s]}%" ${op?"":"disabled"} aria-label="Stage ${s+1}${boss?" (boss)":""}, ${st} stars"><span>${op?(boss?"👑":s+1):"🔒"}</span><i>${"★".repeat(st)}<em>${"★".repeat(3-st)}</em></i></button>`}).join("")}<svg class="gmline" viewBox="0 0 100 ${GM_NST*12}" preserveAspectRatio="none" aria-hidden="true"><path d="${(()=>{const xs=[12,48,80,56,20,40,76,50];let d="";xs.forEach((x,i)=>{const y=6+i*12;d+=i?` S ${(xs[i-1]+x)/2} ${y-6} ${x} ${y}`:`M ${x} ${y}`});return d})()}"/></svg></div>`;
+  h+=`<div class="gmpath ${G.bg}"><div class="gmscene" aria-hidden="true">${gmScene(G.k)}</div>${Array.from({length:GM_NST},(_,s)=>{const op=gmSOpen(G.k,w,s),st=gmStars(G.k,w,s),boss=s===GM_NST-1;return `<button class="gmnode${op?"":" lock"}${st?" done":""}${boss?" boss":""}" data-s="${s}" style="--x:${[12,48,80,56,20,40,76,50][s]}%" ${op?"":"disabled"} aria-label="Stage ${s+1}${boss?" (boss)":""}, ${st} stars"><span>${op?(boss?"👑":s+1):"🔒"}</span><i>${"★".repeat(st)}<em>${"★".repeat(3-st)}</em></i>${G.k==="cmp"&&s%2===1&&!st?'<b class="gmprize" title="Card prize">🃏</b>':""}</button>`}).join("")}<svg class="gmline" viewBox="0 0 100 ${GM_NST*12}" preserveAspectRatio="none" aria-hidden="true"><path d="${(()=>{const xs=[12,48,80,56,20,40,76,50];let d="";xs.forEach((x,i)=>{const y=6+i*12;d+=i?` S ${(xs[i-1]+x)/2} ${y-6} ${x} ${y}`:`M ${x} ${y}`});return d})()}"/></svg></div>`;
   h+=`<p class="cap gmhow">${G.k==="link"?"Drag a bubble onto the species it fits, or tap a bubble and then tap the target. Read the link in the banner first.":G.k==="web"?"Drag each species into its role on the blank web. Some species fit two roles (a butterfly is a plant eater as a caterpillar and a pollinator as an adult), and either counts.":G.k==="cmp"?"Take turns dropping cards on empty squares. When your card's spikes on a side outnumber the spikes on the rival card it touches, you capture that card. On boards with an odd number of open squares you go first; otherwise your rival does. Most cards on the full board wins: win by 5+ for 3 stars, 3+ for 2.":"Drag each species into the habitat it belongs to in this app."}${G.k==="cmp"?"":" No mistakes = 3 stars, 1–2 mistakes = 2 stars."}</p>`;
   if(G.k==="cmp")h=h.replace('<div class="gmpath',`<button class="primary cmpcards" id="cmpCards">🃏 My cards (${Object.keys(CMPS.own).filter(id=>CMP_BY[id]).length}/${CMP_CARDS.length}) and deck</button><div class="gmpath`);
   B.innerHTML=`<div class="gmwrap">${h}</div>`;
