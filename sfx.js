@@ -1,0 +1,187 @@
+/* Native-Guide sound: original music, sound effects and haptics, all made live with Web Audio (no audio files, works offline).
+   Shared by the guide (index.html) and the Field Map (map/index.html). Settings in LS ng-snd. Exposed as window.NGS. */
+(function(){
+"use strict";
+const KEY="ng-snd";
+const DEF={music:true,sfx:true,hap:true,mv:.45,sv:.7,menu:"auto"};
+let S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const IS_MAP=/\/map\//.test(location.pathname);
+// The map inside the guide (iframe) hands its sounds to the guide, which plays the map music while the map is open.
+const UP=(()=>{try{return IS_MAP&&window.parent!==window&&window.parent.NGS?window.parent.NGS:null}catch(e){return null}})();
+let A=null,MASTER,MUS,FX,NOISE,REV;
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+
+/* ---------- audio graph */
+function init(){if(A)return A;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+  A=new C();MASTER=A.createGain();MASTER.gain.value=1;
+  const comp=A.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;MASTER.connect(comp);comp.connect(A.destination);
+  MUS=A.createGain();MUS.gain.value=S.music?S.mv*1.5:0;FX=A.createGain();FX.gain.value=S.sfx?S.sv*1.6:0;
+  // small room reverb shared by music and effects
+  REV=A.createConvolver();const len=A.sampleRate*1.6,ir=A.createBuffer(2,len,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}REV.buffer=ir;
+  const rg=A.createGain();rg.gain.value=.22;REV.connect(rg);rg.connect(MASTER);
+  MUS.connect(MASTER);FX.connect(MASTER);
+  const nb=A.createBuffer(1,A.sampleRate*2,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;NOISE=nb;
+  return A}
+function unlock(){if(UP)return;if(!init())return;if(A.state==="suspended")A.resume();if(!SEQ.timer)SEQ.start()}
+["pointerdown","keydown","touchstart"].forEach(e=>addEventListener(e,unlock,{capture:true,passive:true}));
+
+/* ---------- instruments: each schedules one note at time t into a destination */
+function env(g,t,a,peak,d,sus,r,end){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setTargetAtTime(peak*sus,t+a,d/3);g.gain.setTargetAtTime(0,end,r/3)}
+function out(dst,rev){const g=A.createGain();g.connect(dst);if(rev){const s=A.createGain();s.gain.value=rev;g.connect(s);s.connect(REV)}return g}
+const I={
+ pluck(dst,m,t,dur,v=.18,rev=.3){const o=A.createOscillator(),f=A.createBiquadFilter(),g=out(dst,rev);o.type="triangle";o.frequency.value=mtof(m);f.type="lowpass";f.frequency.setValueAtTime(4200,t);f.frequency.exponentialRampToValueAtTime(700,t+.35);o.connect(f);f.connect(g);env(g,t,.005,v,.25,.15,.25,t+dur);o.start(t);o.stop(t+dur+.4)},
+ kalimba(dst,m,t,v=.16){const o=A.createOscillator(),o2=A.createOscillator(),g=out(dst,.45),g2=A.createGain();o.type="sine";o2.type="sine";o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*5.4;g2.gain.value=.12;o2.connect(g2);g2.connect(g);o.connect(g);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+1.4);o.start(t);o2.start(t);o.stop(t+1.5);o2.stop(t+1.5)},
+ marimba(dst,m,t,v=.16){const o=A.createOscillator(),o2=A.createOscillator(),g=out(dst,.2),g2=A.createGain();o.type="sine";o2.type="sine";o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*4;g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(.0005,t+.5);o.start(t);o2.start(t);o.stop(t+.55);o2.stop(t+.55)},
+ bell(dst,m,t,v=.1,len=1.8,rev=.5){const c=A.createOscillator(),mo=A.createOscillator(),mg=A.createGain(),g=out(dst,rev);c.frequency.value=mtof(m);mo.frequency.value=mtof(m)*3.5;mg.gain.setValueAtTime(mtof(m)*2,t);mg.gain.exponentialRampToValueAtTime(1,t+len);mo.connect(mg);mg.connect(c.frequency);c.connect(g);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+len);c.start(t);mo.start(t);c.stop(t+len+.05);mo.stop(t+len+.05)},
+ epiano(dst,m,t,dur,v=.07){const c=A.createOscillator(),mo=A.createOscillator(),mg=A.createGain(),g=out(dst,.4);c.type="sine";c.frequency.value=mtof(m);mo.frequency.value=mtof(m);mg.gain.setValueAtTime(mtof(m)*1.2,t);mg.gain.exponentialRampToValueAtTime(mtof(m)*.15,t+1);mo.connect(mg);mg.connect(c.frequency);c.connect(g);env(g,t,.01,v,1.2,.35,.6,t+dur);c.start(t);mo.start(t);c.stop(t+dur+.8);mo.stop(t+dur+.8)},
+ pad(dst,ms,t,dur,v=.035,cut=1100,type="sawtooth"){const f=A.createBiquadFilter(),g=out(dst,.6);f.type="lowpass";f.frequency.value=cut;f.Q.value=.4;f.connect(g);env(g,t,Math.min(1.2,dur*.3),v,.5,.85,Math.min(1.4,dur*.4),t+dur);for(const m of ms)for(const dt of [-7,6]){const o=A.createOscillator();o.type=type;o.frequency.value=mtof(m);o.detune.value=dt;o.connect(f);o.start(t);o.stop(t+dur+1.6)}},
+ bass(dst,m,t,dur,v=.16,cut=600){const o=A.createOscillator(),o2=A.createOscillator(),f=A.createBiquadFilter(),g=out(dst,0);o.type="triangle";o2.type="square";o.frequency.value=o2.frequency.value=mtof(m);const g2=A.createGain();g2.gain.value=.25;o2.connect(g2);g2.connect(f);o.connect(f);f.type="lowpass";f.frequency.value=cut;f.connect(g);env(g,t,.006,v,.2,.6,.08,t+dur);o.start(t);o2.start(t);o.stop(t+dur+.2);o2.stop(t+dur+.2)},
+ lead(dst,m,t,dur,v=.06){const o=A.createOscillator(),o2=A.createOscillator(),f=A.createBiquadFilter(),g=out(dst,.35),lfo=A.createOscillator(),lg=A.createGain();o.type="sawtooth";o2.type="square";o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*1.003;lfo.frequency.value=5.2;lg.gain.value=4;lfo.connect(lg);lg.connect(o.detune);f.type="lowpass";f.Q.value=2;f.frequency.setValueAtTime(800,t);f.frequency.linearRampToValueAtTime(2600,t+.06);f.frequency.setTargetAtTime(1500,t+.08,.15);const g2=A.createGain();g2.gain.value=.4;o2.connect(g2);g2.connect(f);o.connect(f);f.connect(g);env(g,t,.02,v,.3,.75,.12,t+dur);[o,o2,lfo].forEach(x=>{x.start(t);x.stop(t+dur+.3)})},
+ noise(dst,t,dur,v,type="highpass",freq=7000,q=.7,rev=0){const s=A.createBufferSource(),f=A.createBiquadFilter(),g=out(dst,rev);s.buffer=NOISE;s.loop=true;f.type=type;f.frequency.value=freq;f.Q.value=q;s.connect(f);f.connect(g);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.start(t,Math.random()*1.5);s.stop(t+dur+.02)},
+ kick(dst,t,v=.5){const o=A.createOscillator(),g=out(dst,0);o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(55,t+.14);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g);o.start(t);o.stop(t+.34)},
+ tom(dst,t,m=50,v=.32){const o=A.createOscillator(),g=out(dst,.25);o.frequency.setValueAtTime(mtof(m)*1.6,t);o.frequency.exponentialRampToValueAtTime(mtof(m),t+.09);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g);o.start(t);o.stop(t+.42)},
+ hat(dst,t,v=.05,len=.05){I.noise(dst,t,len,v,"highpass",8000)},
+ clap(dst,t,v=.12){for(const d of [0,.012,.024])I.noise(dst,t+d,.12,v,"bandpass",1500,1.2,.3)},
+ tick(dst,t,v=.06,hi=false){const o=A.createOscillator(),g=out(dst,0);o.type="square";o.frequency.value=hi?2400:1800;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+.03);const f=A.createBiquadFilter();f.type="highpass";f.frequency.value=1200;o.connect(f);f.connect(g);o.start(t);o.stop(t+.04)},
+ bird(dst,t,v=.035){const n=2+Math.floor(Math.random()*4),base=2400+Math.random()*1600;for(let i=0;i<n;i++){const o=A.createOscillator(),g=out(dst,.5),tt=t+i*(.09+Math.random()*.05);o.type="sine";o.frequency.setValueAtTime(base*(1+Math.random()*.2),tt);o.frequency.exponentialRampToValueAtTime(base*(1.35+Math.random()*.3),tt+.05);o.frequency.exponentialRampToValueAtTime(base*.9,tt+.08);g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(v,tt+.01);g.gain.exponentialRampToValueAtTime(.0005,tt+.09);o.connect(g);o.start(tt);o.stop(tt+.1)}},
+ swell(dst,t,dur,v=.05){const s=A.createBufferSource(),f=A.createBiquadFilter(),g=out(dst,.4);s.buffer=NOISE;s.loop=true;f.type="bandpass";f.Q.value=1.2;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(5000,t+dur);s.connect(f);f.connect(g);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+dur*.9);g.gain.linearRampToValueAtTime(0,t+dur);s.start(t);s.stop(t+dur+.05)}
+};
+
+/* ---------- tracks. All melodies and progressions are original. Steps are 16th notes, 16 per bar. */
+const CH=(root,q)=>({maj:[0,4,7],min:[0,3,7],maj7:[0,4,7,11],m7:[0,3,7,10],dom7:[0,4,7,10],six:[0,4,7,9],sus:[0,5,7]}[q]).map(x=>root+x);
+function rng(seed){let s=seed>>>0;return ()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+const TR={
+ wood:{n:"Woodland",bpm:68,bars:8,chords:[CH(62,"maj7"),CH(59,"m7"),CH(55,"maj7"),CH(57,"six"),CH(62,"maj7"),CH(54,"m7"),CH(55,"maj7"),CH(57,"sus")],
+  pent:[62,64,66,69,71,74,76,78,81],
+  step(d,bar,s,t,sd){const c=this.chords[bar];if(s===0){I.pad(d,c.map(x=>x+12),t,sd*16,.022,1400,"triangle");I.bass(d,c[0]-12,t,sd*14,.05,500)}
+   const r=rng(bar*97+s*13+7)();if(s%2===0&&r<.32){const p=this.pent;I.kalimba(d,p[Math.floor(rng(bar*31+s)()*p.length)]+12*(r<.08),t,.22)}
+   if(s===6&&bar%2===1&&Math.random()<.7)I.bird(d,t+Math.random()*.4);if(s===13&&Math.random()<.35)I.bird(d,t)},
+  amb(d,t,dur){I.noise(d,t,dur,.012,"bandpass",650,.5,.2)}},
+ up:{n:"Upbeat",bpm:112,bars:8,chords:[CH(55,"maj"),CH(50,"maj"),CH(52,"min"),CH(48,"maj"),CH(55,"maj"),CH(50,"maj"),CH(48,"maj"),CH(50,"dom7")],
+  arp:[0,1,2,1,0,2,1,2],mel:[[0,79,3],[4,76,2],[6,74,2],[8,76,4],[12,79,4]],
+  step(d,bar,s,t,sd){const c=this.chords[bar];if(s%4===0)I.kick(d,t,.13);if(s%4===2)I.hat(d,t,.035);if(s%8===4)I.clap(d,t,.05);
+   if(s%2===0)I.marimba(d,c[this.arp[(s/2)%8]%c.length]+12,t,.2);if(s===0||s===6||s===10)I.bass(d,c[0]-12,t,sd*3,.07,900);
+   if(bar%2===1)for(const [st,m,l] of this.mel)if(st===s)I.bell(d,m+(bar===7?2:0)-(bar===3?2:0),t,.09,1.2,.35);
+   if(s===0&&bar%4===0)I.pad(d,c.map(x=>x+12),t,sd*64,.012,1800)}},
+ calm:{n:"Calm",bpm:64,bars:8,chords:[CH(53,"maj7"),CH(57,"m7"),CH(50,"m7"),CH(58,"maj7"),CH(53,"maj7"),CH(57,"m7"),CH(55,"m7"),CH(48,"sus")],
+  step(d,bar,s,t,sd){const c=this.chords[bar];if(s===0){c.forEach((m,i)=>I.epiano(d,m+12,t+i*.025,sd*7,.08));I.bass(d,c[0]-12,t,sd*15,.04,400)}
+   if(s===6)c.slice(1).forEach((m,i)=>I.epiano(d,m+12,t+i*.02,sd*5,.055));
+   const r=rng(bar*53+s*7+3)();if(s%4===2&&r<.3)I.bell(d,c[Math.floor(r*10)%c.length]+24,t,.06,2.4,.7)}},
+ quiz:{n:"Quiz",bpm:124,bars:8,chords:[CH(57,"min"),CH(53,"maj"),CH(48,"maj"),CH(55,"maj"),CH(57,"min"),CH(53,"maj"),CH(50,"min"),CH(52,"maj")],
+  step(d,bar,s,t,sd){const c=this.chords[bar];I.tick(d,t,s%4===0?.035:.016,s%8===0);if(s%4===0)I.kick(d,t,.14);if(s%8===4)I.clap(d,t,.07);
+   if(s%2===0)I.bass(d,(s%4===0?c[0]:c[0]+12)-12,t,sd*1.6,.06,1000);
+   if(s%2===1||s%4===0)I.pluck(d,c[[0,1,2,1][(s>>1)%4]]+12+(s>=8?12:0),t,sd*.9,.09,.15);
+   if(bar===7&&s===0)I.swell(d,t,sd*16,.05);if(s===0&&bar%2===0)I.pad(d,c,t,sd*32,.014,1400)}},
+ flash:{n:"Study",bpm:80,bars:4,swing:.14,chords:[CH(63,"maj7"),CH(60,"m7"),CH(56,"maj7"),CH(58,"dom7")],
+  step(d,bar,s,t,sd){const c=this.chords[bar];if(s===0||s===6)c.forEach((m,i)=>I.epiano(d,m,t+i*.03,sd*(s===0?5:9),.07));
+   if(s===0||s===10)I.kick(d,t,.12);if(s===8)I.noise(d,t,.18,.06,"bandpass",1800,.8,.1);if(s%2===0)I.hat(d,t,s%4===2?.03:.016,.04);
+   if(s===0)I.bass(d,c[0]-12,t,sd*12,.05,450);if(s===12&&bar%2===1)I.bell(d,c[2]+24,t,.05,2,.6)},
+  amb(d,t,dur){for(let i=0;i<dur*3;i++)I.noise(d,t+Math.random()*dur,.012,.02,"highpass",3000)}},
+ map:{n:"Explore",bpm:118,bars:8,chords:[CH(48,"maj"),CH(55,"maj"),CH(57,"min"),CH(53,"maj"),CH(48,"maj"),CH(55,"maj"),CH(53,"maj"),CH(55,"maj")],
+  mel:[[[0,67,2],[2,72,2],[4,76,4],[8,74,2],[10,72,2],[12,74,4]],[[0,71,6],[6,67,2],[8,74,4],[12,79,4]],[[0,76,2],[2,74,2],[4,72,4],[8,69,2],[10,72,2],[12,76,4]],[[0,77,6],[6,76,2],[8,74,8]],
+       [[0,79,2],[2,77,2],[4,76,4],[8,72,2],[10,76,2],[12,79,4]],[[0,83,4],[4,81,2],[6,79,2],[8,74,8]],[[0,77,2],[2,76,2],[4,77,4],[8,81,4],[12,79,4]],[[0,79,4],[4,77,2],[6,74,2],[8,74,4],[12,71,4]]],
+  step(d,bar,s,t,sd){const c=this.chords[bar];const half=this.loop%2;
+   if(s%4===0)I.kick(d,t,.15);if(s===4||s===12)I.clap(d,t,.05);if(s%2===1)I.hat(d,t,.022);if(s===14||s===15)I.tom(d,t,s===14?57:52,.12);
+   if(s%2===0)I.bass(d,(s%8===6?c[2]:c[0])-12,t,sd*1.7,.07,1100);
+   if(s===0)I.pad(d,c.map(x=>x+12),t,sd*16,.016,1500);
+   if(half)for(const [st,m,l] of this.mel[bar])if(st===s)I.lead(d,m,t,sd*l*.92,.09);
+   if(!half&&s%4===2)I.pluck(d,c[(s>>2)%3]+24,t,sd,.07,.3);if(!half&&s===0&&bar%2===0)I.bell(d,c[1]+24,t,.06,2,.5)}}
+};
+
+/* ---------- sequencer: lookahead scheduling, crossfades between tracks */
+const SEQ={timer:null,cur:null,gains:{},state:{},want:null,menuIdx:0,menuSince:0,
+ start(){if(this.timer||!A)return;this.timer=setInterval(()=>this.tick(),60);this.pick()},
+ gainFor(k){if(!this.gains[k]){const g=A.createGain();g.gain.value=0;g.connect(MUS);this.gains[k]=g}return this.gains[k]},
+ play(k){if(this.cur===k)return;const t=A.currentTime;if(this.cur){const og=this.gains[this.cur];og.gain.cancelScheduledValues(t);og.gain.setValueAtTime(og.gain.value,t);og.gain.linearRampToValueAtTime(0,t+1.4);const old=this.cur;setTimeout(()=>{if(this.cur!==old)delete this.state[old]},1600)}
+  this.cur=k;if(!k)return;const g=this.gainFor(k);g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(1,t+1.6);
+  if(!this.state[k])this.state[k]={next:t+.12,i:0,loop:0}},
+ tick(){if(!A||A.state!=="running")return;this.pick();const t=A.currentTime;
+  for(const k of Object.keys(this.state)){const st=this.state[k],tr=TR[k],d=this.gainFor(k);const sd=60/tr.bpm/4,N=tr.bars*16;
+   while(st.next<t+.25){const s=st.i%16,bar=Math.floor(st.i/16)%tr.bars;tr.loop=st.loop;let tt=st.next;if(tr.swing&&s%2===1)tt+=sd*tr.swing;
+    if(k===this.cur||this.gains[k].gain.value>.02){try{tr.step(d,bar,s,tt,sd);if(tr.amb&&s===0&&bar%2===0)tr.amb(d,tt,sd*32)}catch(e){}}
+    st.i++;if(st.i>=N){st.i=0;st.loop++;if(k===this.cur&&this.isMenu(k))this.menuLoops=(this.menuLoops||0)+1}st.next+=sd}}},
+ isMenu:k=>k==="wood"||k==="up"||k==="calm",
+ ctx(){if(IS_MAP)return "map";const vis=sel=>{const e=document.querySelector(sel);return e&&e.offsetParent!==null};if(document.body&&document.body.classList.contains("mapon"))return "map";
+  if(vis(".msfc")||vis(".pxtflash"))return "flash";if(vis(".qzopt,.pxopt,#qzF,.mspic,.pxdone .pxring,.qzres,.qzend"))return "quiz";return "menu"},
+ pick(){if(!S.music||document.hidden){if(this.cur)this.play(null);return}const c=this.ctx();let k=c;
+  if(c==="menu"){const L=["wood","up","calm"];if(S.menu!=="auto")k=S.menu;else{if(this.menuLoops>=2){this.menuIdx=(this.menuIdx+1)%3;this.menuLoops=0}k=L[this.menuIdx]}}
+  this.play(k)}
+};
+document.addEventListener("visibilitychange",()=>{if(!A)return;if(document.hidden){SEQ.play(null)}else{if(A.state==="suspended")A.resume();SEQ.pick()}});
+
+/* ---------- sound effects (original), each with a haptic pattern */
+let lastFx={};
+const FXD={
+ tap(t){const o=A.createOscillator(),g=out(FX,0);o.type="sine";o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(1500,t+.035);g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.0005,t+.07);o.connect(g);o.start(t);o.stop(t+.08)},
+ nav(t){[0,.055].forEach((d,i)=>{const o=A.createOscillator(),g=out(FX,.2);o.type="sine";o.frequency.value=i?1320:990;g.gain.setValueAtTime(.08,t+d);g.gain.exponentialRampToValueAtTime(.0005,t+d+.12);o.connect(g);o.start(t+d);o.stop(t+d+.13)})},
+ open(t){I.swell(FX,t,.18,.05);FXD.tap(t+.12)},
+ back(t){const o=A.createOscillator(),g=out(FX,0);o.type="sine";o.frequency.setValueAtTime(1200,t);o.frequency.exponentialRampToValueAtTime(700,t+.08);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.0005,t+.1);o.connect(g);o.start(t);o.stop(t+.11)},
+ flip(t){I.noise(FX,t,.14,.09,"bandpass",2600,.9,.1);I.noise(FX,t+.05,.1,.05,"bandpass",4200,.9,0)},
+ bubble(t){const o=A.createOscillator(),g=out(FX,.3);o.type="sine";o.frequency.setValueAtTime(380,t);o.frequency.exponentialRampToValueAtTime(1100,t+.07);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0005,t+.12);o.connect(g);o.start(t);o.stop(t+.13)},
+ right(t){I.bell(FX,88,t,.11,.9,.4);I.bell(FX,95,t+.08,.12,1.2,.45);FXD.bubble(t)},
+ wrong(t){const o=A.createOscillator(),o2=A.createOscillator(),g=out(FX,.1);o.type="triangle";o2.type="sine";o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(170,t+.22);o2.frequency.setValueAtTime(120,t);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.0005,t+.3);o.connect(g);o2.connect(g);o.start(t);o2.start(t);o.stop(t+.32);o2.stop(t+.32)},
+ xp(t){I.bell(FX,96,t,.08,.6,.3);I.bell(FX,100,t+.07,.08,.9,.4)},
+ find(t){[84,88,91,96,100].forEach((m,i)=>I.bell(FX,m,t+i*.055,.075,1.1,.5));I.noise(FX,t+.2,.5,.03,"highpass",9000,.7,.5);FXD.bubble(t)},
+ levelup(t){[72,76,79,84].forEach((m,i)=>I.lead(FX,m,t+i*.09,.16,.07));I.lead(FX,88,t+.36,.6,.07);[84,88,91,96].forEach(m=>I.bell(FX,m,t+.36,.05,2,.6));I.swell(FX,t,.36,.05)},
+ win(t){[79,84,88,91,96].forEach((m,i)=>I.bell(FX,m,t+i*.08,.09,1.5,.5));[60,64,67].forEach(m=>I.pad(FX,[m+12],t+.4,.9,.04,2200));I.noise(FX,t+.4,.9,.025,"highpass",9000,.7,.5)},
+ done(t){[84,91,96].forEach((m,i)=>I.bell(FX,m,t+i*.07,.07,1.2,.5))},
+ fail(t){[76,72,69].forEach((m,i)=>I.pluck(FX,m,t+i*.14,.2,.09,.3))},
+ ping(t){I.bell(FX,93,t,.06,1,.6)}
+};
+const HAP={tap:8,nav:10,open:10,back:8,flip:12,bubble:6,right:[14,30,14],wrong:[40,40,40],xp:14,find:[20,30,20,30,50],levelup:[30,40,30,40,90],win:[25,35,25,35,25,35,90],done:[15,30,15],fail:[60],ping:10};
+// iPhone Safari has no vibrate(); a hidden switch toggle gives a light tap there on newer iOS versions.
+let hsw=null;function iosTick(){try{if(!hsw){const l=document.createElement("label");l.style.cssText="position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");l.appendChild(i);document.body.appendChild(l);hsw=l}hsw.click()}catch(e){}}
+function haptic(k){if(!S.hap)return;const p=HAP[k];if(p==null)return;if(navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}else if(/iP(hone|ad|od)/.test(navigator.userAgent)&&(k!=="tap"&&k!=="bubble"))iosTick()}
+function fx(k){if(UP)return UP.fx(k);haptic(k);if(!S.sfx||!init()||!FXD[k])return;if(A.state==="suspended")A.resume();const now=performance.now();if(lastFx[k]&&now-lastFx[k]<120)return;lastFx[k]=now;
+  // big moments win over the small sounds they trigger
+  if((k==="tap"||k==="bubble"||k==="xp")&&(now-(lastFx.find||0)<500||now-(lastFx.levelup||0)<800||now-(lastFx.win||0)<800))return;
+  try{FXD[k](A.currentTime+.01)}catch(e){}}
+
+/* ---------- wiring: taps, answers, results, toasts, finds */
+const isField=e=>e.closest("input,textarea,select,[contenteditable]");
+addEventListener("pointerdown",ev=>{const el=ev.target.closest("button,a,[role=button],.pxchip,label,summary,li.sp,ul.list li");if(!el||isField(ev.target))return;
+  if(el.matches(".qzopt,.pxopt,.mspic"))return;// answers get right/wrong instead
+  if(el.closest("#aeroTabs,.aerotabs,.seg,#hSeg"))return fx("nav");
+  if(el.matches("#pxhCard,#pxtCard,.msfc,#pxhFlip,#pxtFlip"))return fx("flip");
+  if(/^‹|Back|Close|Done/.test((el.textContent||"").trim())||el.matches(".clear[id$=Back],#pxBack,#pxHB,#helpClose"))return fx("back");
+  if(el.matches("ul.list li,li.sp,.pxhrow,.pxtile,[data-h],[data-d],[data-sp]"))return fx("open");
+  fx("tap")},{capture:true,passive:true});
+document.addEventListener("click",ev=>{const el=ev.target.closest(".qzopt,.pxopt,.mspic");if(!el||el.disabled)return;
+  setTimeout(()=>{if(document.querySelector(".qzopt.no,.pxopt.wrong,.mspic.no"))fx("wrong");else if(document.querySelector(".qzopt.ok,.pxopt.right,.mspic.ok"))fx("right")},40)},true);
+document.addEventListener("submit",ev=>{if(ev.target.id==="qzF")setTimeout(()=>{if(document.querySelector(".qzopt.no"))fx("wrong");else if(document.querySelector(".qzopt.ok"))fx("right")},40)},true);
+const classify=txt=>/tier|level|rank|badge|mastered|promot|unlock/i.test(txt)?"levelup":/found|logged|caught|first find|new species/i.test(txt)?"find":/XP/.test(txt)?"xp":"bubble";
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;
+  if(n.classList.contains("toast")){fx(classify(n.textContent||""));continue}
+  const r=n.matches(".pxdone,.qzres,.qzend")?n:n.querySelector&&n.querySelector(".pxdone,.qzres,.qzend");
+  if(r){const t=r.textContent||"";fx(/Not this time|need \d|try again/i.test(t)?"fail":/Deck done|cards\. Practice/i.test(t)?"done":"win")}}}).observe(document.documentElement,{childList:true,subtree:true});
+// Field Map: its toast is one element whose text changes; new finds are written to fm_log.
+if(IS_MAP){const hook=()=>{const t=document.getElementById("toast");if(!t)return setTimeout(hook,800);let last="";new MutationObserver(()=>{const s=(t.textContent||"").trim();if(s&&s!==last){last=s;fx(classify(s))}}).observe(t,{childList:true,characterData:true,subtree:true})};hook();
+  const set=Storage.prototype.setItem;let n0=null;Storage.prototype.setItem=function(k,v){if(this===localStorage&&k==="fm_log"){try{const n=JSON.parse(v).length;if(n0!=null&&n>n0)fx("find");n0=n}catch(e){}}return set.apply(this,arguments)}}
+
+/* ---------- settings (Help › Sound, music and haptics) */
+function apply(){if(!A)return;const t=A.currentTime;MUS.gain.setTargetAtTime(S.music?S.mv*1.5:0,t,.1);FX.gain.setTargetAtTime(S.sfx?S.sv*1.6:0,t,.05);SEQ.pick()}
+function ui(){const h=document.getElementById("help");if(!h||document.getElementById("sndBox"))return;const d=document.createElement("div");d.id="sndBox";d.className="bkbox";
+  const tg=(id,lab,on)=>`<label class="sndrow"><span>${lab}</span><input type="checkbox" id="${id}" ${on?"checked":""}></label>`;
+  d.innerHTML=`<h3>Sound, music and haptics</h3><p class="cap">Original music made live by the app (no downloads, works offline). Menus rotate between three tracks; quizzes, flashcards and the map each have their own.</p>
+   ${tg("sndMus","Music",S.music)}<label class="sndrow"><span>Music volume</span><input type="range" id="sndMv" min="0" max="1" step=".05" value="${S.mv}"></label>
+   <label class="sndrow"><span>Menu music</span><select id="sndMenu">${[["auto","Rotate all three"],["wood","Woodland"],["up","Upbeat"],["calm","Calm"]].map(([v,l])=>`<option value="${v}" ${S.menu===v?"selected":""}>${l}</option>`).join("")}</select></label>
+   ${tg("sndFx","Sound effects",S.sfx)}<label class="sndrow"><span>Effects volume</span><input type="range" id="sndSv" min="0" max="1" step=".05" value="${S.sv}"></label>
+   ${tg("sndHap","Haptics (vibration)",S.hap)}<p class="cap">Vibration works on Android. iPhones block it for web apps; newer iPhones may give a light tap on big moments.</p>`;
+  const sy=document.getElementById("syBox")||document.getElementById("bkBox");h.insertBefore(d,sy?sy.nextSibling:h.firstChild?h.firstChild.nextSibling:null);
+  const $=i=>document.getElementById(i);
+  $("sndMus").onchange=e=>{S.music=e.target.checked;save();unlock();apply()};$("sndFx").onchange=e=>{S.sfx=e.target.checked;save();apply();fx("tap")};$("sndHap").onchange=e=>{S.hap=e.target.checked;save();haptic("right")};
+  $("sndMv").oninput=e=>{S.mv=+e.target.value;save();apply()};$("sndSv").oninput=e=>{S.sv=+e.target.value;save();apply();fx("tap")};$("sndMenu").onchange=e=>{S.menu=e.target.value;save();SEQ.menuLoops=0;apply()}}
+if(!IS_MAP){const st=document.createElement("style");st.textContent=".sndrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}.sndrow input[type=range]{flex:1;max-width:220px}.sndrow select{padding:6px 8px;border-radius:10px;border:1px solid var(--line,#ccc);background:var(--surface,#fff);color:inherit;font:inherit}";document.head.appendChild(st);
+  const tryUI=()=>{ui();if(!document.getElementById("sndBox"))setTimeout(tryUI,1500)};setTimeout(tryUI,1300)}
+
+/* offline render of one track or effect (for previews and level checks) */
+async function render(k,secs){const keep=[A,MASTER,MUS,FX,NOISE,REV];const sr=44100;const O=new OfflineAudioContext(2,Math.ceil(sr*secs),sr);
+  A=O;MASTER=O.createGain();const comp=O.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;MASTER.connect(comp);comp.connect(O.destination);MUS=O.createGain();MUS.gain.value=.45*1.5;FX=O.createGain();FX.gain.value=.7*1.6;
+  REV=O.createConvolver();const len=sr*1.6,ir=O.createBuffer(2,len,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}REV.buffer=ir;const rg=O.createGain();rg.gain.value=.22;REV.connect(rg);rg.connect(MASTER);MUS.connect(MASTER);FX.connect(MASTER);
+  const nb=O.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;NOISE=nb;
+  try{if(TR[k]){const tr=TR[k],sd=60/tr.bpm/4,N=tr.bars*16;let t=.05,i=0,loop=0;while(t<secs-.5){const s=i%16,bar=Math.floor(i/16)%tr.bars;tr.loop=loop;let tt=t;if(tr.swing&&s%2===1)tt+=sd*tr.swing;tr.step(MUS,bar,s,tt,sd);if(tr.amb&&s===0&&bar%2===0)tr.amb(MUS,tt,sd*32);i++;if(i>=N){i=0;loop++}t+=sd}}
+   else FXD[k](.05)}finally{}
+  const buf=await O.startRendering();[A,MASTER,MUS,FX,NOISE,REV]=keep;return buf}
+window.NGS={fx,_render:render,haptic,get settings(){return Object.assign({},S)},set(o){Object.assign(S,o);save();apply()},tracks:Object.keys(TR),_seq:SEQ,_ctx:()=>A};
+})();
