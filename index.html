@@ -1190,6 +1190,64 @@ html.aero-calm .pxline{animation:none;stroke-dashoffset:0}html.aero-calm .pxring
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gmtopo{filter:brightness(.62) saturate(.85)}}:root[data-theme="dark"] .gmtopo{filter:brightness(.62) saturate(.85)}
 @media (prefers-reduced-motion:reduce){.gmtopo .gtsh{animation:none}}
 :root.aero-calm .gmtopo .gtsh{animation:none}
+/* ---------- Competition: world arenas, themed boards, weighty placements */
+.cmpst .gmbg.cmpworld{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.cmpst .gmbg.cmpworld::before{display:none}
+.cmpworld .gmtopo{filter:saturate(1.05)}
+.cmpvig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,.42),rgba(255,255,255,.12) 55%,rgba(0,0,0,.12))}
+.cmpworld .cp{position:absolute;display:block;pointer-events:none}
+.cmpworld .cp:nth-of-type(1){left:8%;top:12%;animation-delay:0s}.cmpworld .cp:nth-of-type(2){left:78%;top:22%;animation-delay:-2s}.cmpworld .cp:nth-of-type(3){left:30%;top:48%;animation-delay:-4s}.cmpworld .cp:nth-of-type(4){left:88%;top:60%;animation-delay:-1s}.cmpworld .cp:nth-of-type(5){left:14%;top:78%;animation-delay:-3s}.cmpworld .cp:nth-of-type(6){left:60%;top:86%;animation-delay:-5s}.cmpworld .cp:nth-of-type(7){left:46%;top:6%;animation-delay:-6s}
+/* backyard: drifting petals */
+.cw0 .cp{width:7px;height:5px;border-radius:60% 10% 60% 10%;background:#f6b8cf;animation:cpdrift 9s ease-in-out infinite}
+/* trail: dust motes */
+.cw1 .cp{width:4px;height:4px;border-radius:50%;background:rgba(250,240,210,.9);box-shadow:0 0 4px rgba(255,240,200,.9);animation:cpdrift 12s linear infinite}
+/* creek: sun glints */
+.cw2 .cp{width:10px;height:10px;background:radial-gradient(circle,#fff 0 18%,rgba(255,255,255,0) 60%);animation:cpglint 3.2s ease-in-out infinite}
+/* canyon: heat shimmer specks and a gliding hawk shadow */
+.cw3 .cp{width:3px;height:3px;border-radius:50%;background:rgba(255,230,190,.8);animation:cpdrift 10s linear infinite}
+.hawk{position:absolute;top:30%;left:-20%;width:46px;height:14px;background:rgba(60,40,20,.18);clip-path:polygon(0 30%,40% 45%,50% 0,60% 45%,100% 30%,60% 70%,50% 100%,40% 70%);animation:hawk 16s linear infinite;filter:blur(1px)}
+/* grand gathering: fireflies */
+.cw4 .cp{width:6px;height:6px;border-radius:50%;background:#fff6a0;box-shadow:0 0 8px 3px rgba(255,236,120,.75);animation:cpfly 6s ease-in-out infinite}
+@keyframes cpdrift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(26px,18px) rotate(160deg)}100%{transform:translate(0,0) rotate(360deg)}}
+@keyframes cpglint{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes cpfly{0%,100%{opacity:.2;transform:translate(0,0)}50%{opacity:1;transform:translate(14px,-20px)}}
+@keyframes hawk{to{transform:translate(900px,140px) rotate(8deg)}}
+/* themed board frames per world */
+.cmpboard{position:relative;z-index:1}
+.cmpboard.bw0{background:repeating-linear-gradient(90deg,#b98a5c 0 22px,#a87a4e 22px 24px,#c39466 24px 46px,#a87a4e 46px 48px);border:3px solid #8a5f3a;box-shadow:0 8px 20px rgba(60,35,15,.3),inset 0 0 0 3px rgba(255,230,190,.25)}
+.cmpboard.bw1{background:linear-gradient(160deg,#e8d6a8,#d6be86);border:3px solid #b79b62;box-shadow:0 8px 20px rgba(90,70,30,.28),inset 0 2px 10px rgba(120,90,40,.2)}
+.cmpboard.bw2{background:radial-gradient(circle at 20% 30%,#9fb4b8 0 6px,transparent 7px),radial-gradient(circle at 70% 80%,#8ea4a8 0 8px,transparent 9px),linear-gradient(160deg,#c3d6d3,#a9c2c0);background-size:60px 60px,80px 80px,auto;border:3px solid #7f9b9a;box-shadow:0 8px 20px rgba(30,70,80,.3)}
+.cmpboard.bw3{background:repeating-linear-gradient(170deg,#d39a6a 0 14px,#c78a5a 14px 28px,#dba777 28px 40px);border:3px solid #a3623a;box-shadow:0 8px 20px rgba(100,45,20,.32)}
+.cmpboard.bw4{background:radial-gradient(circle at 30% 20%,rgba(120,160,90,.6) 0 10px,transparent 11px),linear-gradient(160deg,#a9b49a,#8f9c82);background-size:70px 70px,auto;border:3px solid #d6b04a;box-shadow:0 8px 22px rgba(60,60,30,.35),0 0 0 2px rgba(255,236,150,.5)}
+.cmpboard[class*="bw"] .cmpcell:not(.full):not(.blk){background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.55);box-shadow:inset 0 2px 6px rgba(0,0,0,.18)}
+.cmpboard[class*="bw"] .cmpcell[class*="el-"]:not(.full){border-style:solid}
+.cmpboard.bw0 .cmpcell.el-M:not(.full),.cmpboard .cmpcell.el-M:not(.full){background:rgba(255,236,150,.6)}.cmpboard .cmpcell.el-S:not(.full){background:rgba(190,215,160,.65)}.cmpboard .cmpcell.el-W:not(.full){background:rgba(150,195,140,.65)}.cmpboard .cmpcell.el-R:not(.full){background:rgba(160,215,245,.7)}.cmpboard .cmpcell.el-G:not(.full){background:rgba(210,185,150,.7)}
+/* weight: placed card slams down with a dust ring */
+.cmpcell.last .cc{animation:cmpslam .46s cubic-bezier(.3,.0,.4,1) both}
+@keyframes cmpslam{0%{transform:translateY(-34px) scale(1.32) rotate(-5deg);box-shadow:0 26px 30px rgba(0,0,0,.28);opacity:.6}62%{transform:translateY(0) scale(.92) rotate(0);box-shadow:0 2px 4px rgba(0,0,0,.3);opacity:1}80%{transform:scale(1.04)}100%{transform:none}}
+.cmpcell.last::after{content:"";position:absolute;inset:-6px;border-radius:18px;border:3px solid rgba(255,255,255,.85);opacity:0;animation:cmpdust .55s .26s ease-out}
+@keyframes cmpdust{0%{opacity:.9;transform:scale(.8)}100%{opacity:0;transform:scale(1.3)}}
+/* captures: a punchy flip with a flash once the card lands */
+.cmpcell.flip .cc{animation:cmpcap .62s .36s cubic-bezier(.3,1.3,.5,1) both}
+.cmpcell.flip::after{content:"";position:absolute;inset:-4px;border-radius:18px;box-shadow:0 0 0 0 rgba(255,214,90,.9);animation:cmpflash .7s .4s ease-out both}
+@keyframes cmpcap{0%{transform:rotateY(0) scale(1)}40%{transform:rotateY(90deg) scale(1.16)}75%{transform:rotateY(0) scale(1.08)}100%{transform:none}}
+@keyframes cmpflash{0%{box-shadow:0 0 0 0 rgba(255,214,90,.95)}100%{box-shadow:0 0 0 16px rgba(255,214,90,0)}}
+/* strong or rare cards and double captures shake the board and jostle the other cards */
+.cmpboard.q1{animation:cmpq1 .34s .26s ease-out}
+.cmpboard.q2{animation:cmpq2 .5s .26s ease-out}
+.cmpboard.q1 .cmpcell.full:not(.last):not(.flip) .cc{animation:cmpjos .36s .28s ease-out}
+.cmpboard.q2 .cmpcell.full:not(.last):not(.flip) .cc{animation:cmpjos2 .5s .28s ease-out}
+@keyframes cmpq1{0%,100%{transform:none}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,1px)}}
+@keyframes cmpq2{0%,100%{transform:none}15%{transform:translate(-5px,3px) rotate(-.6deg)}30%{transform:translate(5px,-2px) rotate(.6deg)}45%{transform:translate(-4px,2px)}60%{transform:translate(3px,-1px)}80%{transform:translate(-1px,1px)}}
+@keyframes cmpjos{0%,100%{transform:none}40%{transform:translateY(-2px) rotate(-1.5deg)}70%{transform:rotate(1deg)}}
+@keyframes cmpjos2{0%,100%{transform:none}30%{transform:translateY(-4px) rotate(-3deg)}55%{transform:translateY(1px) rotate(2.5deg)}80%{transform:rotate(-1deg)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cmpvig{background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,.15),rgba(0,0,0,.4))}:root:not([data-theme="light"]) .cmpboard[class*="bw"]{filter:brightness(.78)}}:root[data-theme="dark"] .cmpvig{background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,.15),rgba(0,0,0,.4))}:root[data-theme="dark"] .cmpboard[class*="bw"]{filter:brightness(.78)}
+@media (prefers-reduced-motion:reduce){.cmpworld .cp,.hawk,.cmpboard.q1,.cmpboard.q2,.cmpboard .cc{animation:none!important}}
+:root.aero-calm .cmpworld .cp,:root.aero-calm .hawk{animation:none}
+.cmpst .gmtop,.cmpst .cmpsc{position:relative;z-index:1;background:rgba(255,255,255,.78);border-radius:14px;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.cmpst .cmphand,.cmpst .cmpleg,.cmpst .gmfb{position:relative;z-index:1}
+.cmpst .cmpleg{background:rgba(255,255,255,.7);border-radius:10px;padding:3px 6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cmpst .gmtop,:root:not([data-theme="light"]) .cmpst .cmpsc,:root:not([data-theme="light"]) .cmpst .cmpleg{background:rgba(16,30,26,.82)}}:root[data-theme="dark"] .cmpst .gmtop,:root[data-theme="dark"] .cmpst .cmpsc,:root[data-theme="dark"] .cmpst .cmpleg{background:rgba(16,30,26,.82)}
 </style><script>
 (()=>{
 "use strict";
@@ -4563,14 +4621,14 @@ function cmpRival(w,s){const W=CMP_W[w];const B=W.board(s);const N=B.w*B.h-B.blk
 function cmpStart(s){const w=GMX.w||0;const R=cmpRival(w,s);const B=R.B;const cells=Array(B.w*B.h).fill(null);for(const i of B.blk)cells[i]={blk:1};
   const deck=cmpDeck().map(id=>CMP_BY[id]);const N=B.w*B.h-B.blk.length;
   GMX.v="cmp";GMX.s=s;GMX.cmp={B,cells,hand:[deck,R.hand],need:[Math.ceil(N/2),Math.floor(N/2)],placed:[0,0],turn:N%2?0:1,ai:CMP_W[w].ai[s],rival:R.name,log:[],last:-1,fl:[]};
-  gmFx("open");renderHunt();window.scrollTo(0,0);if(GMX.cmp.turn)setTimeout(cmpAITurn,900)}
-function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const me=cmpScore(G.cells,0),them=cmpScore(G.cells,1);
+  gmFx("open");renderHunt();window.scrollTo(0,0);if(GMX.cmp.turn)setTimeout(cmpAITurn,2000)}
+function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const an=G.anim;G.anim=null;const me=cmpScore(G.cells,0),them=cmpScore(G.cells,1);
   const done=G.placed[0]>=G.need[0]&&G.placed[1]>=G.need[1];
   const head=`<div class="gmtop"><button class="ghost sm" id="gmQuit" aria-label="Leave match">✕</button><b>${esc(W.t)} · ${GMX.s===7?"Boss":"Match "+(GMX.s+1)}</b><span class="gmprog">${esc(G.rival)}</span></div>`;
   const score=`<div class="cmpsc"><span class="me">You <b>${me}</b></span><span class="cmpturn ${G.turn?"them":"me"}">${done?"Board full":G.turn?"Rival is thinking…":"Your turn: drag a card onto a square"}</span><span class="them"><b>${them}</b> Rival</span></div>`;
   const opp=`<div class="cmphand opp">${G.hand[1].map(c=>cmpCard(c,{own:1,cls:"mini"})).join("")||'<span class="cap">No cards left</span>'}</div>`;
-  const board=`<div class="cmpboard" style="grid-template-columns:repeat(${B.w},1fr)">${G.cells.map((x,i)=>{if(x&&x.blk)return `<div class="cmpcell blk" aria-label="Rock"><span>🪨</span></div>`;const el=B.el[i];
-     if(x)return `<div class="cmpcell full${el?" el-"+el:""}${i===G.last?" last":""}${G.fl.includes(i)?" flip":""}">${cmpCard(x.c,{own:x.o,mod:cmpMod(B,i,x.c)})}</div>`;
+  const board=`<div class="cmpboard bw${GMX.w}${an?" q"+an.q:""}" style="grid-template-columns:repeat(${B.w},1fr)">${G.cells.map((x,i)=>{if(x&&x.blk)return `<div class="cmpcell blk" aria-label="Rock"><span>🪨</span></div>`;const el=B.el[i];
+     if(x)return `<div class="cmpcell full${el?" el-"+el:""}${an&&i===G.last?" last":""}${an&&G.fl.includes(i)?" flip":""}">${cmpCard(x.c,{own:x.o,mod:cmpMod(B,i,x.c)})}</div>`;
      return `<div class="cmpcell${el?" el-"+el:""}" data-z="${i}" tabindex="0" role="button" aria-label="Empty square${el?", "+CMP_EL[el][0]+" habitat":""}">${el?`<span class="cmpel">${CMP_EL[el][1]}<small>${CMP_EL[el][0]}</small></span>`:""}</div>`}).join("")}</div>`;
   const mine=`<div class="cmphand mine">${G.hand[0].map((c,h)=>cmpCard(c,{own:0,key:"h"+h})).join("")}</div>`;
   const legend=`<p class="cap cmpleg">${Object.entries(CMP_EL).map(([k,v])=>`${v[1]} ${v[0]}`).join(" · ")}${Object.keys(B.el).length?" · habitat squares: +1 on its own habitat, −1 on another":""}</p>`;
@@ -4580,15 +4638,17 @@ function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const me=cmpScore(G.ce
   if(!G.turn&&!done)gmDrag(root,(b,z)=>cmpMove(+b.dataset.b.slice(1),+z.dataset.z));else root.querySelectorAll(".cmphand.mine .cc").forEach(x=>x.classList.add("wait"));
   if(G.say){const fb=root.querySelector("#gmFb");fb.className="gmfb show "+(G.say.ok?"ok":"no");fb.innerHTML=G.say.h}
   if(done)setTimeout(cmpEnd,900)}
+function cmpWeight(c,nfl){const p=cmpPow(c);const q=c.t>=4||p>=12||nfl>=2?2:c.t>=3||p>=10||nfl===1?1:0;return {q,heavy:c.t>=3||p>=10}}
+function cmpFeel(c,fl,mine){const W=cmpWeight(c,fl.length);gmFx(W.heavy?"slamH":"slam");if(fl.length)setTimeout(()=>{gmFx("capture");setTimeout(()=>gmFx(mine?"right":"wrong"),260)},380);return W}
 function cmpMove(h,i){const G=GMX.cmp;if(G.turn||G.cells[i])return;const c=G.hand[0][h];const r=cmpPlace(G.B,G.cells,i,c,0);G.cells=r.cells;G.hand[0].splice(h,1);G.placed[0]++;G.last=i;G.fl=r.fl;
   const s=D.sp[c.id];G.say={ok:r.fl.length>0,h:r.fl.length?`<div class="gmfbh">${r.fl.length>1?"Double capture!":"Captured!"}</div><p><b>${esc(s.n||s.s)}</b> took ${r.fl.map(j=>"<b>"+esc(gmName(G.cells[j].c.id))+"</b>").join(" and ")}.</p>`:`<p class="cap">${esc(s.n||s.s)} is down. No captures this time.</p>`};
-  gmFx(r.fl.length?"right":"tap");G.turn=1;renderHunt();setTimeout(cmpAITurn,750)}
+  G.anim=cmpFeel(c,r.fl,1);G.turn=1;renderHunt();setTimeout(cmpAITurn,2000)}
 function cmpAITurn(){const G=GMX&&GMX.cmp;if(!G||GMX.v!=="cmp"||!G.turn)return;if(G.placed[1]>=G.need[1]||!cmpEmpty(G.cells).length){G.turn=0;renderHunt();return}
   const mv=cmpAI({ai:G.ai,B:G.B,cells:G.cells,hand:G.hand,});if(!mv){G.turn=0;renderHunt();return}
   const [i,h]=mv;const c=G.hand[1][h];const r=cmpPlace(G.B,G.cells,i,c,1);G.cells=r.cells;G.hand[1].splice(h,1);G.placed[1]++;G.last=i;G.fl=r.fl;
   if(r.fl.length)G.say={ok:false,h:`<div class="gmfbh">Rival captured ${r.fl.length}</div><p>Their <b>${esc(gmName(c.id))}</b> took ${r.fl.map(j=>"<b>"+esc(gmName(G.cells[j].c.id))+"</b>").join(" and ")}. Watch which of your sides face open squares.</p>`};else G.say=null;
-  if(r.fl.length)gmFx("wrong");else gmFx("tap");
-  G.turn=G.placed[0]<G.need[0]?0:1;if(G.turn===1&&G.placed[1]<G.need[1]){renderHunt();setTimeout(cmpAITurn,750);return}renderHunt()}
+  G.anim=cmpFeel(c,r.fl,0);
+  G.turn=G.placed[0]<G.need[0]?0:1;if(G.turn===1&&G.placed[1]<G.need[1]){renderHunt();setTimeout(cmpAITurn,2000);return}renderHunt()}
 function cmpCardReward(tier,why){const pool=CMP_CARDS.filter(c=>c.t===tier&&!CMPS.own[c.id]);const any=pool.length?pool:CMP_CARDS.filter(c=>c.t<=tier&&!CMPS.own[c.id]);if(!any.length)return null;
   /* keep the groups even: favor the group you own fewest of */
   const cnt={a:0,p:0,f:0};for(const id of Object.keys(CMPS.own))if(CMP_BY[id])cnt[CMP_BY[id].k]++;const tot={a:50,p:35,f:15};
@@ -4867,7 +4927,7 @@ function gmStart(s){const G=gmGame();const w=GMX.w||0;let R=[];if(G.k==="cmp"){c
   try{R=G.k==="link"?gmLinkStage(w,s):G.k==="web"?gmWebStage(w,s):G.k==="sea"?gmSeaStage(w,s):gmHabStage(w,s)}catch(e){console.error(e)}
   if(!R.length||(R[0].items&&R[0].items.length<3)){toast("🤔","Not enough species","This stage couldn't be built from the app's data. Try another.");return}
   GMX.v="play";GMX.s=s;GMX.run={R,i:0,miss:0,ok:0,log:[]};gmFx("open");renderHunt();window.scrollTo(0,0)}
-function gmStage(inner,G){const deco=G.k==="link"?'<i></i><i></i><i></i><i></i><i></i><i></i>':G.k==="web"?'<i></i><i></i><i></i><i></i>':G.k==="sea"?'<i class="sun"></i>':'<i class="h1"></i><i class="h2"></i><i class="h3"></i>';
+function gmStage(inner,G){if(G.k==="cmp"&&GMX){const w=GMX.w||0;return `<div class="gmstage ${G.bg} cmpst cw${w}" data-track="${G.track}"><div class="gmbg cmpworld" aria-hidden="true">${gmTopo("cmp",w)}<span class="cmpvig"></span>${'<i class="cp"></i>'.repeat(7)}${w===3?'<b class="hawk"></b>':''}</div>${inner}</div>`}const deco=G.k==="link"?'<i></i><i></i><i></i><i></i><i></i><i></i>':G.k==="web"?'<i></i><i></i><i></i><i></i>':G.k==="sea"?'<i class="sun"></i>':'<i class="h1"></i><i class="h2"></i><i class="h3"></i>';
   return `<div class="gmstage ${G.bg}" data-track="${G.track}"><div class="gmbg" aria-hidden="true">${deco}</div>${inner}</div>`}
 function gmPlayView(B){const G=gmGame(),w=GMX.w,s=GMX.s,Rn=GMX.run,R=Rn.R[Rn.i];const W=G.worlds[w];
   const head=`<div class="gmtop"><button class="ghost sm" id="gmQuit" aria-label="Leave stage">✕</button><b>${esc(W.t)} · ${s===GM_NST-1?"Boss stage":"Stage "+(s+1)}</b><span class="gmprog">${Rn.R.length>1?`Round ${Rn.i+1}/${Rn.R.length} · `:""}<span class="gmmiss" title="Mistakes">${Rn.miss?"✗ "+Rn.miss:"✓ 0"}</span></span></div>`;

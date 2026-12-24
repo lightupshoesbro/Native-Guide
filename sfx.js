@@ -167,9 +167,12 @@ const FXD={
  ping(t){I.bell(FX,93,t,.06,1,.6)},
  pop(t){/* map bubble: a water-drop plip and a soft wooden note */const o=A.createOscillator(),g=out(FX,.35);o.type="sine";o.frequency.setValueAtTime(700,t);o.frequency.exponentialRampToValueAtTime(1500,t+.05);g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.0005,t+.09);o.connect(g);o.start(t);o.stop(t+.1);I.marimba(FX,88,t+.03,.1)},
  add(t){/* a find goes in the journal: a rising wooden three-note figure that lands on a small chime */[76,81,88].forEach((m,i)=>I.marimba(FX,m,t+i*.065,.13));I.bell(FX,93,t+.2,.07,1.3,.5);I.kick(FX,t,.08)},
+ slam(t){/* a card lands: soft wooden thud with a short scuff */I.kick(FX,t,.13);I.tom(FX,t+.005,43,.07);I.noise(FX,t,.07,.04,"lowpass",1400,.7,0)},
+ slamH(t){/* a strong card lands: deeper boom, low tom and a gravel rattle */I.kick(FX,t,.2);I.tom(FX,t,36,.14);I.tom(FX,t+.06,31,.08);I.noise(FX,t,.3,.06,"lowpass",700,.7,.2);I.noise(FX,t+.05,.18,.025,"bandpass",2200,.8,.1)},
+ capture(t){/* cards flip over: a quick whoosh and a crisp snap */I.noise(FX,t,.16,.06,"bandpass",1800,1.2,.12);I.noise(FX,t+.13,.05,.07,"highpass",4000,.7,0);I.marimba(FX,84,t+.14,.1)},
  remove(t){/* taking something out: a soft two-note step down with a muffled swish, no buzz */[81,74].forEach((m,i)=>I.marimba(FX,m,t+i*.09,.11));I.noise(FX,t,.16,.03,"lowpass",900,.7,.1)}
 };
-const HAP={tap:8,nav:10,open:10,back:8,flip:12,bubble:6,right:[14,30,14],wrong:[40,40,40],xp:14,find:[20,30,20,30,50],levelup:[30,40,30,40,90],win:[25,35,25,35,25,35,90],done:[15,30,15],fail:[60],ping:10,pop:6,add:[15,25,30],remove:18};
+const HAP={tap:8,nav:10,open:10,back:8,flip:12,bubble:6,right:[14,30,14],wrong:[40,40,40],xp:14,find:[20,30,20,30,50],levelup:[30,40,30,40,90],win:[25,35,25,35,25,35,90],done:[15,30,15],fail:[60],ping:10,pop:6,add:[15,25,30],remove:18,slam:[22],slamH:[45,25,30],capture:[18,20,28]};
 // iPhone Safari has no vibrate(); a hidden switch toggle gives a light tap there on newer iOS versions.
 let hsw=null;function iosTick(){try{if(!hsw){const l=document.createElement("label");l.style.cssText="position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");l.appendChild(i);document.body.appendChild(l);hsw=l}hsw.click()}catch(e){}}
 function haptic(k){if(!S.hap)return;const p=HAP[k];if(p==null)return;if(navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}else if(/iP(hone|ad|od)/.test(navigator.userAgent)&&(k!=="tap"&&k!=="bubble"))iosTick()}
