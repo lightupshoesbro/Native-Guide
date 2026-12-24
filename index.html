@@ -4743,7 +4743,7 @@ function cmpRival(w,s){const W=CMP_W[w];const B=W.board(s);const N=B.w*B.h-B.blk
 function cmpStart(s){const w=GMX.w||0;const R=cmpRival(w,s);const B=R.B;const cells=Array(B.w*B.h).fill(null);for(const i of B.blk)cells[i]={blk:1};
   const deck=cmpDeck().map(id=>CMP_BY[id]);const N=B.w*B.h-B.blk.length;
   GMX.v="cmp";GMX.s=s;GMX.cmp={B,cells,hand:[deck,R.hand],need:[Math.ceil(N/2),Math.floor(N/2)],placed:[0,0],turn:N%2?0:1,ai:CMP_W[w].ai[s],rival:R.name,log:[],last:-1,fl:[]};
-  gmFx("open");renderHunt();window.scrollTo(0,0);cmp3dLoad().then(M=>{try{M&&M.preload&&M.preload([...deck,...R.hand].map(c=>c.id).filter(id=>CMP_3D_ON.has(id)))}catch(e){}});if(GMX.cmp.turn)setTimeout(cmpAITurn,2000)}
+  gmFx("open");renderHunt();window.scrollTo(0,0);if(CMP_VO.on)cmpVoPre([...deck,...R.hand].map(c=>c.id));cmp3dLoad().then(M=>{try{M&&M.preload&&M.preload([...deck,...R.hand].map(c=>c.id).filter(id=>CMP_3D_ON.has(id)))}catch(e){}});if(GMX.cmp.turn)setTimeout(cmpAITurn,2000)}
 /* 3D creatures (m3d/pop.js defines window.CMP3D); loaded once, only when a match starts, and optional */
 let _cmp3d=null;function cmp3dLoad(){if(window.CMP3D)return Promise.resolve(window.CMP3D);if(_cmp3d)return _cmp3d;return _cmp3d=new Promise(res=>{const sc=document.createElement("script");sc.src="m3d/pop.js";sc.onload=()=>res(window.CMP3D||null);sc.onerror=()=>res(null);document.head.appendChild(sc)})}
 function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const an=G.anim;G.anim=null;const H=G.hold||[];const VC=G.cells.map((x,i)=>x&&!x.blk&&H.includes(i)?{c:x.c,o:1-x.o}:x);const me=cmpScore(VC,0),them=cmpScore(VC,1);
@@ -4757,7 +4757,7 @@ function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const an=G.anim;G.anim
   const mine=`<div class="cmphand mine">${G.hand[0].map((c,h)=>cmpCard(c,{own:0,key:"h"+h})).join("")}</div>`;
   const legend=`<p class="cap cmpleg">${Object.entries(CMP_EL).map(([k,v])=>`${v[1]} ${v[0]}`).join(" · ")}${Object.keys(B.el).length?" · habitat squares: +1 on its own habitat, −1 on another":""}</p>`;
   B0.innerHTML=`<div class="gmwrap">${gmStage(head+score+opp+board+mine+legend+`<div class="gmfb" id="gmFb" aria-live="polite"></div>`,gmGame())}</div>`;
-  $("gmQuit").onclick=()=>{try{window.CMP3D&&CMP3D.cancel()}catch(e){}try{speechSynthesis.cancel()}catch(e){}GMX.v="map";GMX.cmp=null;gmFx("back");renderHunt()};
+  $("gmQuit").onclick=()=>{try{window.CMP3D&&CMP3D.cancel()}catch(e){}try{speechSynthesis.cancel();Object.values(CMP_VOA).forEach(a=>a.pause())}catch(e){}GMX.v="map";GMX.cmp=null;gmFx("back");renderHunt()};
   const root=B0.querySelector(".gmstage");
   if(!G.turn&&!done)gmDrag(root,(b,z)=>cmpMove(+b.dataset.b.slice(1),+z.dataset.z));else root.querySelectorAll(".cmphand.mine .cc").forEach(x=>x.classList.add("wait"));
   root.querySelectorAll("[data-zc]").forEach(e=>e.addEventListener("click",()=>cmpZoom(+e.dataset.zc,{o:+e.dataset.zo,mod:cmpMod(B,G.cells.findIndex(x=>x&&x.c&&x.c.id===+e.dataset.zc),CMP_BY[+e.dataset.zc])})));
@@ -4769,7 +4769,10 @@ const CMP_VO={on:LS.get("fj-cmp-vo")!=="0",v:null};
 function cmpVoice(){if(CMP_VO.v||!window.speechSynthesis)return CMP_VO.v;const L=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
   const pref=[/daniel/i,/google uk english male/i,/david/i,/guy/i,/ryan/i,/fred/i,/alex/i,/male/i];for(const p of pref){const v=L.find(x=>p.test(x.name));if(v)return CMP_VO.v=v}return CMP_VO.v=L[0]||null}
 try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{CMP_VO.v=null;cmpVoice()}}catch(e){}
-function cmpSay(id){try{if(!CMP_VO.on||!window.speechSynthesis||(window.NGS&&NGS.settings&&NGS.settings.sfx===false))return;speechSynthesis.cancel();const s=D.sp[id];
+/* Announcer: pre-recorded deep American voice (Kokoro am_onyx, pitched down with a short hall) in comp/vo/<id>.mp3; the device voice is only a fallback */
+const CMP_VOA={};function cmpVoPre(ids){(ids||[]).forEach(id=>{if(!CMP_VOA[id]){const a=new Audio("comp/vo/"+id+".mp3");a.preload="auto";CMP_VOA[id]=a}})}
+function cmpSay(id){if(!CMP_VO.on||(window.NGS&&NGS.settings&&NGS.settings.sfx===false))return;try{Object.values(CMP_VOA).forEach(a=>{if(!a.paused){a.pause()}});cmpVoPre([id]);const a=CMP_VOA[id];a.currentTime=0;a.volume=1;const p=a.play();if(p&&p.catch)p.catch(()=>cmpSayTTS(id))}catch(e){cmpSayTTS(id)}}
+function cmpSayTTS(id){try{if(!CMP_VO.on||!window.speechSynthesis)return;speechSynthesis.cancel();const s=D.sp[id];
   const u=new SpeechSynthesisUtterance((s.n||s.s).replace(/\(.*?\)/g,"")+"!");const v=cmpVoice();if(v)u.voice=v;u.pitch=.35;u.rate=.82;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 /* one placement, Skystones style: the card hovers above its square, slams down, a matching habitat square flares its symbol, captured cards flip,
    then (when a 3D model exists) the board leans in on the capturing card while the creature pops up. Resolves when it is all over. */
