@@ -39,14 +39,14 @@
     const ink = o.ink || '#24150f', size = (o.size || 1.85) * 0.76, H = 0.62;
     // body
     const bm = paint({ rimK: 0.3 }), cB = C(o.body), cL = C(o.belly || o.body), cF = C(o.fur || o.body);
-    const abd = curve([[0, 0.05], [0.12, 0.13], [0.35, 0.165], [0.7, 0.135], [0.92, 0.075], [1, 0.02]]);
-    const abdF = (u, v) => V(Math.cos(u * TAU) * abd(v), Math.sin(u * TAU) * abd(v) - 0.05 * v * v, -0.12 - v * (o.abd || 1.0));
+    const SK = o.stout || 1, abd = curve([[0, 0.05], [0.12, 0.13], [0.35, 0.165], [0.7, 0.135], [0.92, 0.075], [1, 0.02]]);
+    const abdF = (u, v) => V(Math.cos(u * TAU) * abd(v) * SK, Math.sin(u * TAU) * abd(v) * SK - 0.05 * v * v, -0.12 - v * (o.abd || 1.0));
     body.add(mesh(skin(abdF, 20, 30, (u, v) => {
       const side = Math.sin(u * TAU); let c = mix(cL, cB, smooth(-0.35, 0.1, side));
       if (o.stripe && Math.abs(Math.cos(u * TAU)) > 0.72) c = C(o.stripe);
       return mix(c, C('#000000'), 0.28 * smooth(0.75, 1, Math.cos(v * 8 * TAU)));
     }), bm, ink, 0.013));
-    const thoF = (u, v) => { const r = curve([[0, 0.08], [0.2, 0.2], [0.55, 0.235], [0.85, 0.17], [1, 0.06]])(v); return V(Math.cos(u * TAU) * r, Math.sin(u * TAU) * r * 0.95 + 0.02, -0.26 + v * 0.62); };
+    const thoF = (u, v) => { const r = curve([[0, 0.08], [0.2, 0.2], [0.55, 0.235], [0.85, 0.17], [1, 0.06]])(v) * SK; return V(Math.cos(u * TAU) * r, Math.sin(u * TAU) * r * 0.95 + 0.02, -0.26 + v * 0.62); };
     body.add(mesh(skin(thoF, 20, 18, cB), bm, ink, 0.013));
     body.add(mesh(fuzz(thoF, 150, 0.13, 0.026, (u, v) => mix(cF, cL, smooth(0.2, -0.6, Math.sin(u * TAU)) * 0.7), { v: [0.1, 0.92] }), paint({ rimK: 0.15 }), null));
     if (o.dots) { const d = []; for (const s of [1, -1]) for (const [x, y, z] of [[0.13, 0.14, 0.2], [0.17, 0.06, 0.1], [0.1, 0.2, 0.06], [0.2, -0.02, 0.22], [0.12, 0.02, 0.36]]) d.push(at(ball(0.032, C('#ffffff'), 1, 1, 1, 8), s * x, y, z)); body.add(mesh(join(d), bm, null)); }
@@ -59,7 +59,7 @@
     for (const s of [1, -1]) {
       const a = new THREE.Group(); a.position.set(s * 0.05, 0.11, 0.08); head.add(a); ants.push(a);
       const c1 = C(o.ant || '#2a1a14'), c2 = C(o.club || o.ant || '#2a1a14'), ring = o.antRing ? C(o.antRing) : null;
-      a.add(mesh(limb([V(0, 0, 0), V(s * 0.12, 0.2, 0.18), V(s * 0.3, 0.42, 0.42), V(s * 0.37, 0.5, 0.52)], [0.016, 0.014, 0.017, 0.042], (u, v) => v > 0.86 ? c2 : ring && Math.sin(v * 60) > 0.3 ? ring : c1, { nv: 36, nu: 7, cap: 0.05 }), bm, ink, 0.008));
+      a.add(mesh(limb([V(0, 0, 0), V(s * 0.12, 0.2, 0.18), V(s * 0.3, 0.42, 0.42), o.hook ? V(s * 0.44, 0.44, 0.46) : V(s * 0.37, 0.5, 0.52)], [0.016, 0.014, 0.017, 0.042], (u, v) => v > 0.86 ? c2 : ring && Math.sin(v * 60) > 0.3 ? ring : c1, { nv: 36, nu: 7, cap: 0.05 }), bm, ink, 0.008));
     }
     // palps and coiled tongue
     const coil = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU * 1.5, r = 0.085 * (1 - i / 20); coil.push(V(0, -0.1 - 0.06 + Math.cos(a) * r, 0.11 + Math.sin(a) * r)); }
@@ -97,7 +97,7 @@
         const { k, e } = A.at(t), rub = o.act === 'rub', bask = o.act === 'bask', fly = rub ? 0 : bask ? k * smooth(0.9, 1.3, e) : k;
         const flap = Math.sin(e * (o.beat || 17)), open = rest + Math.sin(t * 1.25) * 0.13;
         const a = lerp(lerp(open, bask ? -0.02 : open, k), 0.35 + flap * 0.82, fly);
-        wings.forEach(g => { const { s, fore } = g.userData; const q = a + (fore ? 0 : -0.05) + (rub ? 0.75 * k : 0); g.rotation.set((rub && !fore ? Math.sin(e * 9 + (s > 0 ? 0 : Math.PI)) * 0.2 * k : 0), s * (fore ? 0.05 : 0) * fly, s * q); });
+        wings.forEach(g => { const { s, fore } = g.userData; const q = a + (o.jet ? (fore ? o.jet : -o.jet * 0.55) * (1 - fly) : fore ? 0 : -0.05) + (rub ? 0.75 * k : 0); g.rotation.set((rub && !fore ? Math.sin(e * 9 + (s > 0 ? 0 : Math.PI)) * 0.2 * k : 0), s * (fore ? 0.05 : 0) * fly, s * q); });
         body.position.y = H * 1.12 + 0.95 * fly - flap * 0.09 * fly; body.rotation.set(-0.28 * fly, Math.sin(e * 1.7) * 0.25 * fly, Math.sin(e * 2.3) * 0.08 * fly);
         ants.forEach((g, i) => g.rotation.set(Math.sin(t * 1.9 + i) * 0.07, 0, Math.sin(t * 1.4 + i * 2) * 0.07)); head.rotation.y = Math.sin(t * 0.8) * 0.08;
       },
@@ -167,4 +167,27 @@
   def(59119, { body: '#5d625f', fur: '#a9b0ac', belly: '#f4f4ee', antRing: '#ffffff', eye: '#6b7a52', fw: FW.round, hw: HW.round, size: 1.75, side: '#8a9a62',
     paintF(P, b) { const d = b ? '#a59a78' : '#4a4a48'; P.fill('#fdfcf4').root('#c9cec9', 0.3).spots(d, [0.3], 0.56, 0.075, 0.7).spots(d, [0.42, 0.49, 0.56, 0.7, 0.79], [0.76, 0.76, 0.74, 0.7, 0.72], [0.06, 0.05, 0.036, 0.06, 0.05], 0.8).spots(d, [0.4, 0.45, 0.51, 0.57, 0.63, 0.69, 0.75], 0.95, [0.055, 0.052, 0.048, 0.046, 0.042, 0.04, 0.034], 1.6); },
     paintH(P, b) { P.fill('#fdfcf4'); if (b) P.veins('#a3a467', 0.045, HV).band('#a3a467', 0.05, 0.8, 0.14, 0.86, 0.03); else P.root('#c9cec9', 0.35).spots('#7b7b76', seq(0.26, 0.74, 7), 0.95, 0.036, 1.6).spots('#a5a59f', seq(0.26, 0.7, 6), 0.8, 0.034, 0.8); } });
+  // Pale swallowtail: like the tiger swallowtail, but cream, with wider black bars
+  def(55521, { body: '#1f1916', stripe: '#f4efd8', belly: '#f4efd8', fur: '#3a322a', fw: FW.swallow, hw: HW.tail, nu: 110, size: 1.95, side: '#8f8468',
+    paintF(P, b) { const y = b ? '#fbf7e6' : '#f7f0d2'; P.fill(y).line([[0.1, 0.24], [0.98, 0.3]], '#17120f', 0.1).line([[0.13, 0.42], [0.88, 0.5], [0.8, 0.64]], '#17120f', 0.1).line([[0.19, 0.6], [0.4, 0.5], [0.62, 0.48]], '#17120f', 0.1).line([[0.26, 0.74], [0.36, 0.66], [0.46, 0.62]], '#17120f', 0.085).line([[0.31, 0.86], [0.38, 0.8], [0.44, 0.8]], '#17120f', 0.06).veins('#17120f', 0.013, FV, [0.14, 0.86, 0.5]).margin('#17120f', 0.18, 0.34, 0.86).margin('#17120f', 0.035).spots(y, seq(0.42, 0.76, 9), 0.925, 0.026, 0.6); },
+    paintH(P, b) { const y = b ? '#fbf7e6' : '#f7f0d2'; P.fill(y).line([[0.12, 0.15], [0.7, 0.72]], '#17120f', 0.085).veins('#17120f', 0.013, [0.16, 0.25, 0.33, 0.41, 0.72, 0.82], [0.14, 0.86, 0.5]).margin('#17120f', 0.2, 0.12, 0.86).blob([[0.32, 0.8], [0.4, 0.82], [0.7, 0.82], [0.72, 0.74], [0.4, 0.73]], '#5f8fd0').spots(y, [0.15, 0.2, 0.25, 0.3, 0.35, 0.39], 0.93, 0.04, 0.6).spots('#ef7a2f', [0.79, 0.74], [0.86, 0.9], [0.05, 0.035]).line([[0.12, 1], [0.6, 1], [0.86, 1]], '#17120f', 0.03); } });
+  // Marine blue: zebra lines below, violet-blue above
+  def(59152, { body: '#5a6288', fur: '#a9b0d0', belly: '#f2f0ec', antRing: '#ffffff', leg: '#e6e2dc', fw: FW.round, hw: HW.round, size: 1.65, rest: 0.6, act: 'rub', side: '#7a86cf', top: '#c2a884', top2: '#ab916d',
+    paintF(P, b) { if (b) { P.fill('#c79f78'); for (const v of [0.25, 0.4, 0.55, 0.7, 0.84]) P.band('#fbf7ee', 0.035, v, 0.12, 0.88, 0.022); } else P.fill('#8f86c0').root('#7f94dc', 0.8).veins('#7468a4', 0.01, FV).margin('#6b5a78', 0.06, 0.28, 0.8); P.margin('#ffffff', 0.026, 0.36, 0.8); },
+    paintH(P, b) { if (b) { P.fill('#c79f78'); for (const v of [0.22, 0.37, 0.52, 0.67, 0.8]) P.band('#fbf7ee', 0.035, v, 0.1, 0.9, 0.022); P.spots('#f0b878', [0.66, 0.75], 0.88, 0.07).spots('#17131a', [0.66, 0.75], 0.88, 0.046).spots('#5fc0e8', [0.66, 0.75], 0.92, 0.018); } else P.fill('#8f86c0').root('#7f94dc', 0.8).veins('#7468a4', 0.01, HV).margin('#6b5a78', 0.05, 0.2, 0.84).spots('#3a3048', [0.66, 0.75], 0.88, 0.036); P.margin('#ffffff', 0.028, 0.12, 0.88); } });
+  // Cloudless sulphur
+  def(48550, { body: '#4a5a64', fur: '#c4cc7a', belly: '#eef08a', ant: '#c97a86', club: '#a85a68', eye: '#a8b84a', leg: '#d8b87a', fw: FW.round, hw: HW.round, size: 1.95, side: '#c9d42c',
+    paintF(P, b) { P.fill(b ? '#eef07a' : '#e6ef3c').root(b ? '#e6ea70' : '#f0f56a', 0.6).veins(b ? '#d4d860' : '#ccd62a', 0.01, FV).margin('#c9b04a', 0.014); if (b) P.spots('#c97a5a', [0.34], 0.55, 0.036).spots('#ffffff', [0.34], 0.55, 0.016); },
+    paintH(P, b) { P.fill(b ? '#eef07a' : '#e6ef3c').root(b ? '#e6ea70' : '#f0f56a', 0.6).veins(b ? '#d4d860' : '#ccd62a', 0.01, HV).margin('#c9b04a', 0.014); if (b) P.spots('#c97a5a', [0.4, 0.5], [0.45, 0.47], [0.05, 0.034]).spots('#ffffff', [0.4, 0.5], [0.45, 0.47], [0.026, 0.016]); } });
+  // skippers: stout bodies, short wings, hooked feelers, and hindwings held flatter than the forewings
+  const skip = { abd: 1.05, stout: 1.32, hook: 1, rest: 0.62, jet: 0.42, beat: 26, fw: [[0.3, 0.24], [0.62, 0.45], [0.9, 0.6], [1.02, 0.56], [0.98, 0.38], [0.9, 0.16], [0.8, -0.03], [0.5, -0.07], [0.22, -0.07]], hw: [[0.28, 0.08], [0.6, 0.06], [0.78, -0.08], [0.8, -0.3], [0.7, -0.52], [0.5, -0.66], [0.3, -0.7], [0.15, -0.55], [0.06, -0.26]] };
+  def(1457202, { ...skip, jet: 0, rest: 0.22, body: '#6b7480', fur: '#a4b4c4', belly: '#f1efe8', antRing: '#ffffff', size: 1.75, side: '#7f94a8', top: '#c9b48c', top2: '#b39e76',
+    paintF(P, b) { P.fill(b ? '#cfc6b4' : '#4c4442').root('#9fb0c0', 0.42).spots('#ffffff', [0.14, 0.24, 0.34, 0.45, 0.56, 0.67, 0.78, 0.88], [0.42, 0.52, 0.56, 0.56, 0.56, 0.54, 0.5, 0.46], [0.045, 0.06, 0.05, 0.05, 0.055, 0.06, 0.06, 0.05], 0.6).spots('#ffffff', [0.33, 0.39, 0.45], 0.76, 0.03, 0.5).spots('#ffffff', seq(0.42, 0.76, 8), 0.87, 0.018).margin('#ffffff', 0.03, 0.38, 0.78).spots('#4c4442', seq(0.4, 0.77, 10), 0.985, 0.017); },
+    paintH(P, b) { P.fill(b ? '#e6decb' : '#4c4442').root('#9fb0c0', 0.36).spots('#ffffff', seq(0.18, 0.82, 7), 0.6, 0.065, 0.8).spots('#ffffff', seq(0.18, 0.84, 9), 0.84, 0.026).margin('#ffffff', 0.032, 0.14, 0.88).spots('#4c4442', seq(0.18, 0.86, 11), 0.985, 0.017); if (b) P.band('#a09468', 0.05, 0.42, 0.14, 0.86).band('#a09468', 0.045, 0.74, 0.14, 0.86); } });
+  def(50340, { ...skip, body: '#a8742c', fur: '#d8a24a', belly: '#f0d9a0', club: '#8a3a1c', leg: '#d8a04a', size: 1.6, side: '#f59a1c', top: '#8fae50', top2: '#7a9840',
+    paintF(P, b) { P.fill(b ? '#f5bf5a' : '#f79a1c').veins('#8a4a14', 0.014, FV); if (!b) P.line([[0.88, 0.2], [0.72, 0.5], [0.6, 0.6]], '#2a1a12', 0.06).margin('#4a2a16', 0.05, 0.3, 0.8).spots('#4a2a16', seq(0.42, 0.77, 7), 0.88, 0.045, 1.8); else P.spots('#5a3416', seq(0.44, 0.76, 5), 0.88, 0.024); },
+    paintH(P, b) { P.fill(b ? '#f5bf5a' : '#f79a1c').veins('#8a4a14', 0.012, HV); if (!b) P.margin('#4a2a16', 0.05, 0.14, 0.86).spots('#4a2a16', seq(0.2, 0.8, 7), 0.88, 0.045, 1.8); else P.spots('#5a3416', [0.22, 0.34, 0.46, 0.58, 0.7], 0.72, 0.03).spots('#5a3416', [0.3, 0.52], 0.42, 0.024); } });
+  def(59195, { ...skip, body: '#8a6a3c', fur: '#b89458', belly: '#d8c69a', leg: '#a8865a', size: 1.6, side: '#a5813c', top: '#9aa55a', top2: '#84904a',
+    paintF(P, b) { P.fill(b ? '#b89a68' : '#94702f').root(b ? '#c4a878' : '#a8843c', 0.6).veins(b ? '#a08452' : '#7a5a24', 0.013, FV).margin('#5f4620', 0.025, 0.3, 0.8).spots('#fff4d0', [0.35, 0.39, 0.43], 0.76, 0.017).spots('#fff4d0', [0.55, 0.63, 0.7], [0.68, 0.62, 0.56], [0.022, 0.026, 0.02]); },
+    paintH(P, b) { P.fill(b ? '#b89a68' : '#94702f').root(b ? '#c4a878' : '#a8843c', 0.6).veins(b ? '#a08452' : '#7a5a24', 0.013, HV).margin('#d8bf8a', 0.02, 0.14, 0.86); } });
 })();

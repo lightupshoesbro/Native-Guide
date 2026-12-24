@@ -615,6 +615,16 @@
     const x = c.getContext('2d'); x.scale(k, k); draw(x, w, h);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   }
+  // picture for a rounded body: x runs round (0.5 = top midline, 0 and 1 = underside), y runs from the waist (0) to the tip (1)
+  const pic = draw => tex(512, 512, x => { x.scale(512, 512); x.lineCap = x.lineJoin = 'round'; draw({
+    x, fill(c) { x.fillStyle = c; x.fillRect(0, 0, 1, 1); return this; },
+    grad(a, b, y0, y1) { const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, 1, 1); return this; },
+    dot(c, X, Y, r, ry) { x.fillStyle = c; for (const s of X === 0.5 ? [0] : [1, -1]) { x.beginPath(); x.ellipse(0.5 + s * Math.abs(X - 0.5), Y, r, ry || r, 0, 0, TAU); x.fill(); } return this; },
+    poly(c, p, both = 1) { x.fillStyle = c; for (const s of both ? [1, -1] : [1]) { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(0.5 + s * (a - 0.5), b) : x.moveTo(0.5 + s * (a - 0.5), b)); x.fill(); } return this; },
+    line(c, w, p) { x.strokeStyle = c; x.lineWidth = w; for (const s of [1, -1]) { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(0.5 + s * (a - 0.5), b) : x.moveTo(0.5 + s * (a - 0.5), b)); x.stroke(); } return this; },
+    speck(cs, n, r, y0 = 0, y1 = 1, seed = 3) { const q = rng(seed); for (let i = 0; i < n; i++) { x.fillStyle = cs[i % cs.length]; const X = 0.5 + q() * 0.5, Y = lerp(y0, y1, q()), R = r * (0.5 + q()); for (const s of [1, -1]) { x.beginPath(); x.ellipse(0.5 + s * (X - 0.5), Y, R, R * 1.4, q(), 0, TAU); x.fill(); } } return this; },
+  }); });
+
   // soft pointed hairs over a surface fn(u, v), swept toward `sweep`
   function fuzz(fn, n, len, wide, col, o = {}) {
     const r = rng(o.seed || 9), pos = [], cs = [], idx = [], e = 1e-3; n = q(n, 8);
@@ -650,6 +660,6 @@
 
   const list = {}, reg = (id, fn) => { list[id] = fn; };
   reg(57665, beetle); reg(48225, poppy); reg(51314, amanita);
-  Object.assign(K, { V, C, clamp, lerp, smooth, mix, TAU, rng, curve, paint, mesh, skin, sheet, limb, ball, at, join, puck, pebbles, weld, build, tex, fuzz, actor, eye, glintM });
+  Object.assign(K, { V, C, clamp, lerp, smooth, mix, TAU, rng, curve, paint, mesh, skin, sheet, limb, ball, at, join, puck, pebbles, weld, build, tex, pic, fuzz, actor, eye, glintM });
   window.Species3D = { beetle, poppy, amanita, LIGHT, mats, inks, K, reg, list, make: id => list[id] && list[id]() };
 })();

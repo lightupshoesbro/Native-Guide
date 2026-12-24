@@ -5,12 +5,13 @@
   const DIR = (document.currentScript && document.currentScript.src || 'm3d/').replace(/[^/]*$/, '');
   // which file holds which species (iNaturalist ids)
   const FILES = {
-    'butterflies.js': [48662, 47226, 428606, 56832, 67560, 48548, 58532, 53843, 50931, 59119],
-    'spiders.js': [53809, 47382, 67707, 123713, 339382, 81579],
+    'butterflies.js': [48662, 47226, 428606, 56832, 67560, 48548, 58532, 53843, 50931, 59119, 55521, 59152, 48550, 1457202, 59195, 50340],
+    'spiders.js': [53809, 47382, 67707, 123713, 339382, 81579, 85034, 58421, 424292, 60075, 230433, 221218, 153855, 126780],
+    'bees.js': [1594041, 124420, 244216, 154298, 309390, 119073, 53995, 54031, 61355, 85362, 120147, 300584, 121821, 266194, 300022, 322357, 469063, 244378, 425250, 295091, 68993],
     'kit.js': [57665, 48225, 51314],
   };
   // how large a species stands on its card, and which way it turns (default: 1, 0.45)
-  const POSE = { 48225: [0.86, 0.3], 51314: [0.86, 0.3], 339382: [0.85, 0.4], 67707: [0.85, 0.4], 57665: [1, 0.55], 47382: [0.9, 0.12] };
+  const POSE = { 48225: [0.86, 0.3], 51314: [0.86, 0.3], 339382: [0.85, 0.4], 67707: [0.85, 0.4], 57665: [1, 0.55], 47382: [0.9, 0.12], 60075: [0.82, 0.4], 153855: [0.86, 0.4], 85034: [0.88, 0.4], 126780: [0.88, 0.4], 424292: [0.9, 0.4], 53995: [0.9, 0.5], 54031: [0.9, 0.5] };
   const FILE = {}; for (const f in FILES) for (const id of FILES[f]) FILE[id] = f;
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), scripts = {}, models = new Map();
   let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false;
