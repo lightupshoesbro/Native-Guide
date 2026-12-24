@@ -38,6 +38,7 @@ function monthsOf(id){let m=0,pk=-1,best=0,dn="";for(const r of recs(id)){m|=r.m
 function monRange(mask){if(!mask)return "";if(mask===4095)return "all year";const on=[...Array(12)].map((_,i)=>!!(mask>>i&1));let start=on.findIndex((v,i)=>v&&!on[(i+11)%12]);if(start<0)start=0;const runs=[];
   for(let k=0;k<12;k++){const i=(start+k)%12;if(on[i]&&!on[(i+11)%12]){let e=i;while(on[(e+1)%12]&&(e+1)%12!==i)e=(e+1)%12;runs.push(i===e?MONL[i]:MONL[i]+" to "+MONL[e])}}return runs.join(" and ")}
 function links(id){try{return hLinks(id)}catch(e){return []}}
+function imp(id){try{return window.__ilImp?window.__ilImp(id):null}catch(e){return null}}
 const REL={host:"feeds on",gall:"makes galls on",feed:"feeds on",nectar:"visits the flowers of",seed:"eats the seeds of",hunt:"hunts on",near:"is often found near",myco:"partners with the roots of",decay:"breaks down dead wood of",parasite:"is a parasite of",litter:"grows in the leaf litter under",bark:"grows on the bark of",eats:"is eaten by",breeds:"is a breeding spot for",spreads:"is spread by",grazes:"is grazed by",hunts:"hides",wood:"shelters wood-boring"};
 function relList(id,kinds,lim){const s=D.sp[id];const out=links(id).filter(r=>!kinds||kinds.includes(D.sp[r.id]&&D.sp[r.id].k)).slice(0,lim||8);return out}
 function sentences(id){const s=D.sp[id];return [s.tip,s.w,s.fd,s.ab,s.iv,s.x].filter(Boolean).join(" ").split(/(?<=[.!?])\s+/).filter(x=>x.length>12)}
@@ -57,6 +58,7 @@ const INTENTS=[
  ["where",/\b(where|find|look|spot|habitat|area|areas|places?|near me|nearby)\b/],
  ["alike",/\b(look ?alike|similar|tell (it )?apart|difference|differ|confus|mistake|compare|vs|versus|related|relatives?|same genus)\b/],
  ["sex",/\b(male|female|sex|sexes)\b/],
+ ["impact",/\b(affect|affects|affected|impact|impacts|threat|threats|threaten|threatens|displace|displaces|crowd|crowds|outcompete|out compete|compete|competes|damage|damages|harm to|hurt|hurts)\b/],
  ["native",/\b(native|invasive|introduced|non native|alien|weed)\b/],
  ["rare",/\b(rare|common|rarity|tier|how many|records?)\b/],
  ["found",/\b(have i|did i|found|my notes|i saw|i found|logged)\b/],
@@ -89,7 +91,12 @@ function answer(id,q){const s=D.sp[id];if(!s)return "I can't find that species i
     else if(k==="where"){if(s.w)add(s.w);const t=areasTxt(id);add(t?`Recorded in ${t}.`:`Not recorded in your seven areas yet.`);if(s.tip&&s.tip!==s.w)add(s.tip);add("Open the Map for today's odds near you.")}
     else if(k==="alike"){const r=relatives(id,6);add(r.length?`Similar species in the app (same ${D.sp[r[0]].g===s.g?"genus":"family"} first): ${r.map(L).join(", ")}.`:`No close relatives of ${who} in the app's lists.`);const g=grab(id,["similar","distinguish","differ","told apart","unlike","resembl","mimic","confus"]);if(g[0])add(g[0])}
     else if(k==="sex"){const g=grab(id,["male","female"]);add(g.length?g.slice(0,2).join(" "):`The app doesn't have notes on telling males from females in ${who}. Check its iNaturalist page or a field guide.`)}
-    else if(k==="native"){const inv=recs(id).some(r=>r.inv);add(s.i||inv?`${who} is **introduced** (not native) here.${s.iv?" "+s.iv:""}`:`${who} is treated as **native** in this app.`)}
+    else if(k==="native"){const inv=recs(id).some(r=>r.inv);add(s.i||inv?`${who} is **introduced** (not native) here.${s.iv?" "+s.iv:""}`:`${who} is treated as **native** in this app.`);if((s.i||inv)&&!want.includes("impact")){const I=imp(id);if(I&&I.text)add(I.text)}}
+    else if(k==="impact"){const I=imp(id);if(!I){add(`The app has no impact notes for ${who}.`);continue}
+      if(I.text)add(I.text+(I.src&&I.src.length?` (Source: ${I.src.map(([l,u])=>`[${l}](${u})`).join(", ")})`:""));
+      if(I.aff.length){const by={};for(const x of I.aff.slice(0,14))(by[x.how]=by[x.how]||[]).push(L(x.id));add("Native species from your list it affects:\n"+Object.entries(by).map(([h,ls])=>`• ${h}: ${ls.join(", ")}.`).join("\n"))}
+      if(I.threats.length){const by={};for(const x of I.threats.slice(0,12))(by[x.how]=by[x.how]||[]).push(L(x.id));add(`Invasive species that affect ${who}:\n`+Object.entries(by).map(([h,ls])=>`• ${h}: ${ls.join(", ")}.`).join("\n"))}
+      if(!I.text&&!I.aff.length&&!I.threats.length)add(s.i?`The app has no impact notes for ${who} yet.`:`No invasive species in the app are recorded affecting ${who}.`)}
     else if(k==="rare"){const R=recs(id);if(!R.length){add(`${who} isn't recorded in your areas.`);continue}add(R.map(r=>`**${r.a.short}**: ${r.inv?"invasive watch":r.unc?"unconfirmed":(TIER[r.t]||"recorded")}${r.n?`, ${r.n} records`:""}`).join("; ")+".")}
     else if(k==="found"){let a=[];try{a=D.areas.filter(x=>isFound(id,x.key)).map(x=>x.short)}catch(e){}add(a.length?`You've marked ${who} found in ${a.join(", ")}.`:`You haven't marked ${who} found yet.`)}
     else if(k==="danger"){const g=grab(id,["bite","sting","venom","toxic","poison","edible","irritat","rash","harmless","painful","danger","itch"]);
@@ -102,9 +109,10 @@ function answer(id,q){const s=D.sp[id];if(!s)return "I can't find that species i
   return out.join("\n\n")}
 window.fjAnswer=answer;
 window.fjSugg=function(id){const s=D.sp[id];if(!s)return [];
-  if(s.k==="a")return ["What does it eat?","Which plants should I check?","When is it active here?","Where should I look?","Look-alikes in the app?","Does it bite or sting?","Is it native?","How rare is it here?"];
-  if(s.k==="p")return ["What bugs use it?","When does it bloom here?","Where does it grow here?","Look-alikes in the app?","Is it native?","Is it toxic?","How rare is it here?"];
-  return ["What does it grow on?","Which bugs use it?","When does it come up here?","Where should I look?","Look-alikes in the app?","Is it safe to touch or eat?"]};
+  const I=imp(id);const ia=I&&(I.text||I.aff.length)?["What does it affect?"]:I&&I.threats.length?["Which invasives affect it?"]:[];
+  if(s.k==="a")return [...ia,"What does it eat?","Which plants should I check?","When is it active here?","Where should I look?","Look-alikes in the app?","Does it bite or sting?","Is it native?","How rare is it here?"];
+  if(s.k==="p")return [...ia,"What bugs use it?","When does it bloom here?","Where does it grow here?","Look-alikes in the app?","Is it native?","Is it toxic?","How rare is it here?"];
+  return [...ia,"What does it grow on?","Which bugs use it?","When does it come up here?","Where should I look?","Look-alikes in the app?","Is it safe to touch or eat?"]};
 /* ---------- Field Map as its own screen ---------- */
 function mapScreen(bg){let ov=document.getElementById("mapOv");if(!ov){ov=document.createElement("div");ov.id="mapOv";
     ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation; camera; microphone; web-share"></iframe>`;
