@@ -120,7 +120,12 @@ const FXD={
  flip(t){I.noise(FX,t,.14,.09,"bandpass",2600,.9,.1);I.noise(FX,t+.05,.1,.05,"bandpass",4200,.9,0)},
  bubble(t){const o=A.createOscillator(),g=out(FX,.3);o.type="sine";o.frequency.setValueAtTime(380,t);o.frequency.exponentialRampToValueAtTime(1100,t+.07);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0005,t+.12);o.connect(g);o.start(t);o.stop(t+.13)},
  right(t){I.bell(FX,88,t,.11,.9,.4);I.bell(FX,95,t+.08,.12,1.2,.45);FXD.bubble(t)},
- wrong(t){const o=A.createOscillator(),o2=A.createOscillator(),g=out(FX,.1);o.type="triangle";o2.type="sine";o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(170,t+.22);o2.frequency.setValueAtTime(120,t);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.0005,t+.3);o.connect(g);o2.connect(g);o.start(t);o2.start(t);o.stop(t+.32);o2.stop(t+.32)},
+ wrong(t){/* soft "uh-oh": two mellow descending notes, the second sagging a little. Warm triangle + sine, low-passed, audible on laptop and phone speakers */
+  const note=(f0,f1,st,dur,v)=>{const o=A.createOscillator(),o2=A.createOscillator(),lp=A.createBiquadFilter(),g=out(FX,.12);o.type="triangle";o2.type="sine";lp.type="lowpass";lp.frequency.value=1600;lp.Q.value=.7;
+    o.frequency.setValueAtTime(f0,st);o.frequency.exponentialRampToValueAtTime(f1,st+dur);o2.frequency.setValueAtTime(f0*2,st);o2.frequency.exponentialRampToValueAtTime(f1*2,st+dur);
+    const g2=A.createGain();g2.gain.value=.25;g.gain.setValueAtTime(.0001,st);g.gain.linearRampToValueAtTime(v,st+.025);g.gain.setTargetAtTime(v*.7,st+.05,.06);g.gain.exponentialRampToValueAtTime(.0005,st+dur+.06);
+    o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);o.start(st);o2.start(st);o.stop(st+dur+.08);o2.stop(st+dur+.08)};
+  note(392,388,t,.16,.2);note(311,277,t+.19,.3,.2)},
  xp(t){I.bell(FX,96,t,.08,.6,.3);I.bell(FX,100,t+.07,.08,.9,.4)},
  find(t){[84,88,91,96,100].forEach((m,i)=>I.bell(FX,m,t+i*.055,.075,1.1,.5));I.noise(FX,t+.2,.5,.03,"highpass",9000,.7,.5);FXD.bubble(t)},
  levelup(t){[72,76,79,84].forEach((m,i)=>I.lead(FX,m,t+i*.09,.16,.07));I.lead(FX,88,t+.36,.6,.07);[84,88,91,96].forEach(m=>I.bell(FX,m,t+.36,.05,2,.6));I.swell(FX,t,.36,.05)},
@@ -133,7 +138,7 @@ const HAP={tap:8,nav:10,open:10,back:8,flip:12,bubble:6,right:[14,30,14],wrong:[
 // iPhone Safari has no vibrate(); a hidden switch toggle gives a light tap there on newer iOS versions.
 let hsw=null;function iosTick(){try{if(!hsw){const l=document.createElement("label");l.style.cssText="position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");l.appendChild(i);document.body.appendChild(l);hsw=l}hsw.click()}catch(e){}}
 function haptic(k){if(!S.hap)return;const p=HAP[k];if(p==null)return;if(navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}else if(/iP(hone|ad|od)/.test(navigator.userAgent)&&(k!=="tap"&&k!=="bubble"))iosTick()}
-function fx(k){if(UP)return UP.fx(k);haptic(k);if(!S.sfx||!init()||!FXD[k])return;if(A.state==="suspended")A.resume();const now=performance.now();if(lastFx[k]&&now-lastFx[k]<120)return;lastFx[k]=now;
+function fx(k){fx.last=k;(fx.log=fx.log||[]).push(k);if(fx.log.length>20)fx.log.shift();if(UP)return UP.fx(k);haptic(k);if(!S.sfx||!init()||!FXD[k])return;if(A.state==="suspended")A.resume();const now=performance.now();if(lastFx[k]&&now-lastFx[k]<120)return;lastFx[k]=now;
   // big moments win over the small sounds they trigger
   if((k==="tap"||k==="bubble"||k==="xp")&&(now-(lastFx.find||0)<500||now-(lastFx.levelup||0)<800||now-(lastFx.win||0)<800))return;
   try{FXD[k](A.currentTime+.01)}catch(e){}}
@@ -183,5 +188,5 @@ async function render(k,secs){const keep=[A,MASTER,MUS,FX,NOISE,REV];const sr=44
   try{if(TR[k]){const tr=TR[k],sd=60/tr.bpm/4,N=tr.bars*16;let t=.05,i=0,loop=0;while(t<secs-.5){const s=i%16,bar=Math.floor(i/16)%tr.bars;tr.loop=loop;let tt=t;if(tr.swing&&s%2===1)tt+=sd*tr.swing;tr.step(MUS,bar,s,tt,sd);if(tr.amb&&s===0&&bar%2===0)tr.amb(MUS,tt,sd*32);i++;if(i>=N){i=0;loop++}t+=sd}}
    else FXD[k](.05)}finally{}
   const buf=await O.startRendering();[A,MASTER,MUS,FX,NOISE,REV]=keep;return buf}
-window.NGS={fx,_render:render,haptic,get settings(){return Object.assign({},S)},set(o){Object.assign(S,o);save();apply()},tracks:Object.keys(TR),_seq:SEQ,_ctx:()=>A};
+window.NGS={fx,get _fxlog(){return fx.log||[]},_render:render,haptic,get settings(){return Object.assign({},S)},set(o){Object.assign(S,o);save();apply()},tracks:Object.keys(TR),_seq:SEQ,_ctx:()=>A};
 })();
