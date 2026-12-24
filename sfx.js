@@ -78,6 +78,25 @@ const TR={
    if(s===0||s===10)I.kick(d,t,.12);if(s===8)I.noise(d,t,.18,.06,"bandpass",1800,.8,.1);if(s%2===0)I.hat(d,t,s%4===2?.03:.016,.04);
    if(s===0)I.bass(d,c[0]-12,t,sd*12,.05,450);if(s===12&&bar%2===1)I.bell(d,c[2]+24,t,.05,2,.6)},
   amb(d,t,dur){for(let i=0;i<dur*3;i++)I.noise(d,t+Math.random()*dur,.012,.02,"highpass",3000)}},
+ g_link:{n:"Pollen Drift",bpm:100,bars:8,chords:[CH(53,"maj7"),CH(50,"m7"),CH(58,"maj7"),CH(55,"six"),CH(53,"maj7"),CH(57,"m7"),CH(58,"maj7"),CH(48,"sus")],
+  pent:[65,67,69,72,74,77,79,81],
+  step(d,bar,s,t,sd){const c=this.chords[bar];if(s===0){I.pad(d,c.map(x=>x+12),t,sd*16,.016,1300,"triangle");I.bass(d,c[0]-12,t,sd*6,.06,500)}if(s===8)I.bass(d,c[2]-12,t,sd*5,.045,500);
+   if(s%4===2)I.hat(d,t,.022,.04);if(s===4||s===12)I.noise(d,t,.08,.03,"bandpass",5200,1,.1);
+   if(s%2===0){const p=this.pent,r=rng(bar*41+s*7+this.loop%2)();if(r<.55)I.kalimba(d,p[(s/2+bar*3)%p.length]+(r<.12?12:0),t,.13)}
+   if(bar%4===3&&s===10)I.bell(d,c[1]+24,t,.05,2,.6)}},
+ g_web:{n:"Undergrowth",bpm:88,bars:8,chords:[CH(50,"m7"),CH(55,"dom7"),CH(50,"m7"),CH(48,"maj"),CH(46,"maj7"),CH(48,"maj"),CH(50,"m7"),CH(57,"sus")],
+  step(d,bar,s,t,sd){const c=this.chords[bar];if(s===0||s===10)I.kick(d,t,.11);if(s===14)I.tom(d,t,45,.1);if(s%4===2)I.noise(d,t,.06,.025,"highpass",6500);
+   if(s%2===0)I.pluck(d,c[[0,2,1,3][(s>>1)%4]%c.length]+12,t,sd*1.4,.08,.25);if(s===0)I.bass(d,c[0]-12,t,sd*7,.07,450);if(s===8)I.bass(d,c[0]-5,t,sd*6,.05,450);
+   if(s===0&&bar%2===0)I.pad(d,c,t,sd*32,.012,900,"triangle");if(s===6&&bar%2===1)I.marimba(d,c[2]+24,t,.08);if(s===12&&bar===7)I.bird(d,t,.025)}},
+ g_season:{n:"Turning Year",bpm:76,bars:8,swing:.12,chords:[CH(51,"maj7"),CH(48,"m7"),CH(56,"maj7"),CH(58,"sus"),CH(51,"maj7"),CH(55,"m7"),CH(53,"m7"),CH(58,"dom7")],
+  mel:[[0,75,4],[6,79,2],[8,77,6]],
+  step(d,bar,s,t,sd){const c=this.chords[bar];if(s===0||s===8)c.forEach((m,i)=>I.epiano(d,m+12,t+i*.03,sd*(s?6:7),.06));if(s===0)I.bass(d,c[0]-12,t,sd*14,.05,420);
+   if(s%4===2)I.hat(d,t,.018,.04);if(s===12)I.noise(d,t,.12,.03,"bandpass",2200,.8,.2);
+   if(bar%2===0)for(const [st,m] of this.mel)if(st===s)I.bell(d,m+(bar===4?-2:bar===6?2:0),t,.07,1.8,.55)}},
+ g_hab:{n:"Ridge Walk",bpm:108,bars:8,chords:[CH(55,"maj"),CH(52,"min"),CH(48,"maj"),CH(50,"maj"),CH(55,"maj"),CH(59,"min"),CH(48,"maj"),CH(50,"dom7")],
+  step(d,bar,s,t,sd){const c=this.chords[bar];if(s%8===0)I.kick(d,t,.12);if(s%8===4)I.clap(d,t,.045);if(s%2===1)I.hat(d,t,.018,.035);
+   if(s===0||s===3||s===8||s===11)I.bass(d,(s>=8?c[2]:c[0])-12,t,sd*2,.07,800);
+   if(s%2===0&&s!==6&&s!==14)I.marimba(d,c[(s>>1)%3]+12,t,.1);if(s===6&&bar%2===1)I.bell(d,c[0]+24,t,.07,1.4,.45);if(s===0&&bar%4===0)I.pad(d,c.map(x=>x+12),t,sd*64,.01,1600)}},
  map:{n:"Explore",bpm:118,bars:8,chords:[CH(48,"maj"),CH(55,"maj"),CH(57,"min"),CH(53,"maj"),CH(48,"maj"),CH(55,"maj"),CH(53,"maj"),CH(55,"maj")],
   mel:[[[0,67,2],[2,72,2],[4,76,4],[8,74,2],[10,72,2],[12,74,4]],[[0,71,6],[6,67,2],[8,74,4],[12,79,4]],[[0,76,2],[2,74,2],[4,72,4],[8,69,2],[10,72,2],[12,76,4]],[[0,77,6],[6,76,2],[8,74,8]],
        [[0,79,2],[2,77,2],[4,76,4],[8,72,2],[10,76,2],[12,79,4]],[[0,83,4],[4,81,2],[6,79,2],[8,74,8]],[[0,77,2],[2,76,2],[4,77,4],[8,81,4],[12,79,4]],[[0,79,4],[4,77,2],[6,74,2],[8,74,4],[12,71,4]]],
@@ -103,7 +122,7 @@ const SEQ={timer:null,cur:null,gains:{},state:{},want:null,menuIdx:0,menuSince:0
     st.i++;if(st.i>=N){st.i=0;st.loop++;if(k===this.cur&&this.isMenu(k))this.menuLoops=(this.menuLoops||0)+1}st.next+=sd}}},
  isMenu:k=>k==="wood"||k==="up"||k==="calm",
  ctx(){if(IS_MAP)return "map";const vis=sel=>{const e=document.querySelector(sel);return e&&e.offsetParent!==null};if(document.body&&document.body.classList.contains("mapon"))return "map";
-  if(vis(".msfc")||vis(".pxtflash"))return "flash";if(vis(".qzopt,.pxopt,#qzF,.mspic,.pxdone .pxring,.qzres,.qzend"))return "quiz";return "menu"},
+  {const g=document.querySelector(".gmstage[data-track]");if(g&&g.offsetParent!==null&&TR[g.dataset.track])return g.dataset.track}if(vis(".msfc")||vis(".pxtflash"))return "flash";if(vis(".qzopt,.pxopt,#qzF,.mspic,.pxdone .pxring,.qzres,.qzend"))return "quiz";return "menu"},
  pick(){if(!S.music||document.hidden){if(this.cur)this.play(null);return}const c=this.ctx();let k=c;
   if(c==="menu"){const L=["wood","up","calm"];if(S.menu!=="auto")k=S.menu;else{if(this.menuLoops>=2){this.menuIdx=(this.menuIdx+1)%3;this.menuLoops=0}k=L[this.menuIdx]}}
   this.play(k)}
@@ -132,20 +151,26 @@ const FXD={
  win(t){[79,84,88,91,96].forEach((m,i)=>I.bell(FX,m,t+i*.08,.09,1.5,.5));[60,64,67].forEach(m=>I.pad(FX,[m+12],t+.4,.9,.04,2200));I.noise(FX,t+.4,.9,.025,"highpass",9000,.7,.5)},
  done(t){[84,91,96].forEach((m,i)=>I.bell(FX,m,t+i*.07,.07,1.2,.5))},
  fail(t){[76,72,69].forEach((m,i)=>I.pluck(FX,m,t+i*.14,.2,.09,.3))},
- ping(t){I.bell(FX,93,t,.06,1,.6)}
+ ping(t){I.bell(FX,93,t,.06,1,.6)},
+ pop(t){/* map bubble: a water-drop plip and a soft wooden note */const o=A.createOscillator(),g=out(FX,.35);o.type="sine";o.frequency.setValueAtTime(700,t);o.frequency.exponentialRampToValueAtTime(1500,t+.05);g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.0005,t+.09);o.connect(g);o.start(t);o.stop(t+.1);I.marimba(FX,88,t+.03,.1)},
+ add(t){/* a find goes in the journal: a rising wooden three-note figure that lands on a small chime */[76,81,88].forEach((m,i)=>I.marimba(FX,m,t+i*.065,.13));I.bell(FX,93,t+.2,.07,1.3,.5);I.kick(FX,t,.08)},
+ remove(t){/* taking something out: a soft two-note step down with a muffled swish, no buzz */[81,74].forEach((m,i)=>I.marimba(FX,m,t+i*.09,.11));I.noise(FX,t,.16,.03,"lowpass",900,.7,.1)}
 };
-const HAP={tap:8,nav:10,open:10,back:8,flip:12,bubble:6,right:[14,30,14],wrong:[40,40,40],xp:14,find:[20,30,20,30,50],levelup:[30,40,30,40,90],win:[25,35,25,35,25,35,90],done:[15,30,15],fail:[60],ping:10};
+const HAP={tap:8,nav:10,open:10,back:8,flip:12,bubble:6,right:[14,30,14],wrong:[40,40,40],xp:14,find:[20,30,20,30,50],levelup:[30,40,30,40,90],win:[25,35,25,35,25,35,90],done:[15,30,15],fail:[60],ping:10,pop:6,add:[15,25,30],remove:18};
 // iPhone Safari has no vibrate(); a hidden switch toggle gives a light tap there on newer iOS versions.
 let hsw=null;function iosTick(){try{if(!hsw){const l=document.createElement("label");l.style.cssText="position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");l.appendChild(i);document.body.appendChild(l);hsw=l}hsw.click()}catch(e){}}
 function haptic(k){if(!S.hap)return;const p=HAP[k];if(p==null)return;if(navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}else if(/iP(hone|ad|od)/.test(navigator.userAgent)&&(k!=="tap"&&k!=="bubble"))iosTick()}
 function fx(k){fx.last=k;(fx.log=fx.log||[]).push(k);if(fx.log.length>20)fx.log.shift();if(UP)return UP.fx(k);haptic(k);if(!S.sfx||!init()||!FXD[k])return;if(A.state==="suspended")A.resume();const now=performance.now();if(lastFx[k]&&now-lastFx[k]<120)return;lastFx[k]=now;
   // big moments win over the small sounds they trigger
-  if((k==="tap"||k==="bubble"||k==="xp")&&(now-(lastFx.find||0)<500||now-(lastFx.levelup||0)<800||now-(lastFx.win||0)<800))return;
+  if(k==="find"&&now-(lastFx.add||0)<700)return;if((k==="tap"||k==="bubble"||k==="xp"||k==="open")&&now-(lastFx.add||0)<400)return;if((k==="tap"||k==="bubble"||k==="xp")&&(now-(lastFx.find||0)<500||now-(lastFx.levelup||0)<800||now-(lastFx.win||0)<800))return;
   try{FXD[k](A.currentTime+.01)}catch(e){}}
 
 /* ---------- wiring: taps, answers, results, toasts, finds */
 const isField=e=>e.closest("input,textarea,select,[contenteditable]");
-addEventListener("pointerdown",ev=>{const el=ev.target.closest("button,a,[role=button],.pxchip,label,summary,li.sp,ul.list li");if(!el||isField(ev.target))return;
+addEventListener("pointerdown",ev=>{const el=ev.target.closest("button,a,[role=button],.pxchip,label,summary,li.sp,ul.list li,.bub");if(!el||isField(ev.target))return;
+  if(el.matches(".bub"))return fx("pop");
+  if(el.matches(".gmb,[data-b]"))return;// games handle their own sounds
+  {const lab=((el.getAttribute("aria-label")||"")+" "+(el.textContent||"")).trim();if(/^(✕\s*)?(remove|delete|discard|clear all|forget|untrack|unlog)\b|^−$|^🗑/i.test(lab)||el.matches("[data-del],[data-rm],.del,.rm,.ax-del"))return fx("remove")}
   if(el.matches(".qzopt,.pxopt,.mspic"))return;// answers get right/wrong instead
   if(el.closest("#aeroTabs,.aerotabs,.seg,#hSeg"))return fx("nav");
   if(el.matches("#pxhCard,#pxtCard,.msfc,#pxhFlip,#pxtFlip"))return fx("flip");
@@ -162,7 +187,7 @@ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.no
   if(r){const t=r.textContent||"";fx(/Not this time|need \d|try again/i.test(t)?"fail":/Deck done|cards\. Practice/i.test(t)?"done":"win")}}}).observe(document.documentElement,{childList:true,subtree:true});
 // Field Map: its toast is one element whose text changes; new finds are written to fm_log.
 if(IS_MAP){const hook=()=>{const t=document.getElementById("toast");if(!t)return setTimeout(hook,800);let last="";new MutationObserver(()=>{const s=(t.textContent||"").trim();if(s&&s!==last){last=s;fx(classify(s))}}).observe(t,{childList:true,characterData:true,subtree:true})};hook();
-  const set=Storage.prototype.setItem;let n0=null;Storage.prototype.setItem=function(k,v){if(this===localStorage&&k==="fm_log"){try{const n=JSON.parse(v).length;if(n0!=null&&n>n0)fx("find");n0=n}catch(e){}}return set.apply(this,arguments)}}
+  const set=Storage.prototype.setItem;let n0=null;Storage.prototype.setItem=function(k,v){if(this===localStorage&&k==="fm_log"){try{const n=JSON.parse(v).length;if(n0!=null&&n>n0)fx("add");else if(n0!=null&&n<n0)fx("remove");n0=n}catch(e){}}return set.apply(this,arguments)}}
 
 /* ---------- settings (Help › Sound, music and haptics) */
 function apply(){if(!A)return;const t=A.currentTime;MUS.gain.setTargetAtTime(S.music?S.mv*1.5:0,t,.1);FX.gain.setTargetAtTime(S.sfx?S.sv*1.6:0,t,.05);SEQ.pick()}

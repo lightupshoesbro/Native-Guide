@@ -729,18 +729,27 @@ body.mapon .aerotabs,body:has(.detail.on) .aerotabs,body:has(.sheet.on) .aerotab
 :root[data-atab="vHunt"] #aeroSky::before{opacity:1;background:linear-gradient(180deg,rgba(255,214,150,.20),rgba(255,214,150,0) 55%)}
 :root[data-atab="vPets"] #aeroSky::before{opacity:1;background:linear-gradient(180deg,rgba(170,230,150,.22),rgba(170,230,150,0) 60%)}
 :root[data-atab="vJournal"] #aeroSky::before{opacity:1;background:linear-gradient(180deg,rgba(245,232,200,.25),rgba(245,232,200,0) 60%)}
-:root[data-atab="vGoals"] #aeroSky::before{opacity:1;background:linear-gradient(180deg,rgba(255,220,120,.22),rgba(255,220,120,0) 55%)}
+:root[data-atab="vGoals"] #aeroSky::before{opacity:1;background:linear-gradient(180deg,rgba(190,160,245,.2),rgba(190,160,245,0) 55%)}
+
+/* Dec 24: native leaf shapes, a mushroom and a small beetle among the falling leaves */
+#aeroSky u.v1,#aeroSky u.v2,#aeroSky u.mu,#aeroSky u.bg{border-radius:0;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+#aeroSky u.v1::after,#aeroSky u.v2::after,#aeroSky u.mu::after,#aeroSky u.bg::after{display:none}
+#aeroSky u.v1{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2032%22%3E%3Cpath%20d%3D%22M10%201L12%204L14.5%205L15%208L17%2010L16.5%2013L18%2016L16.5%2019L17%2022L14.5%2024L13%2027L10%2029L7%2027L5.5%2024L3%2022L3.5%2019L2%2016L3.5%2013L3%2010L5%208L5.5%205L8%204Z%22/%3E%3Crect%20x%3D%229.4%22%20y%3D%2227%22%20width%3D%221.2%22%20height%3D%225%22%20rx%3D%22.6%22/%3E%3C/svg%3E")}#aeroSky u.v2{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2030%2032%22%3E%3Cpath%20d%3D%22M15%202L18%209L25%205L22%2012L29%2014L22%2017L25%2024L17%2020L16%2027L14%2027L13%2020L5%2024L8%2017L1%2014L8%2012L5%205L12%209Z%22/%3E%3Crect%20x%3D%2214.4%22%20y%3D%2225%22%20width%3D%221.2%22%20height%3D%227%22%20rx%3D%22.6%22/%3E%3C/svg%3E")}#aeroSky u.mu{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2.5%2012.5C2.5%206.5%207.5%203%2012%203S21.5%206.5%2021.5%2012.5C21.5%2013.3%2020.8%2013.6%2020%2013.6H4C3.2%2013.6%202.5%2013.3%202.5%2012.5Z%22/%3E%3Cpath%20d%3D%22M9.8%2014.4H14.2L14.8%2020.2C14.9%2021.8%209.1%2021.8%209.2%2020.2Z%22/%3E%3C/svg%3E");opacity:.3}#aeroSky u.bg{--m:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%225.2%22%20r%3D%222.6%22/%3E%3Cpath%20d%3D%22M11.4%207.6C6.6%207.6%205.2%2011%205.2%2014.4C5.2%2019%208%2021.8%2011.4%2021.8Z%22/%3E%3Cpath%20d%3D%22M12.6%207.6C17.4%207.6%2018.8%2011%2018.8%2014.4C18.8%2019%2016%2021.8%2012.6%2021.8Z%22/%3E%3Cpath%20d%3D%22M10.6%203.2L8.6%201M13.4%203.2L15.4%201M5.4%2011L2.6%209.6M5.2%2015L2.4%2015.4M6.2%2019L3.6%2020.6M18.6%2011L21.4%209.6M18.8%2015L21.6%2015.4M17.8%2019L20.4%2020.6%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.1%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22/%3E%3C/svg%3E");opacity:.3}
+#aeroSky u.mu,#aeroSky u.bg{animation-name:aeroDrift,aeroSway}
+@keyframes aeroDrift{from{transform:translate(0,-40px) rotate(-12deg)}50%{transform:translate(24px,55vh) rotate(14deg)}to{transform:translate(40px,110vh) rotate(-8deg)}}
+:root[data-theme="dark"] #aeroSky u.mu,:root[data-theme="dark"] #aeroSky u.bg{opacity:.14}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #aeroSky u.mu,:root:not([data-theme="light"]) #aeroSky u.bg{opacity:.14}}
 @media (prefers-reduced-motion:reduce){#aeroSky u,.aerosun{animation:none}}
 :root.aero-calm #aeroSky u{display:none}
 .atind::before{transition:background .4s}
 :root[data-atab="vHunt"] .atind::before{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 38%),linear-gradient(160deg,#f3b648,#d9772e);box-shadow:0 6px 16px rgba(217,119,46,.4),inset 0 -3px 6px rgba(0,0,0,.15)}
 :root[data-atab="vPets"] .atind::before{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 38%),linear-gradient(160deg,#8fd06a,#3f9a5a);box-shadow:0 6px 16px rgba(63,154,90,.4),inset 0 -3px 6px rgba(0,0,0,.15)}
 :root[data-atab="vJournal"] .atind::before{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 38%),linear-gradient(160deg,#b9a07a,#7d6446);box-shadow:0 6px 16px rgba(125,100,70,.4),inset 0 -3px 6px rgba(0,0,0,.15)}
-:root[data-atab="vGoals"] .atind::before{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 38%),linear-gradient(160deg,#f6d55c,#d6a21e);box-shadow:0 6px 16px rgba(214,162,30,.45),inset 0 -3px 6px rgba(0,0,0,.15)}
+:root[data-atab="vGoals"] .atind::before{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.85) 0 10%,rgba(255,255,255,0) 38%),linear-gradient(160deg,#b58cf0,#7b4fd0);box-shadow:0 6px 16px rgba(123,79,208,.45),inset 0 -3px 6px rgba(0,0,0,.15)}
 :root[data-atab="vHunt"] .aerotabs button[aria-pressed="true"] span{color:#c96a22}
 :root[data-atab="vPets"] .aerotabs button[aria-pressed="true"] span{color:var(--leaf)}
 :root[data-atab="vJournal"] .aerotabs button[aria-pressed="true"] span{color:#8a6c48}
-:root[data-atab="vGoals"] .aerotabs button[aria-pressed="true"] span{color:#b8860b}
+:root[data-atab="vGoals"] .aerotabs button[aria-pressed="true"] span{color:#6a3fc0}
 </style><style>/* ===== Native Guide plus (Dec 23): review deck, look-alikes, surveys, portfolio, backup, polish ===== */
 :root{--px-glass:rgba(255,255,255,.62);--px-glass2:rgba(255,255,255,.82);--px-edge:rgba(255,255,255,.75);--px-ink:#14322a;--px-aqua:#1aa3c8;--px-leaf:#3f9b4f;--px-glow:0 8px 28px rgba(20,90,80,.16),inset 0 1px 0 rgba(255,255,255,.9)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--px-glass:rgba(24,40,36,.62);--px-glass2:rgba(28,46,41,.86);--px-edge:rgba(160,230,210,.18);--px-ink:#e6f4ee;--px-glow:0 8px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08)}}:root[data-theme="dark"]{--px-glass:rgba(24,40,36,.62);--px-glass2:rgba(28,46,41,.86);--px-edge:rgba(160,230,210,.18);--px-ink:#e6f4ee;--px-glow:0 8px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08)}
@@ -935,6 +944,159 @@ html.aero-calm .pxline{animation:none;stroke-dashoffset:0}html.aero-calm .pxring
 .hostc.impc{border-left:4px solid #e2a23b}
 .hostc.impc>p{margin:.35em 0}
 .hostc.impc .cap a{white-space:nowrap}
+</style><style>/* ---------- Games (Study › Games) */
+.gmhub{overflow:hidden;background:linear-gradient(160deg,rgba(214,244,232,.9),rgba(205,234,250,.85));border:1px solid rgba(255,255,255,.8)}
+.gmhubh{display:flex;gap:10px;align-items:center}
+.gmhubh h3{margin:0}.gmhubh small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.gmhubi{font-size:30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.15));animation:gmbob 3s ease-in-out infinite}
+.gmtot{margin-left:auto;text-align:right;font-weight:700;color:#c48a12;white-space:nowrap}.gmtot small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.gmtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+@media (min-width:700px){.gmtiles{grid-template-columns:repeat(4,1fr)}}
+.gmtile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 10px 8px;border-radius:16px;border:1px solid rgba(255,255,255,.75);color:#14322a;box-shadow:0 4px 14px rgba(20,90,80,.14),inset 0 1px 0 rgba(255,255,255,.9);cursor:pointer;min-height:118px}
+.gmtile b{font-size:15px}.gmtile small{font-size:11.5px;line-height:1.3;color:#35544b}
+.gmti{font-size:26px;line-height:1}
+.gmbar{display:block;width:100%;height:5px;border-radius:5px;background:rgba(0,0,0,.08);margin-top:auto}.gmbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#f6c445,#f39a2b)}
+.gmts{font-size:11.5px;font-weight:700;color:#a06d05}
+.gm-link{background:linear-gradient(160deg,#e3f7ef,#c9ecf6)}
+.gm-web{background:linear-gradient(160deg,#eef6dc,#d3ebc6)}
+.gm-sea{background:linear-gradient(160deg,#fff1d9,#f5dcee)}
+.gm-hab{background:linear-gradient(160deg,#e4f1fb,#d7efd9)}
+@keyframes gmbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+/* map */
+.gmwrap{position:relative}
+.gmtop{display:flex;align-items:center;gap:8px;margin:0 0 8px}.gmtop b{flex:1;text-align:center;font-size:15px}
+.gmworlds{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory}
+.gmw{flex:0 0 auto;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;width:104px;padding:8px 6px;border-radius:14px;border:1px solid var(--glassline,#dfe9e5);background:var(--glass2,#fff);color:inherit;cursor:pointer}
+.gmw span{font-size:22px}.gmw b{font-size:12px;line-height:1.2;text-align:center}.gmw small{font-size:11px;color:#a06d05;font-weight:700}
+.gmw.on{border-color:#3aa7a0;box-shadow:0 0 0 2px rgba(58,167,160,.35),0 4px 12px rgba(20,90,80,.15)}
+.gmw.lock{opacity:.55}.gmw.clr{background:linear-gradient(180deg,#fff9e6,#fff)}
+.gmwhead{display:flex;gap:10px;align-items:center;border:1px solid rgba(255,255,255,.8)}.gmwhead h3{margin:0}.gmwhead small{color:#35544b;font-size:12px;line-height:1.35;display:block}
+.gmwi{font-size:30px}.gmtrophy{margin-left:auto;font-size:26px}
+.gmlockmsg{text-align:center}
+.gmpath{position:relative;height:calc(8 * 74px + 24px);margin:6px 0 4px;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 2px 10px rgba(20,80,60,.08)}
+.gmline{position:absolute;inset:12px 0;width:100%;height:calc(100% - 24px);pointer-events:none}
+.gmline path{fill:none;stroke:rgba(255,255,255,.9);stroke-width:7;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:2 14}
+.gmnode{position:absolute;left:var(--x);transform:translate(-50%,0);width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#fff 0 12%,#7fd4c1 40%,#2f9c8a 100%);color:#fff;font-weight:800;font-size:19px;box-shadow:0 5px 12px rgba(20,90,80,.28);cursor:pointer;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.gmpath .gmnode:nth-child(1){top:12px}.gmpath .gmnode:nth-child(2){top:86px}.gmpath .gmnode:nth-child(3){top:160px}.gmpath .gmnode:nth-child(4){top:234px}.gmpath .gmnode:nth-child(5){top:308px}.gmpath .gmnode:nth-child(6){top:382px}.gmpath .gmnode:nth-child(7){top:456px}.gmpath .gmnode:nth-child(8){top:530px}
+.gmnode.done{background:radial-gradient(circle at 35% 30%,#fff 0 12%,#ffd765 40%,#e39a17 100%)}
+.gmnode.boss{width:66px;height:66px;background:radial-gradient(circle at 35% 30%,#fff 0 12%,#c9a8f5 40%,#7c4fc4 100%)}.gmnode.boss.done{background:radial-gradient(circle at 35% 30%,#fff 0 12%,#ffd765 40%,#c97a12 100%)}
+.gmnode.lock{background:radial-gradient(circle at 35% 30%,#fff 0 10%,#c9d3d0 45%,#97a6a2 100%);cursor:default;font-size:16px}
+.gmnode:not(.lock):not(.done){animation:gmpulse 2.4s ease-in-out infinite}
+.gmnode i{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);font-style:normal;font-size:12px;color:#f2b01e;white-space:nowrap;text-shadow:0 1px 0 #fff}.gmnode i em{font-style:normal;color:rgba(0,0,0,.18)}
+@keyframes gmpulse{0%,100%{box-shadow:0 5px 12px rgba(20,90,80,.28),0 0 0 0 rgba(58,167,160,.45)}50%{box-shadow:0 5px 12px rgba(20,90,80,.28),0 0 0 9px rgba(58,167,160,0)}}
+.gmhow{text-align:center}
+/* stage */
+.gmstage{position:relative;overflow:hidden;border-radius:20px;padding:10px;border:1px solid rgba(255,255,255,.85);box-shadow:0 6px 22px rgba(20,90,80,.16);color:#14322a;min-height:60vh}
+.gmstage>*:not(.gmbg){position:relative;z-index:1}
+.gmbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.gmbg i{position:absolute;display:block}
+/* Connections: pollen and soft bubbles drifting up */
+.gm-link .gmbg i{bottom:-30px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 15%,rgba(255,221,120,.7) 45%,rgba(255,221,120,0) 70%);animation:gmrise 14s linear infinite}
+.gm-link .gmbg i:nth-child(1){left:8%;animation-delay:-2s}.gm-link .gmbg i:nth-child(2){left:26%;width:9px;height:9px;animation-duration:18s;animation-delay:-9s}.gm-link .gmbg i:nth-child(3){left:47%;animation-delay:-5s;width:20px;height:20px;background:radial-gradient(circle at 35% 30%,#fff 0 10%,rgba(160,220,240,.45) 50%,rgba(160,220,240,0) 72%)}
+.gm-link .gmbg i:nth-child(4){left:66%;animation-duration:16s;animation-delay:-12s}.gm-link .gmbg i:nth-child(5){left:83%;width:10px;height:10px;animation-delay:-7s}.gm-link .gmbg i:nth-child(6){left:93%;width:18px;height:18px;animation-duration:20s;background:radial-gradient(circle at 35% 30%,#fff 0 10%,rgba(160,220,240,.45) 50%,rgba(160,220,240,0) 72%)}
+@keyframes gmrise{from{transform:translate(0,0)}50%{transform:translate(14px,-45vh)}to{transform:translate(-6px,-95vh)}}
+/* Food web: leaves drifting down, light from above */
+.gm-web .gmbg::before{content:"";position:absolute;left:-20%;right:-20%;top:-40%;height:80%;background:radial-gradient(ellipse at 50% 0,rgba(255,250,210,.7),rgba(255,250,210,0) 65%);animation:gmlight 8s ease-in-out infinite alternate}
+.gm-web .gmbg i{top:-30px;width:16px;height:22px;border-radius:0 100% 0 100%;background:#86b95c;opacity:.35;animation:gmfall 22s linear infinite}
+.gm-web .gmbg i:nth-child(1){left:12%}.gm-web .gmbg i:nth-child(2){left:40%;animation-delay:-8s;background:#c3a94c}.gm-web .gmbg i:nth-child(3){left:68%;animation-delay:-14s;animation-duration:26s}.gm-web .gmbg i:nth-child(4){left:88%;animation-delay:-4s;background:#6aa66f}
+@keyframes gmfall{from{transform:translate(0,0) rotate(0)}to{transform:translate(40px,110vh) rotate(400deg)}}
+@keyframes gmlight{from{opacity:.6;transform:translateX(-4%)}to{opacity:1;transform:translateX(4%)}}
+/* Seasons: a slow sun arc */
+.gm-sea .gmbg .sun{width:120px;height:120px;border-radius:50%;left:50%;top:50%;margin:-60px 0 0 -60px;background:radial-gradient(circle,rgba(255,226,140,.9) 0 30%,rgba(255,226,140,0) 70%);animation:gmorbit 40s linear infinite;transform-origin:50% 50%}
+@keyframes gmorbit{from{transform:rotate(0) translateY(-38vh)}to{transform:rotate(360deg) translateY(-38vh)}}
+/* Habitat: rolling hills that sway a little */
+.gm-hab .gmbg i{left:-10%;right:-10%;bottom:-20px;height:90px;border-radius:50% 50% 0 0/100% 100% 0 0;animation:gmhill 12s ease-in-out infinite alternate}
+.gm-hab .gmbg .h1{background:rgba(160,205,150,.45);bottom:30px;height:110px}.gm-hab .gmbg .h2{background:rgba(120,185,130,.45);left:-30%;animation-duration:15s}.gm-hab .gmbg .h3{background:rgba(100,170,190,.25);bottom:-40px;animation-duration:9s}
+@keyframes gmhill{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
+.gmbanner{text-align:center;margin:2px auto 10px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.95);box-shadow:0 3px 10px rgba(20,90,80,.12);max-width:520px;animation:gmdrop .45s cubic-bezier(.2,1.3,.4,1) both}
+.gmbanner small{display:block;font-size:11.5px;color:#4a6a61;text-transform:uppercase;letter-spacing:.04em}.gmbanner b{font-size:17px}
+@keyframes gmdrop{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}
+.gmprog{font-size:12px;color:#35544b;white-space:nowrap}.gmmiss{font-weight:700}
+/* bubbles */
+.gmb{display:flex;align-items:center;gap:8px;text-align:left;padding:5px 10px 5px 5px;border-radius:999px;border:1px solid rgba(255,255,255,.95);background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.95),rgba(255,255,255,.72) 60%,rgba(220,240,250,.75));box-shadow:0 3px 10px rgba(20,90,80,.16),inset 0 1px 0 #fff;color:#14322a;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;min-height:52px;animation:gmpop .4s cubic-bezier(.2,1.4,.4,1) both;transition:transform .15s,opacity .2s,box-shadow .2s}
+.gmb b{display:block;font-size:13px;line-height:1.15}.gmb i{display:block;font-size:11px;color:#4a6a61;line-height:1.15}
+.gmb>b,.gmb>i{max-width:150px}
+.gmb{flex-wrap:nowrap}.gmb b+i{margin-top:1px}
+.gmb{display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto;column-gap:8px}.gmb .gmph{grid-row:1/3}
+.gmph,.gmtph,.gmcph{display:inline-block;border-radius:50%;background-size:1000% 1000%;flex:0 0 auto;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9),0 1px 3px rgba(0,0,0,.2)}
+.gmph{width:42px;height:42px}.gmtph{width:96px;height:96px}.gmcph{width:22px;height:22px}
+.gmemo{display:inline-flex;align-items:center;justify-content:center;background:#e9f5ee;font-size:20px}.gmtph.gmemo{font-size:44px}.gmcph.gmemo{font-size:12px}
+.gmb.sel{box-shadow:0 0 0 3px #f2b437,0 6px 16px rgba(20,90,80,.22);transform:translateY(-2px)}
+.gmb.lift{opacity:.35}.gmb.used{opacity:0;transform:scale(.6);pointer-events:none;position:absolute;visibility:hidden}
+.gmb.fade{opacity:.4}
+.gmb.shake{animation:gmshake .45s}
+@keyframes gmshake{0%,100%{transform:none}20%{transform:translateX(-7px) rotate(-2deg)}40%{transform:translateX(6px) rotate(2deg)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes gmpop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+.gmb:nth-child(2){animation-delay:.05s}.gmb:nth-child(3){animation-delay:.1s}.gmb:nth-child(4){animation-delay:.15s}.gmb:nth-child(5){animation-delay:.2s}.gmb:nth-child(6){animation-delay:.25s}.gmb:nth-child(n+7){animation-delay:.3s}
+.gmghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;box-shadow:0 12px 28px rgba(20,60,50,.3);opacity:.95;margin:0;animation:none}
+/* Connections board */
+.gmlink{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+.gmopts{display:flex;flex-direction:column;gap:8px}
+.gmtargets{display:flex;flex-direction:column;gap:10px}
+.gmtarget{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:12px 8px;border-radius:22px;background:rgba(255,255,255,.66);border:2px dashed rgba(58,167,160,.55);transition:transform .15s,background .2s,border-color .2s;cursor:pointer;animation:gmpop .45s cubic-bezier(.2,1.4,.4,1) both}
+.gmtargets .gmtarget:only-child .gmtph{width:120px;height:120px}
+.gmtarget b{font-size:14px;line-height:1.2}.gmtarget i{font-size:11.5px;color:#4a6a61}
+.gmtargets .gmtarget:nth-child(n+2) .gmtph{width:70px;height:70px}
+.gmslot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-height:4px}
+.gmtarget.hov,.gmrole.hov,.gmbin.hov,.picking [data-z]:not(.full):hover{background:rgba(255,248,214,.95);border-color:#f2b437;transform:scale(1.03)}
+.picking [data-z]:not(.full){border-color:#f2b437;animation:gmglow 1.2s ease-in-out infinite}
+@keyframes gmglow{0%,100%{box-shadow:0 0 0 0 rgba(242,180,55,.45)}50%{box-shadow:0 0 0 6px rgba(242,180,55,0)}}
+.gmtarget.full{border-style:solid;border-color:#3f9b4f;background:rgba(232,250,236,.9)}
+.pop{animation:gmyes .5s cubic-bezier(.2,1.6,.4,1)!important}.nope{animation:gmno .45s!important}
+@keyframes gmyes{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes gmno{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.gmchip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 2px;border-radius:999px;background:#fff;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.12);animation:gmpop .35s both;max-width:100%}
+.gmchip em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+/* Food web board */
+.gmweb{position:relative;height:440px;margin:0 0 10px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.15) 72%,rgba(150,110,70,.18) 76%,rgba(150,110,70,.28));border:1px solid rgba(255,255,255,.8)}
+.gmweb svg{position:absolute;inset:0;width:100%;height:100%}
+.gmweb path{stroke:#3a8f7c;stroke-width:2.5;fill:none;vector-effect:non-scaling-stroke;stroke-dasharray:6 7;opacity:.7;animation:gmflow 1.6s linear infinite}
+.gmweb path.dec{stroke:#9a6b3f;stroke-dasharray:2 7;opacity:.55;animation-duration:3s}.gmweb path.mut{stroke:#b9862e;stroke-dasharray:4 5;animation:none}
+@keyframes gmflow{to{stroke-dashoffset:-26}}
+.gmrole{position:absolute;transform:translate(-50%,-50%);width:31%;max-width:200px;min-height:64px;padding:6px 6px 7px;border-radius:18px;text-align:center;background:rgba(255,255,255,.82);border:2px dashed rgba(58,167,160,.6);box-shadow:0 3px 10px rgba(20,90,80,.12);transition:transform .15s,background .2s,border-color .2s;cursor:pointer}
+.gmrole .gmri{display:block;font-size:20px;line-height:1}.gmrole b{display:block;font-size:12.5px;line-height:1.15}
+.gmin{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:3px}
+.gmrole .gmchip em{display:none}.gmrole .gmchip{padding:2px}
+.gmrole.r-P{border-color:rgba(63,155,79,.7)}.gmrole.r-R{border-color:rgba(200,90,70,.6)}.gmrole.r-D,.gmrole.r-M{border-color:rgba(150,105,60,.6)}.gmrole.r-X{border-color:rgba(140,90,190,.6)}.gmrole.r-V{border-color:rgba(230,170,40,.75)}
+.gmrole.pop,.gmrole.nope{transform:translate(-50%,-50%)}
+.gmtray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px;border-radius:16px;background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.75);min-height:40px}
+.gmtray .gmb{max-width:calc(50% - 4px)}
+/* Seasons board */
+.gmsea{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.gmbin{position:relative;padding:10px 8px;border-radius:18px;text-align:center;min-height:96px;background:rgba(255,255,255,.75);border:2px dashed rgba(58,167,160,.55);cursor:pointer;transition:transform .15s,background .2s,border-color .2s}
+.gmbin .gmri{font-size:24px;display:block}.gmbin b{display:block;font-size:14px}.gmbin small{display:block;font-size:11px;color:#4a6a61;line-height:1.3}
+.se-0{background:linear-gradient(180deg,rgba(225,240,255,.9),rgba(255,255,255,.7))}.se-1{background:linear-gradient(180deg,rgba(240,255,230,.9),rgba(255,255,255,.7))}.se-2{background:linear-gradient(180deg,rgba(255,246,210,.9),rgba(255,255,255,.7))}.se-3{background:linear-gradient(180deg,rgba(255,232,214,.9),rgba(255,255,255,.7))}
+.gmdial{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:radial-gradient(circle,#fff 0 30%,#ffe29a 32% 60%,#f3b54a);box-shadow:0 2px 8px rgba(0,0,0,.15);pointer-events:none;z-index:2}
+.gmdial i{position:absolute;left:50%;top:6px;width:2px;height:16px;margin-left:-1px;background:#b4721a;border-radius:2px;transform-origin:50% 16px;animation:gmspin 12s linear infinite}
+@keyframes gmspin{to{transform:rotate(360deg)}}
+.gmmon{display:flex;gap:3px;margin:6px 0 2px}.gmmon span{flex:1;text-align:center;font-size:10.5px;padding:3px 0;border-radius:6px;background:rgba(0,0,0,.05);color:#7d8f8a}.gmmon span.on{background:#bfe6c9;color:#14322a}.gmmon span.pk{box-shadow:0 0 0 2px #f2a72e;font-weight:800}
+/* Habitat board */
+.gmhabs{display:grid;gap:8px;margin-bottom:10px;grid-template-columns:repeat(2,1fr)}
+.gmhabs.n5 .gmbin:last-child{grid-column:1/-1}
+@media (min-width:700px){.gmhabs.n5{grid-template-columns:repeat(5,1fr)}.gmhabs.n5 .gmbin:last-child{grid-column:auto}}
+.hb-pS{background:linear-gradient(180deg,rgba(222,232,210,.95),rgba(255,255,255,.7))}.hb-pC{background:linear-gradient(180deg,rgba(204,224,196,.95),rgba(255,255,255,.7))}.hb-pW{background:linear-gradient(180deg,rgba(210,230,205,.95),rgba(255,255,255,.7))}.hb-pO{background:linear-gradient(180deg,rgba(248,238,200,.95),rgba(255,255,255,.7))}.hb-pR{background:linear-gradient(180deg,rgba(208,234,244,.95),rgba(255,255,255,.7))}
+/* feedback */
+.gmfb{margin-top:10px;border-radius:16px;padding:0 12px;max-height:0;overflow:hidden;transition:max-height .35s ease,padding .3s;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.95)}
+.gmfb.show{max-height:900px;padding:10px 12px;box-shadow:0 4px 14px rgba(20,90,80,.14)}
+.gmfb.ok{border-left:5px solid #3f9b4f}.gmfb.no{border-left:5px solid #e08a3c}
+.gmfbh{font-weight:800;font-size:15px}.gmfb.ok .gmfbh{color:#2f8a3f}.gmfb.no .gmfbh{color:#c2661c}
+.gmfb p{margin:4px 0;font-size:13.5px;line-height:1.45}
+.gmfact{margin:6px 0;padding:7px 9px;border-radius:10px;background:rgba(214,244,232,.6);font-size:13px;line-height:1.45}.gmfact small{display:block;margin-top:3px;color:#4a6a61}
+.gmsrc{display:block;color:#5b746d;font-size:11.5px;margin-top:2px}
+.gmfbb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.gmnext{text-align:center;margin-top:10px}.gmnext .primary{min-width:180px}
+/* results */
+.gmdone{text-align:center;padding:20px 8px}
+.gmstars{display:flex;justify-content:center;gap:10px;font-size:52px;line-height:1}
+.gmstars span{color:rgba(20,60,50,.16);-webkit-text-stroke:1.5px rgba(255,255,255,.9);animation:gmstar .6s cubic-bezier(.2,1.6,.4,1) both}.gmstars span.on{color:#f6b92b;text-shadow:0 3px 10px rgba(240,160,20,.45),0 0 0 #fff}
+.gmstars span:nth-child(2){font-size:64px;transform-origin:50% 60%}
+@keyframes gmstar{from{opacity:0;transform:scale(.2) rotate(-40deg)}to{opacity:1;transform:none}}
+.gmrw{list-style:none;padding:0;margin:10px auto;max-width:380px}.gmrw li{margin:5px 0;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.8);font-size:13.5px;animation:gmpop .4s both;animation-delay:1s}
+.gmdb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+/* dark theme */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gmhub{background:linear-gradient(160deg,rgba(28,58,50,.9),rgba(22,46,60,.88));border-color:rgba(160,230,210,.18)}:root:not([data-theme="light"]) .gmtile,:root:not([data-theme="light"]) .gmstage,:root:not([data-theme="light"]) .gmb,:root:not([data-theme="light"]) .gmw{color:#e6f4ee;border-color:rgba(160,230,210,.2)}:root:not([data-theme="light"]) .gmtile small,:root:not([data-theme="light"]) .gmwhead small,:root:not([data-theme="light"]) .gmbanner small,:root:not([data-theme="light"]) .gmb i,:root:not([data-theme="light"]) .gmtarget i,:root:not([data-theme="light"]) .gmbin small,:root:not([data-theme="light"]) .gmprog,:root:not([data-theme="light"]) .gmsrc,:root:not([data-theme="light"]) .gmfact small{color:#a9c7be}:root:not([data-theme="light"]) .gm-link{background:linear-gradient(160deg,#173a34,#15303e)}:root:not([data-theme="light"]) .gm-web{background:linear-gradient(160deg,#22361c,#1a3122)}:root:not([data-theme="light"]) .gm-sea{background:linear-gradient(160deg,#3a2f1d,#33233a)}:root:not([data-theme="light"]) .gm-hab{background:linear-gradient(160deg,#182d3c,#1a3420)}:root:not([data-theme="light"]) .gmw{background:rgba(255,255,255,.06)}:root:not([data-theme="light"]) .gmw.clr{background:rgba(255,220,120,.1)}:root:not([data-theme="light"]) .gmbanner,:root:not([data-theme="light"]) .gmtarget,:root:not([data-theme="light"]) .gmrole,:root:not([data-theme="light"]) .gmbin,:root:not([data-theme="light"]) .gmfb,:root:not([data-theme="light"]) .gmrw li,:root:not([data-theme="light"]) .gmtray{background:rgba(20,36,32,.82);border-color:rgba(160,230,210,.25)}:root:not([data-theme="light"]) .gmb{background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.16),rgba(30,52,46,.92) 60%)}:root:not([data-theme="light"]) .se-0,:root:not([data-theme="light"]) .se-1,:root:not([data-theme="light"]) .se-2,:root:not([data-theme="light"]) .se-3,:root:not([data-theme="light"]) .hb-pS,:root:not([data-theme="light"]) .hb-pC,:root:not([data-theme="light"]) .hb-pW,:root:not([data-theme="light"]) .hb-pO,:root:not([data-theme="light"]) .hb-pR{background:rgba(20,36,32,.82)}:root:not([data-theme="light"]) .gmtarget.hov,:root:not([data-theme="light"]) .gmrole.hov,:root:not([data-theme="light"]) .gmbin.hov,:root:not([data-theme="light"]) .picking [data-z]:not(.full):hover{background:rgba(80,70,30,.9)}:root:not([data-theme="light"]) .gmtarget.full{background:rgba(30,70,40,.9)}:root:not([data-theme="light"]) .gmchip{background:#22362f;color:#e6f4ee}:root:not([data-theme="light"]) .gmfact{background:rgba(60,120,100,.3)}:root:not([data-theme="light"]) .gmweb{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02) 72%,rgba(150,110,70,.18) 76%,rgba(150,110,70,.25))}:root:not([data-theme="light"]) .gmfb.ok .gmfbh{color:#7fd48c}:root:not([data-theme="light"]) .gmfb.no .gmfbh{color:#f0a868}:root:not([data-theme="light"]) .gmts,:root:not([data-theme="light"]) .gmw small,:root:not([data-theme="light"]) .gmtot{color:#f2c25a}:root:not([data-theme="light"]) .gmmon span{background:rgba(255,255,255,.06);color:#8fa9a1}:root:not([data-theme="light"]) .gmmon span.on{background:#2f6a45;color:#e6f4ee}}:root[data-theme="dark"] .gmhub{background:linear-gradient(160deg,rgba(28,58,50,.9),rgba(22,46,60,.88));border-color:rgba(160,230,210,.18)}:root[data-theme="dark"] .gmtile,:root[data-theme="dark"] .gmstage,:root[data-theme="dark"] .gmb,:root[data-theme="dark"] .gmw{color:#e6f4ee;border-color:rgba(160,230,210,.2)}:root[data-theme="dark"] .gmtile small,:root[data-theme="dark"] .gmwhead small,:root[data-theme="dark"] .gmbanner small,:root[data-theme="dark"] .gmb i,:root[data-theme="dark"] .gmtarget i,:root[data-theme="dark"] .gmbin small,:root[data-theme="dark"] .gmprog,:root[data-theme="dark"] .gmsrc,:root[data-theme="dark"] .gmfact small{color:#a9c7be}:root[data-theme="dark"] .gm-link{background:linear-gradient(160deg,#173a34,#15303e)}:root[data-theme="dark"] .gm-web{background:linear-gradient(160deg,#22361c,#1a3122)}:root[data-theme="dark"] .gm-sea{background:linear-gradient(160deg,#3a2f1d,#33233a)}:root[data-theme="dark"] .gm-hab{background:linear-gradient(160deg,#182d3c,#1a3420)}:root[data-theme="dark"] .gmw{background:rgba(255,255,255,.06)}:root[data-theme="dark"] .gmw.clr{background:rgba(255,220,120,.1)}:root[data-theme="dark"] .gmbanner,:root[data-theme="dark"] .gmtarget,:root[data-theme="dark"] .gmrole,:root[data-theme="dark"] .gmbin,:root[data-theme="dark"] .gmfb,:root[data-theme="dark"] .gmrw li,:root[data-theme="dark"] .gmtray{background:rgba(20,36,32,.82);border-color:rgba(160,230,210,.25)}:root[data-theme="dark"] .gmb{background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.16),rgba(30,52,46,.92) 60%)}:root[data-theme="dark"] .se-0,:root[data-theme="dark"] .se-1,:root[data-theme="dark"] .se-2,:root[data-theme="dark"] .se-3,:root[data-theme="dark"] .hb-pS,:root[data-theme="dark"] .hb-pC,:root[data-theme="dark"] .hb-pW,:root[data-theme="dark"] .hb-pO,:root[data-theme="dark"] .hb-pR{background:rgba(20,36,32,.82)}:root[data-theme="dark"] .gmtarget.hov,:root[data-theme="dark"] .gmrole.hov,:root[data-theme="dark"] .gmbin.hov,:root[data-theme="dark"] .picking [data-z]:not(.full):hover{background:rgba(80,70,30,.9)}:root[data-theme="dark"] .gmtarget.full{background:rgba(30,70,40,.9)}:root[data-theme="dark"] .gmchip{background:#22362f;color:#e6f4ee}:root[data-theme="dark"] .gmfact{background:rgba(60,120,100,.3)}:root[data-theme="dark"] .gmweb{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02) 72%,rgba(150,110,70,.18) 76%,rgba(150,110,70,.25))}:root[data-theme="dark"] .gmfb.ok .gmfbh{color:#7fd48c}:root[data-theme="dark"] .gmfb.no .gmfbh{color:#f0a868}:root[data-theme="dark"] .gmts,:root[data-theme="dark"] .gmw small,:root[data-theme="dark"] .gmtot{color:#f2c25a}:root[data-theme="dark"] .gmmon span{background:rgba(255,255,255,.06);color:#8fa9a1}:root[data-theme="dark"] .gmmon span.on{background:#2f6a45;color:#e6f4ee}
+@media (prefers-reduced-motion:reduce){.gmbg i,.gmbg::before,.gmnode,.gmweb path,.gmdial i,.gmhubi{animation:none!important}}
+:root.aero-calm .gmbg i,:root.aero-calm .gmbg::before,:root.aero-calm .gmnode,:root.aero-calm .gmweb path,:root.aero-calm .gmdial i{animation:none!important}
 </style><script>
 (()=>{
 "use strict";
@@ -2676,7 +2838,7 @@ function renderHunt(){metaInit();updPetDot();
   const V=$("huntList");if(!V)return;if($("petsList"))$("petsList").innerHTML="";if(!ui.htab||ui.htab==="pets")ui.htab="hunt";if(ui.htab==="log")ui.htab="mast";
   const qLeft=Math.max(0,QZ_DAY-qzToday());
   V.innerHTML=`<div class="hero mini" data-wxslot data-mini></div><div class="seg gseg" id="hSeg" role="group" aria-label="Hunt section">${[["hunt","Today"],["quiz","Quiz"],["study","Study"],["walk","Steps"],["mast","Mastery"]].map(([k,l])=>`<button data-h="${k}" aria-pressed="${ui.htab===k}">${l}${k==="quiz"&&qLeft?`<span class="qcnt">${qLeft}</span>`:""}</button>`).join("")}</div><div id="hBody"></div>`;
-  paintWx();$("hSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.htab=b.dataset.h;if(b.dataset.h!=="quiz"){QBLD=null}MSV=null;MSQ=null;MSF=null;PXR=null;PXL=null;PXH=null;PXT=null;renderHunt()});const B=$("hBody");
+  paintWx();$("hSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.htab=b.dataset.h;if(b.dataset.h!=="quiz"){QBLD=null}MSV=null;MSQ=null;MSF=null;PXR=null;PXL=null;PXH=null;PXT=null;GMX=null;renderHunt()});const B=$("hBody");
   if(ui.htab==="hunt")renderToday(B);else if(ui.htab==="quiz")renderQuiz(B);else if(ui.htab==="study")renderStudy(B);else if(ui.htab==="walk")renderWalk(B);else renderMastery(B)}
 function goPets(){ui.view="pets";renderAll();window.scrollTo(0,0)}
 function updPetDot(){const b=$("vPets");if(!b)return;const P=META.pet;b.dataset.dot=((P.bag.length&&!P.inc)||(P.inc&&P.inc.ready))?"1":""}
@@ -4248,14 +4410,343 @@ function ilThreatCard(id){if(!ilNative(id))return "";const M=ilRev()[id];if(!M||
 function ilImp(id){const I=IL_IMP[id];const A=ilAffected(id);return {text:I?I[0]:"",src:I?I[2]:[],aff:A.map(x=>({id:x.id,how:x.lab,est:!!x.est})),threats:ilNative(id)&&ilRev()[id]?[...ilRev()[id].values()].map(x=>({id:x.id,how:x.lab})):[]}}
 window.__ilImp=ilImp;
 
+/* ---------- Games (Hunt › Study › Games), Dec 24 2026.
+   Four drag-and-drop puzzle games built only from data already in the app:
+   - Connections: the app's species link rules (hosts.js HR / fungus FP rules). Never estimates, never "found near".
+   - Food web: roles from a fixed taxonomy table (below), habitats from the app's habitat codes.
+   - Seasons: peak month and month mask from local iNaturalist records in the app.
+   - Habitat sort: the app's habitat codes and habitat descriptions.
+   Facts shown after answers come from the sourced mastery banks (MS_BANK) when one fits. */
+let GMX=null;
+const GM_LS="fj-games";
+let GMS={s:{},w:{}};try{Object.assign(GMS,JSON.parse(LS.get(GM_LS)||"{}"))}catch(e){}
+GMS.s=GMS.s||{};GMS.w=GMS.w||{};
+function gmSave(){LS.set(GM_LS,JSON.stringify(GMS))}
+const gmFx=k=>{try{if(window.NGS)NGS.fx(k)}catch(e){}};
+const gmPick=a=>a[Math.floor(Math.random()*a.length)];
+const gmName=id=>{const s=D.sp[id];return s.n||s.s};
+function gmCount(id){if(!gmCount.c)gmCount.c={};return gmCount.c[id]!=null?gmCount.c[id]:(gmCount.c[id]=hCount(id))}
+function gmPh(id,cls="gmph"){const s=D.sp[id];if(s.ph&&s.ph.t!=null){const [bg,pos]=thumbPos(s.ph.t);return `<span class="${cls}" style="background-image:${bg};background-position:${pos}"></span>`}
+  if(s.pu)return `<span class="${cls}" style="background-image:url(&quot;${esc(s.pu.replace('/medium.','/square.'))}&quot;);background-size:cover;background-position:center"></span>`;
+  return `<span class="${cls} gmemo">${s.k==="p"?"🌿":s.k==="f"?"🍄":"🐞"}</span>`}
+function gmBub(id,key){const s=D.sp[id];return `<button class="gmb k-${s.k}" data-b="${key}" data-id="${id}">${gmPh(id)}<b>${esc(gmName(id))}</b><i>${esc(s.n?s.s:(s.l||s.f||""))}</i></button>`}
+const gmNative=id=>{const s=D.sp[id];return s&&!s.i&&(s.k!=="p"||hNative(s))};
+
+/* a sourced fact from the mastery banks about a or its link to b */
+function gmFact(a,b,words){const out=[];const nm=id=>{if(!id||!D.sp[id])return [];const s=D.sp[id];const w=[s.g];if(s.n)w.push(...s.n.toLowerCase().split(/[\s-]+/).filter(x=>x.length>4&&!/^(common|western|eastern|california|southern|northern|little|great|small|giant|desert|coast|native)$/.test(x)));return w.filter(Boolean).map(x=>x.toLowerCase())};
+  const nb=nm(b),kw=(words||[]);
+  for(const id of [a,b]){const B=(typeof MS_BANK!=="undefined"&&MS_BANK[id])||null;if(!B)continue;const other=id===a?nb:nm(a);
+    for(const q of B.q){const t=(q[1]+" "+q[2]+" "+q[4]).toLowerCase();let sc=0;for(const w of other)if(w&&t.includes(w))sc+=5;for(const w of kw)if(t.includes(w))sc+=2;if(id===a)sc+=.5;if(sc>=2)out.push({sc,id,q,src:B.src[q[5]]||B.src[0]})}}
+  out.sort((x,y)=>y.sc-x.sc);const f=out[0];if(!f)return "";
+  const src=f.src?`<a href="${esc(f.src[1])}" target="_blank" rel="noopener">${esc(f.src[0])}</a>`:"";
+  return `<div class="gmfact"><b>From the ${esc(gmName(f.id))} quiz set:</b> ${esc(f.q[4]||f.q[2])} ${src?`<small>Source: ${src}</small>`:""}</div>`}
+
+/* ================= world and stage tables ================= */
+const GM_GAMES=[
+ {k:"link",ic:"🔗",t:"Connections",sub:"Drag each partner to the species it really interacts with",track:"g_link",bg:"gm-link",
+  worlds:[{t:"Host plants",ic:"🐛",d:"Who raises its young on this plant?",rel:["host"],mode:"pb"},
+          {t:"Galls, leaves and seeds",ic:"🌰",d:"Gall makers, leaf and sap feeders and seed eaters",rel:["gall","feed","seed"],mode:"pb"},
+          {t:"Flower visitors",ic:"🌼",d:"Who visits these flowers?",rel:["nectar"],mode:"pb"},
+          {t:"Fungus partners",ic:"🍄",d:"Root partners, rots and plant diseases",rel:["myco","decay","parasite"],mode:"pf"},
+          {t:"Turn it around",ic:"🔄",d:"Find the plant each bug needs",rel:["host","gall"],mode:"bp"},
+          {t:"Wild mix",ic:"🌀",d:"Every kind of link, more pairs at once",rel:["host","gall","feed","seed","nectar","myco","decay","parasite"],mode:"mix"}]},
+ {k:"web",ic:"🕸️",t:"Food web",sub:"Fill a blank food web for a habitat with the species that live there",track:"g_web",bg:"gm-web",
+  worlds:[{t:"Coastal sage scrub",ic:"🌿",hab:"S"},{t:"Chaparral",ic:"🌲",hab:"C"},{t:"Oak and walnut woodland",ic:"🌳",hab:"W"},{t:"Grassland and open ground",ic:"🌾",hab:"O"},{t:"Creeks and wetlands",ic:"💧",hab:"R"},
+          {t:"Log and leaf litter",ic:"🪵",micro:"log"},{t:"Flower patch",ic:"🌸",micro:"flower"},{t:"Pond and creek water",ic:"🐸",micro:"water"}]},
+ {k:"sea",ic:"🗓️",t:"Seasons",sub:"Sort species into the season with the most local sightings",track:"g_season",bg:"gm-sea",
+  worlds:[{t:"Wildflowers and shrubs",ic:"🌺",pool:"p"},{t:"Butterflies and moths",ic:"🦋",pool:"lep"},{t:"Bees and wasps",ic:"🐝",pool:"hym"},{t:"Beetles, bugs and flies",ic:"🪲",pool:"ins"},{t:"Mushrooms and rain",ic:"🍄",pool:"f"},{t:"Everything",ic:"🌍",pool:"all"}]},
+ {k:"hab",ic:"🏞️",t:"Habitat sort",sub:"Drag each species to the habitat where it lives",track:"g_hab",bg:"gm-hab",
+  worlds:[{t:"Scrub or chaparral?",ic:"⛰️",kind:"p",bins:"SC"},{t:"Woodland or creek?",ic:"🌳",kind:"p",bins:"WR"},{t:"Grassland or scrub?",ic:"🌾",kind:"p",bins:"OS"},{t:"All five plant communities",ic:"🗺️",kind:"p",bins:"SCWOR"},
+          {t:"Where to look for bugs",ic:"🔎",kind:"a",bins:"FPGWN"},{t:"Fungus homes",ic:"🍄",kind:"f",bins:"MWGLP"}]}];
+const GM_NST=8;
+function gmKey(g,w,s){return g+"-"+w+"-"+s}
+function gmStars(g,w,s){return GMS.s[gmKey(g,w,s)]||0}
+function gmWStars(g,w){let n=0;for(let s=0;s<GM_NST;s++)n+=gmStars(g,w,s);return n}
+function gmWClear(g,w){let n=0;for(let s=0;s<GM_NST;s++)if(gmStars(g,w,s))n++;return n}
+function gmWOpen(g,w){return w===0||gmWClear(g,w-1)>=4}
+function gmSOpen(g,w,s){return gmWOpen(g,w)&&(s===0||gmStars(g,w,s-1)>0)}
+function gmGStars(g){const G=GM_GAMES.find(x=>x.k===g);let n=0;G.worlds.forEach((_,w)=>n+=gmWStars(g,w));return n}
+
+/* ================= Connections data ================= */
+const GM_RELT={host:"raises its young on",gall:"makes galls on",feed:"feeds on",seed:"eats the seeds of",nectar:"visits the flowers of",myco:"is a root partner (mycorrhiza) of",decay:"rots the dead wood of",parasite:"infects"};
+const GM_RELB={host:"Raises its young on this plant",gall:"Makes galls on this plant",feed:"Feeds on this plant",seed:"Eats this plant's seeds",nectar:"Visits this plant's flowers",myco:"Root partner (mycorrhiza) of this plant",decay:"Rots this plant's dead wood",parasite:"Infects this living plant"};
+const GM_RELR={host:"Which plant does it raise its young on?",gall:"Which plant does it make galls on?"};
+const GM_RELW={host:["host","caterpillar","larva","larvae","lays","eggs"],gall:["gall"],feed:["feed","sap","leaves","eat"],seed:["seed"],nectar:["nectar","pollen","flower","visit"],myco:["mycorrh","root","tree"],decay:["rot","wood","decay"],parasite:["infect","rust","mildew","disease"]};
+/* groups that do not feed at flowers: the only distractors used in the flower-visitor world */
+const GM_NOFL={Odonata:"Dragonflies and damselflies hunt other insects; they don't feed at flowers.",Isopoda:"Pill bugs and sow bugs eat dead leaves and other decaying matter.",Julida:"Millipedes eat decaying leaves and wood.",Polydesmida:"Millipedes eat decaying leaves and wood.",Spirobolida:"Millipedes eat decaying leaves and wood.",Scorpiones:"Scorpions hunt insects and other small animals at night.",Scolopendromorpha:"Centipedes hunt small animals in soil and litter.",Lithobiomorpha:"Centipedes hunt small animals in soil and litter.",Geophilomorpha:"Soil centipedes hunt small animals underground.",Zygentoma:"Silverfish eat starches and decaying material.",Ephemeroptera:"Adult mayflies don't feed at all.",Ixodida:"Ticks feed only on the blood of animals."};
+let _gmL=null;
+function gmLinks(){if(_gmL)return _gmL;const I=hIndex(),F=fIndex();const P2B={},B2P={},P2F={},F2P={};
+  const add=(M,a,b,r)=>{(M[a]||(M[a]=new Map())).set(b,r)};
+  for(const [pid,m] of Object.entries(I.P)){if(!gmNative(+pid))continue;for(const [bid,r] of m){add(P2B,+pid,+bid,r);add(B2P,+bid,+pid,r)}}
+  for(const [pid,m] of Object.entries(F.PF||{})){if(!gmNative(+pid))continue;for(const [fid,r] of m){add(P2F,+pid,+fid,r);add(F2P,+fid,+pid,r)}}
+  return _gmL={P2B,B2P,P2F,F2P}}
+/* candidate (target, partner, rel) pairs, commonest first */
+function gmPairs(mode,rels){const L=gmLinks();const out=[];
+  const T=mode==="pf"?L.P2F:mode==="bp"?L.B2P:L.P2B;
+  for(const [t,m] of Object.entries(T)){const tid=+t;if(!gmCount(tid))continue;for(const [o,r] of m){if(!rels.includes(r)||!gmCount(o))continue;if(mode==="bp"&&!gmNative(o))continue;if(mode!=="bp"&&!gmNative(o)&&D.sp[o].k!=="f")continue;out.push({t:tid,o,r,c:Math.min(gmCount(tid),gmCount(o))})}}
+  out.sort((a,b)=>b.c-a.c);return out}
+function gmLinkedAny(mode,t,o){const L=gmLinks();if(mode==="pf")return !!(L.P2F[t]&&L.P2F[t].has(o));if(mode==="bp")return !!(L.B2P[t]&&L.B2P[t].has(o));return !!(L.P2B[t]&&L.P2B[t].has(o))}
+/* the partner's own links, used to explain a wrong pick */
+function gmOwn(mode,o,rels){const L=gmLinks();const M=mode==="pf"?L.F2P[o]:mode==="bp"?L.P2B[o]:L.B2P[o];if(!M)return [];return [...M].filter(([x,r])=>rels.includes(r)).sort((a,b)=>gmCount(b[0])-gmCount(a[0]))}
+function gmDistract(mode,targets,correct,rels,n,poolN){const L=gmLinks();const taken=new Set(correct);const tf=new Set(targets.map(t=>D.sp[t].f));const out=[];
+  let cand;
+  if(mode==="pb"&&rels.length===1&&rels[0]==="nectar"){cand=Object.keys(D.sp).map(Number).filter(id=>{const s=D.sp[id];return s.k==="a"&&GM_NOFL[s.o]&&gmCount(id)>0})}
+  else if(mode==="pf")cand=Object.keys(L.F2P).map(Number);
+  else if(mode==="bp")cand=Object.keys(L.P2B).map(Number).filter(gmNative);
+  else cand=Object.keys(L.B2P).map(Number);
+  cand=cand.filter(id=>!taken.has(id)&&gmCount(id)>0&&targets.every(t=>!gmLinkedAny(mode,t,id)));
+  if(!(mode==="pb"&&rels[0]==="nectar"&&rels.length===1)){
+    /* a wrong partner must have its own links of the same kind, none of them in the target's plant family, so the explanation can say where it belongs instead */
+    cand=cand.filter(id=>{const own=gmOwn(mode,id,rels);if(!own.length)return false;if(mode==="bp")return true;return own.every(([x])=>!tf.has(D.sp[x].f))});
+    if(mode==="bp"){/* plants for a bug: not in the same family as any plant the bug is linked to */const fam=new Set();for(const t of targets)for(const [x] of gmOwn("pb",t,["host","gall","feed","seed","nectar"]))fam.add(D.sp[x].f);cand=cand.filter(id=>!fam.has(D.sp[id].f))}}
+  cand.sort((a,b)=>gmCount(b)-gmCount(a));cand=cand.slice(0,Math.max(n*3,poolN));
+  const cg=new Set(correct.map(c=>D.sp[c].g));
+  for(const id of qzShuf(cand)){if(out.length>=n)break;if(cg.has(D.sp[id].g))continue;out.push(id);cg.add(D.sp[id].g)}
+  return out}
+function gmLinkStage(w,s){const W=GM_GAMES[0].worlds[w];const nOpt=[3,3,4,4,5,5,6,6][s];let nPair=s<3?1:s<6?2:3;const rounds=nPair===1?4:nPair===2?3:2;const poolN=30+s*18;
+  const R=[];let guard=0;
+  while(R.length<rounds&&guard++<120){if(guard%40===0&&nPair>1)nPair--;let mode=W.mode,rels=W.rel;
+    if(mode==="mix"){const r=gmPick(W.rel);mode=["myco","decay","parasite"].includes(r)?"pf":Math.random()<.25&&(r==="host"||r==="gall")?"bp":"pb";rels=[r]}
+    const rel=gmPick(rels);const P=gmPairs(mode,[rel]).slice(0,poolN*2);if(!P.length)continue;
+    const tg=[],co=[];const used=new Set(R.flatMap(x=>x.tg));
+    for(const p of qzShuf(P)){if(tg.length>=nPair)break;if(tg.includes(p.t)||used.has(p.t)||co.includes(p.o))continue;
+      /* the partner must not also fit another target in this round */
+      if(tg.some(t=>gmLinkedAny(mode,t,p.o))||co.some(o=>gmLinkedAny(mode,p.t,o)))continue;
+      if(tg.some(t=>D.sp[t].g===D.sp[p.t].g))continue;tg.push(p.t);co.push(p.o)}
+    if(tg.length<nPair)continue;
+    const dn=gmDistract(mode,tg,co,mode==="pf"?["myco","decay","parasite"]:mode==="bp"?["host","gall"]:rels.length>1?rels:[rel],Math.max(nOpt-nPair,1),poolN);if(dn.length<Math.min(2,nOpt-nPair))continue;
+    R.push({mode,rel,tg,co,opts:qzShuf(co.concat(dn))})}
+  return R}
+
+/* ================= Food web roles ================= */
+const GM_ROLE={P:["Producer","🌱","Makes its own food from sunlight, water and air (photosynthesis). Every other role depends on producers."],
+ H:["Plant eater","🐛","Eats living plants: leaves, sap, seeds, roots, galls or wood."],
+ V:["Pollinator","🐝","Visits flowers for nectar or pollen and carries pollen from flower to flower."],
+ R:["Predator","🕷️","Hunts and eats other animals."],
+ X:["Parasite","🧫","Lives on or in a living host and feeds on it. Parasitoids, like many wasps and flies, kill their host in the end."],
+ D:["Decomposer","♻️","Breaks down dead leaves, wood, dung or bodies and returns nutrients to the soil."],
+ M:["Root partner","🤝","Mycorrhizal fungus: it trades water and minerals from the soil for the plant's sugars."]};
+/* taxonomy table: [rank, name, roles, why]. First match wins (genus before family before order). */
+const GM_RT=[
+ ["g","Psyllobora","","" ],["g","Epilachna","H","Unlike most lady beetles, this genus eats plants."],["g","Pseudomasaris","V","Pollen wasps feed their young pollen and nectar, not prey."],
+ ["g","Harpalus","",""],["g","Amara","",""],["g","Anisodactylus","",""],["g","Stenolophus","",""],["g","Notiobia","",""],
+ ["g","Aphidoletes","R","Its larvae eat aphids."],["g","Podisus","R","A predatory stink bug that eats caterpillars and beetle larvae."],["g","Perillus","R","A predatory stink bug."],
+ ["g","Onthophagus","D","Dung beetles bury and eat dung."],["g","Canthon","D","Dung beetles bury and eat dung."],["g","Phyllophaga","H","White grubs eat roots and adults eat leaves."],["g","Polyphylla","H","The grubs eat roots."],
+ ["f","Apidae","V","Bees feed on nectar and pollen and carry pollen between flowers."],["f","Halictidae","V","Sweat bees feed on nectar and pollen and carry pollen between flowers."],["f","Andrenidae","V","Mining bees feed on nectar and pollen and carry pollen between flowers."],["f","Megachilidae","V","Leafcutter and mason bees feed on nectar and pollen and carry pollen on their bellies."],["f","Colletidae","V","Plasterer and masked bees feed on nectar and pollen."],
+ ["f","Syrphidae","V","Adult hover flies feed on nectar and pollen at flowers."],["f","Bombyliidae","VX","Adult bee flies sip nectar; their larvae are parasitoids of other insects."],
+ ["f","Coccinellidae","R","Most lady beetles and their larvae eat aphids, scales or mites."],["f","Carabidae","R","Most ground beetles hunt insects and other small animals."],
+ ["f","Asilidae","R","Robber flies catch other insects in flight."],["f","Reduviidae","R","Assassin bugs stab and suck out other insects."],["f","Anthocoridae","R","Minute pirate bugs eat thrips, mites and aphids."],["f","Geocoridae","R","Big-eyed bugs eat small insects and mites."],["f","Nabidae","R","Damsel bugs hunt small insects."],
+ ["f","Chrysopidae","R","Lacewing larvae (aphid lions) eat aphids and other soft insects."],["f","Hemerobiidae","R","Brown lacewings and their larvae eat aphids."],["f","Myrmeleontidae","R","Antlion larvae catch ants and other small insects."],["f","Mantispidae","R","Mantidflies catch insects with mantis-like front legs."],
+ ["f","Vespidae","R","Paper wasps and yellowjackets hunt caterpillars and other insects to feed their young."],["f","Sphecidae","R","Thread-waisted wasps paralyze prey to feed their larvae."],["f","Crabronidae","R","These hunting wasps paralyze prey to feed their larvae."],["f","Philanthidae","R","Beewolves and weevil wasps paralyze prey to feed their larvae."],["f","Bembicidae","R","Sand wasps catch flies to feed their larvae."],["f","Pompilidae","RX","Spider wasps paralyze a spider and lay an egg on it."],
+ ["f","Ichneumonidae","X","Ichneumon wasp larvae grow inside or on other insects and kill them."],["f","Braconidae","X","Braconid larvae grow inside other insects, often aphids or caterpillars."],["f","Encyrtidae","X","Tiny parasitoid wasps that develop inside other insects."],["f","Eulophidae","X","Tiny parasitoid wasps that develop on or in other insects."],["f","Chrysididae","X","Cuckoo wasp larvae eat the young or the food in other wasps' and bees' nests."],["f","Mutillidae","X","Velvet ant larvae eat the young of ground-nesting bees and wasps."],["f","Scoliidae","X","Scoliid wasps lay eggs on beetle grubs in the soil."],["f","Tachinidae","X","Tachinid fly larvae grow inside other insects."],["f","Conopidae","X","Thick-headed fly larvae grow inside bees and wasps."],["f","Ixodidae","X","Ticks feed on the blood of animals."],
+ ["f","Cynipidae","H","Gall wasps make plants grow galls that feed their larvae."],["f","Tenthredinidae","H","Sawfly larvae eat leaves."],["f","Cecidomyiidae","H","Most gall midges make plants grow galls their larvae feed in."],["f","Tephritidae","H","Fruit fly larvae feed inside flower heads, fruit or galls."],["f","Agromyzidae","H","Leafminer fly larvae tunnel inside leaves."],["f","Eriophyidae","H","Gall and rust mites suck plant cells and many cause galls."],["f","Tetranychidae","H","Spider mites suck the contents of plant cells."],
+ ["f","Aphididae","H","Aphids suck plant sap."],["f","Aleyrodidae","H","Whiteflies suck plant sap."],["f","Coccidae","H","Soft scales suck plant sap."],["f","Diaspididae","H","Armored scales suck plant sap."],["f","Pseudococcidae","H","Mealybugs suck plant sap."],["f","Psyllidae","H","Psyllids suck plant sap."],["f","Triozidae","H","Psyllids suck plant sap."],["f","Aphalaridae","H","Psyllids suck plant sap."],["f","Calophyidae","H","Psyllids suck plant sap."],
+ ["f","Cicadellidae","H","Leafhoppers suck plant sap."],["f","Membracidae","H","Treehoppers suck plant sap."],["f","Delphacidae","H","Planthoppers suck plant sap."],["f","Flatidae","H","Flatid planthoppers suck plant sap."],["f","Coreidae","H","Leaf-footed bugs suck sap from stems, fruit and seeds."],["f","Rhopalidae","H","Scentless plant bugs feed on seeds and plant juices."],["f","Lygaeidae","H","Seed bugs feed mainly on seeds."],["f","Rhyparochromidae","H","Dirt-colored seed bugs feed mainly on fallen seeds."],["f","Largidae","H","Largid bugs feed on plants and seeds."],["f","Tingidae","H","Lace bugs suck sap from leaf undersides."],["f","Scutelleridae","H","Shield-backed bugs feed on plant juices and seeds."],["f","Berytidae","H","Stilt bugs feed mostly on plants."],
+ ["f","Chrysomelidae","H","Leaf beetles eat leaves; their larvae eat leaves or roots."],["f","Curculionidae","H","Weevils and bark beetles feed on plants."],["f","Cerambycidae","H","Longhorn beetle larvae bore in wood, stems or roots."],["f","Buprestidae","H","Jewel beetle larvae bore in wood, stems or roots."],["f","Meloidae","HX","Adult blister beetles eat leaves and flowers; their larvae feed in bee nests or on grasshopper eggs."],
+ ["f","Acrididae","H","Grasshoppers chew leaves of grasses and herbs."],["f","Tenebrionidae","D","Darkling beetles mostly eat dead plant matter."],["f","Dermestidae","D","Skin beetle larvae eat dried animal remains, hair and feathers."],["f","Calliphoridae","D","Blow fly larvae eat carrion."],["f","Stratiomyidae","D","Many soldier fly larvae eat decaying matter."],["f","Bibionidae","D","March fly larvae eat decaying plant matter in soil."],
+ ["f","Archotermopsidae","D","Dampwood termites eat moist, decaying wood."],["f","Lampyridae","R","Firefly larvae hunt snails, slugs and worms."],["f","Cleridae","R","Checkered beetles hunt bark beetles and other insects."],["f","Geoplanidae","R","Land flatworms hunt earthworms, snails and slugs."],["f","Notonectidae","R","Backswimmers hunt insects and tadpoles in water."],["f","Tineidae","",""],
+ ["o","Lepidoptera","HV","Caterpillars eat plants, and most adults sip nectar at flowers."],["o","Araneae","R","Spiders catch and eat other animals."],["o","Odonata","R","Dragonflies and damselflies hunt other insects, and their nymphs hunt in water."],["o","Mantodea","R","Mantises ambush other insects."],["o","Scorpiones","R","Scorpions hunt insects and other small animals."],
+ ["o","Scolopendromorpha","R","Centipedes hunt small animals."],["o","Lithobiomorpha","R","Stone centipedes hunt small animals in litter."],["o","Geophilomorpha","R","Soil centipedes hunt small animals underground."],["o","Scutigeromorpha","R","House centipedes hunt insects and spiders."],["o","Raphidioptera","R","Snakeflies and their larvae eat small insects."],["o","Megaloptera","R","Dobsonfly and alderfly larvae hunt in streams."],
+ ["o","Isopoda","D","Pill bugs and sow bugs eat dead leaves and decaying matter."],["o","Julida","D","Millipedes eat decaying leaves and wood."],["o","Polydesmida","D","Millipedes eat decaying leaves and wood."],["o","Spirobolida","D","Millipedes eat decaying leaves and wood."],["o","Platydesmida","D","Millipedes eat decaying plant matter and fungi."],["o","Crassiclitellata","D","Earthworms eat soil and dead plant matter."],
+ ["o","Entomobryomorpha","D","Springtails graze fungi and decaying matter."],["o","Poduromorpha","D","Springtails graze fungi and decaying matter."],["o","Symphypleona","D","Springtails graze fungi, algae and decaying matter."],["o","Zygentoma","D","Silverfish eat starches and decaying material."],["o","Phasmida","H","Stick insects eat leaves."]];
+let _gmRT=null;
+function gmRoles(id){const s=D.sp[id];if(!s)return null;if(s.k==="p")return {r:"P",why:"Plants make their own food from sunlight."};
+  if(s.k==="f"){if(s.lich)return null;const c=gmCodes(id);let r="";if(c.includes("M"))r+="M";if(c.includes("W")||c.includes("G"))r+="D";if(c.includes("P"))r+="X";if(!r)return null;
+    return {r,why:r==="M"?"It's a mycorrhizal fungus: it lives on tree or shrub roots and trades soil minerals for sugar.":r.includes("X")&&!r.includes("D")?"It infects living plants.":r==="D"?"It breaks down dead wood, leaves, mulch or dung.":"In this app it is listed both as "+[...r].map(x=>GM_ROLE[x][0].toLowerCase()).join(" and ")+"."}}
+  if(!_gmRT){_gmRT={g:{},f:{},o:{}};for(const [k,n,r,w] of GM_RT)if(_gmRT[k][n]==null)_gmRT[k][n]=[r,w]}
+  const h=_gmRT.g[s.g]||_gmRT.f[s.f]||_gmRT.o[s.o];if(!h||!h[0])return null;return {r:h[0],why:h[1]}}
+function gmCodes(id){const s=D.sp[id];let c="";for(const a of D.areas){const r=(D.rec[a.key+s.k]||[]).find(x=>x[0]===id);if(r&&r[3])for(const ch of r[3])if(!c.includes(ch))c+=ch}return c}
+let _gmPool={};
+function gmWebPool(W){const key=W.hab||W.micro;if(_gmPool[key])return _gmPool[key];const L=gmLinks();const ids=new Set();const why={};
+  const all=Object.keys(D.sp).map(Number).filter(id=>gmCount(id)>0&&gmNative(id));
+  if(W.hab){const pl=all.filter(id=>D.sp[id].k==="p"&&gmCodes(id).includes(W.hab));for(const p of pl){ids.add(p);
+      for(const [b,r] of L.P2B[p]||[])if(r!=="near"&&gmCount(b)){ids.add(b);if(!why[b])why[b]=[p,r]}
+      for(const [f,r] of L.P2F[p]||[])if(gmCount(f)){ids.add(f);if(!why[f])why[f]=[p,r]}}
+    /* recyclers and parasites are rarely tied to one plant: add the common ones of the ground and hunting-wasp groups */
+    for(const id of all){const s=D.sp[id];if(s.k==="a"&&/[GA]/.test(gmCodes(id))){const ro=gmRoles(id);if(ro&&/[DX]/.test(ro.r))ids.add(id)}if(s.k==="f"&&/[WG]/.test(gmCodes(id))&&ids.size<400)ids.add(id)}}
+  else{const want=W.micro==="log"?{a:"G",f:"WG",p:""}:W.micro==="flower"?{a:"FA",f:"",p:"SCO"}:{a:"W",f:"",p:"R"};
+    for(const id of all){const s=D.sp[id],c=gmCodes(id),w=want[s.k];if(w&&[...w].some(ch=>c.includes(ch)))ids.add(id)}
+    if(W.micro==="flower"){for(const id of [...ids])if(D.sp[id].k==="p")for(const [b,r] of L.P2B[id]||[])if(r==="nectar"&&gmCount(b)){ids.add(b);if(!why[b])why[b]=[id,r]}}}
+  const out=[];for(const id of ids){const ro=gmRoles(id);if(ro)out.push({id,ro,c:gmCount(id),why:why[id]})}
+  out.sort((a,b)=>b.c-a.c);return _gmPool[key]=out}
+const GM_WEBR=[["P","H","R"],["P","H","V","R"],["P","H","R","D"],["P","H","V","R","D"],["P","H","R","X","D"],["P","H","V","R","X","D"],["P","H","V","R","X","D","M"],["P","H","V","R","X","D","M"]];
+function gmWebStage(w,s){const W=GM_GAMES[1].worlds[w];const pool=gmWebPool(W);let roles=GM_WEBR[s].slice();
+  const by={};for(const r of "PHVRXDM")by[r]=pool.filter(x=>x.ro.r.includes(r));
+  roles=roles.filter(r=>by[r].length>=1);
+  /* water and log worlds may lack some roles; fill with what exists */
+  for(const r of "PHVRDXM")if(roles.length<Math.min(3+Math.floor(s/2),6)&&!roles.includes(r)&&by[r].length)roles.push(r);
+  const n=[5,6,6,7,8,9,10,11][s];const per=Math.max(1,Math.floor(n/roles.length));const top=40+s*25;const pick=[];const used=new Set();
+  for(const r of roles){const c=qzShuf(by[r].filter(x=>x.ro.r.length===1||s>=3).slice(0,top));let k=0;for(const x of c){if(k>=per)break;if(used.has(x.id))continue;if(pick.some(p=>D.sp[p.id].g===D.sp[x.id].g))continue;pick.push(x);used.add(x.id);k++}}
+  while(pick.length<n){const r=gmPick(roles);const x=gmPick(by[r].slice(0,top));if(!x||used.has(x.id)){if(pick.length>=roles.length*1+2)break;continue}pick.push(x);used.add(x.id)}
+  const order="RXHVPDM";roles.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+  return [{roles,items:qzShuf(pick)}]}
+
+/* ================= Seasons ================= */
+const GM_SEAS=[["Winter","❄️",[11,0,1]],["Spring","🌸",[2,3,4]],["Summer","☀️",[5,6,7]],["Fall","🍂",[8,9,10]]];
+const GM_MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let _gmSea=null;
+function gmSeaData(){if(_gmSea)return _gmSea;const out={};
+  for(const a of D.areas)for(const k of ["a","p","f"])for(const r of D.rec[a.key+k]||[]){const id=r[0];if(r[6]==null||r[6]<0||!r[2])continue;const o=out[id]||(out[id]={n:0,pk:{},m:0});o.n+=r[2];o.pk[r[6]]=(o.pk[r[6]]||0)+r[2];o.m|=r[4]||0}
+  const res=[];for(const [id,o] of Object.entries(out)){if(o.n<(D.sp[id].k==="f"?6:20)||!gmNative(+id))continue;const pk=+Object.entries(o.pk).sort((a,b)=>b[1]-a[1])[0][0];
+    /* skip season-edge peaks and species seen in most months */
+    if([1,4,7,10].includes(pk))continue;let mc=0;for(let i=0;i<12;i++)if(o.m>>i&1)mc++;if(mc>9)continue;
+    const se=GM_SEAS.findIndex(x=>x[2].includes(pk));res.push({id:+id,n:o.n,pk,m:o.m,se,mc})}
+  res.sort((a,b)=>b.n-a.n);return _gmSea=res}
+function gmSeaPool(pool){return gmSeaData().filter(x=>{const s=D.sp[x.id];if(pool==="p")return s.k==="p";if(pool==="f")return s.k==="f";if(pool==="lep")return s.o==="Lepidoptera";if(pool==="hym")return s.o==="Hymenoptera"&&s.f!=="Formicidae";if(pool==="ins")return s.k==="a"&&s.cl==="Insecta"&&!["Lepidoptera","Hymenoptera"].includes(s.o);return true})}
+function gmSeaStage(w,s){const W=GM_GAMES[2].worlds[w];const P=gmSeaPool(W.pool);const n=[4,5,5,6,6,7,8,8][s];const top=20+s*12;
+  const bins=[...new Set(P.map(x=>x.se))].sort();const pick=[];const per={};
+  for(const x of qzShuf(P.slice(0,top))){if(pick.length>=n)break;if((per[x.se]||0)>=Math.ceil(n/Math.max(2,bins.length))+1)continue;if(pick.some(p=>D.sp[p.id].g===D.sp[x.id].g))continue;pick.push(x);per[x.se]=(per[x.se]||0)+1}
+  return [{items:pick}]}
+const GM_SEAB={p:["Winter is the start of our rainy season; a few natives flower this early.","Spring follows the winter rains, so this is when most native annuals and shrubs flower.","Fewer natives bloom in the dry summer.","Fall is the dry end of the year before the rains return."],
+ f:["Most mushrooms here come up after soaking winter rains.","Spring rains can bring a second flush of mushrooms.","Summer is dry here, so few mushrooms fruit.","Fall mushrooms follow the first rains."],
+ a:["Winter is cool and wet; fewer insects are active.","Spring bloom brings out bees, butterflies and many other insects.","Summer heat suits many insects, especially near water or late-blooming plants.","Fall brings late flowers and the first rains."]};
+
+/* ================= Habitat sort ================= */
+function gmHabInfo(kind,code){for(const a of D.areas){const h=(a.hab[kind]||[]).find(x=>x.code===code);if(h)return h}return {code,name:code,desc:""}}
+const GM_HABIC={p:{S:"🌿",C:"🌲",W:"🌳",O:"🌾",R:"💧"},a:{F:"🌼",P:"🍃",G:"🪨",W:"💧",N:"🌙",S:"🕸️",A:"🐝",H:"🏠",O:"🌾"},f:{G:"🌱",M:"🌳",W:"🪵",L:"🪨",P:"🍂"}};
+function gmHabStage(w,s){const W=GM_GAMES[3].worlds[w];const bins=[...W.bins];const n=[4,5,5,6,6,7,8,9][s];const top=25+s*15;
+  const P=Object.keys(D.sp).map(Number).filter(id=>{const sp=D.sp[id];if(sp.k!==W.kind||!gmNative(id)||!gmCount(id))return false;const c=gmCodes(id);return bins.filter(b=>c.includes(b)).length===1}).sort((a,b)=>gmCount(b)-gmCount(a));
+  const pick=[];const per={};
+  for(const id of qzShuf(P.slice(0,top+bins.length*8))){if(pick.length>=n)break;const b=bins.find(x=>gmCodes(id).includes(x));if((per[b]||0)>=Math.ceil(n/bins.length))continue;if(pick.some(p=>D.sp[p.id].g===D.sp[id].g))continue;pick.push({id,b});per[b]=(per[b]||0)+1}
+  return [{bins,items:qzShuf(pick)}]}
+
+/* ================= drag and drop (pointer + tap) ================= */
+function gmDrag(root,onDrop){let sel=null;const zoneAt=(x,y)=>{const e=document.elementFromPoint(x,y);const z=e&&e.closest("[data-z]");return z&&root.contains(z)&&!z.classList.contains("full")?z:null};
+  const clearSel=()=>{root.querySelectorAll("[data-b].sel").forEach(x=>x.classList.remove("sel"));root.classList.remove("picking");sel=null};
+  root.querySelectorAll("[data-b]").forEach(b=>{
+    b.addEventListener("pointerdown",e=>{if(b.disabled||b.classList.contains("used")||e.button>0)return;const r=b.getBoundingClientRect();const st={x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,moved:false,g:null};
+      try{b.setPointerCapture(e.pointerId)}catch(_){}
+      const mv=ev=>{if(!st.moved&&Math.hypot(ev.clientX-st.x,ev.clientY-st.y)>7){st.moved=true;clearSel();st.g=b.cloneNode(true);st.g.classList.add("gmghost");st.g.style.width=r.width+"px";document.body.appendChild(st.g);b.classList.add("lift");gmFx("tap")}
+        if(st.moved){ev.preventDefault();st.g.style.transform=`translate(${ev.clientX-st.ox}px,${ev.clientY-st.oy}px) rotate(-3deg) scale(1.06)`;const z=zoneAt(ev.clientX,ev.clientY);root.querySelectorAll("[data-z].hov").forEach(x=>x!==z&&x.classList.remove("hov"));if(z)z.classList.add("hov")}};
+      const up=ev=>{b.removeEventListener("pointermove",mv);b.removeEventListener("pointerup",up);b.removeEventListener("pointercancel",up);b.classList.remove("lift");root.querySelectorAll("[data-z].hov").forEach(x=>x.classList.remove("hov"));
+        if(st.moved){st.g.remove();const z=ev.type==="pointerup"?zoneAt(ev.clientX,ev.clientY):null;if(z)onDrop(b,z)}
+        else if(ev.type==="pointerup"){if(sel===b)clearSel();else{clearSel();sel=b;b.classList.add("sel");root.classList.add("picking");gmFx("tap")}}};
+      b.addEventListener("pointermove",mv);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up)});
+    b.addEventListener("click",e=>{if(e.detail!==0)return;/* keyboard */if(sel===b)clearSel();else{clearSel();sel=b;b.classList.add("sel");root.classList.add("picking")}})});
+  root.querySelectorAll("[data-z]").forEach(z=>z.addEventListener("click",()=>{if(!sel||z.classList.contains("full"))return;const b=sel;clearSel();onDrop(b,z)}));
+  return {clear:clearSel}}
+
+/* ================= views ================= */
+function gmGame(){return GM_GAMES.find(x=>x.k===GMX.g)}
+function gmHubCard(){const tot=GM_GAMES.reduce((a,G)=>a+gmGStars(G.k),0),max=GM_GAMES.reduce((a,G)=>a+G.worlds.length*GM_NST*3,0);
+  return `<div class="card gmhub"><div class="gmhubh"><span class="gmhubi">🎮</span><span><h3>Games</h3><small>Ecology puzzles in stages, like a level map. 1 to 3 stars a stage, XP for new stars and an egg or seed for each world you clear.</small></span><span class="gmtot">★ ${tot}<small>of ${max}</small></span></div>
+   <div class="gmtiles">${GM_GAMES.map(G=>{const st=gmGStars(G.k),mx=G.worlds.length*GM_NST*3;return `<button class="gmtile ${G.bg}" data-gm="${G.k}"><span class="gmti">${G.ic}</span><b>${esc(G.t)}</b><small>${esc(G.sub)}</small><span class="gmbar"><i style="width:${Math.round(100*st/mx)}%"></i></span><span class="gmts">★ ${st}/${mx}</span></button>`}).join("")}</div></div>`}
+function gmMapView(B){const G=gmGame();const w=GMX.w||0;const W=G.worlds[w];
+  let h=`<div class="gmtop"><button class="ghost sm" id="gmBack" aria-label="Back to Study">‹ Study</button><b>${G.ic} ${esc(G.t)}</b><span class="gmts">★ ${gmGStars(G.k)}</span></div>`;
+  h+=`<div class="gmworlds" role="tablist">${G.worlds.map((x,i)=>{const op=gmWOpen(G.k,i),cl=gmWClear(G.k,i)===GM_NST;return `<button class="gmw${i===w?" on":""}${op?"":" lock"}${cl?" clr":""}" data-w="${i}" ${op?"":"aria-disabled=\"true\""}><span>${op?x.ic:"🔒"}</span><b>${esc(x.t)}</b><small>★ ${gmWStars(G.k,i)}/${GM_NST*3}</small></button>`}).join("")}</div>`;
+  const desc=G.k==="link"?W.d:G.k==="web"?(W.hab?gmHabInfo("p",W.hab).desc:W.micro==="log"?"Under logs, bark and fallen leaves: recyclers, their predators and the fungi that rot wood.":W.micro==="flower"?"Native wildflowers and the bees, butterflies, flies and hunters that come to them.":"Creek and pond edges: plants of wet ground and the insects that live in or by water."):G.k==="sea"?"Peak month from local iNaturalist records in the app.":W.bins.split("").map(b=>gmHabInfo(W.kind,b).name).join(" · ");
+  h+=`<div class="card gmwhead ${G.bg}"><span class="gmwi">${W.ic}</span><span><h3>${esc(W.t)}</h3><small>${esc(desc)}</small></span>${gmWClear(G.k,w)===GM_NST&&gmWStars(G.k,w)===GM_NST*3?'<span class="gmtrophy" title="All stars">🏆</span>':gmWClear(G.k,w)===GM_NST?'<span class="gmtrophy" title="World cleared">🏅</span>':""}</div>`;
+  if(!gmWOpen(G.k,w))h+=`<p class="cap gmlockmsg">Clear 4 stages of ${esc(G.worlds[w-1].t)} to open this world.</p>`;
+  /* winding level path */
+  h+=`<div class="gmpath ${G.bg}">${Array.from({length:GM_NST},(_,s)=>{const op=gmSOpen(G.k,w,s),st=gmStars(G.k,w,s),boss=s===GM_NST-1;return `<button class="gmnode${op?"":" lock"}${st?" done":""}${boss?" boss":""}" data-s="${s}" style="--x:${[12,48,80,56,20,40,76,50][s]}%" ${op?"":"disabled"} aria-label="Stage ${s+1}${boss?" (boss)":""}, ${st} stars"><span>${op?(boss?"👑":s+1):"🔒"}</span><i>${"★".repeat(st)}<em>${"★".repeat(3-st)}</em></i></button>`}).join("")}<svg class="gmline" viewBox="0 0 100 ${GM_NST*12}" preserveAspectRatio="none" aria-hidden="true"><path d="${(()=>{const xs=[12,48,80,56,20,40,76,50];let d="";xs.forEach((x,i)=>{const y=6+i*12;d+=i?` S ${(xs[i-1]+x)/2} ${y-6} ${x} ${y}`:`M ${x} ${y}`});return d})()}"/></svg></div>`;
+  h+=`<p class="cap gmhow">${G.k==="link"?"Drag a bubble onto the species it fits, or tap a bubble and then tap the target. Read the link in the banner first.":G.k==="web"?"Drag each species into its role on the blank web. Some species fit two roles (a butterfly is a plant eater as a caterpillar and a pollinator as an adult), and either counts.":G.k==="sea"?"Drag each species into the season when it is seen most in your areas.":"Drag each species into the habitat it belongs to in this app."} No mistakes = 3 stars, 1–2 mistakes = 2 stars.</p>`;
+  B.innerHTML=`<div class="gmwrap">${h}</div>`;
+  $("gmBack").onclick=()=>{GMX=null;gmFx("back");renderHunt();window.scrollTo(0,0)};
+  B.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{const i=+b.dataset.w;if(!gmWOpen(G.k,i)){toast("🔒","Locked",`Clear 4 stages of ${G.worlds[i-1].t} first`);return}GMX.w=i;gmFx("nav");renderHunt()});
+  B.querySelectorAll(".gmnode[data-s]").forEach(b=>b.onclick=()=>{const s=+b.dataset.s;if(!gmSOpen(G.k,w,s))return;gmStart(s)});
+  const on=B.querySelector(".gmw.on");if(on&&on.scrollIntoView)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}}
+function gmStart(s){const G=gmGame();const w=GMX.w||0;let R=[];
+  try{R=G.k==="link"?gmLinkStage(w,s):G.k==="web"?gmWebStage(w,s):G.k==="sea"?gmSeaStage(w,s):gmHabStage(w,s)}catch(e){console.error(e)}
+  if(!R.length||(R[0].items&&R[0].items.length<3)){toast("🤔","Not enough species","This stage couldn't be built from the app's data. Try another.");return}
+  GMX.v="play";GMX.s=s;GMX.run={R,i:0,miss:0,ok:0,log:[]};gmFx("open");renderHunt();window.scrollTo(0,0)}
+function gmStage(inner,G){const deco=G.k==="link"?'<i></i><i></i><i></i><i></i><i></i><i></i>':G.k==="web"?'<i></i><i></i><i></i><i></i>':G.k==="sea"?'<i class="sun"></i>':'<i class="h1"></i><i class="h2"></i><i class="h3"></i>';
+  return `<div class="gmstage ${G.bg}" data-track="${G.track}"><div class="gmbg" aria-hidden="true">${deco}</div>${inner}</div>`}
+function gmPlayView(B){const G=gmGame(),w=GMX.w,s=GMX.s,Rn=GMX.run,R=Rn.R[Rn.i];const W=G.worlds[w];
+  const head=`<div class="gmtop"><button class="ghost sm" id="gmQuit" aria-label="Leave stage">✕</button><b>${esc(W.t)} · ${s===GM_NST-1?"Boss stage":"Stage "+(s+1)}</b><span class="gmprog">${Rn.R.length>1?`Round ${Rn.i+1}/${Rn.R.length} · `:""}<span class="gmmiss" title="Mistakes">${Rn.miss?"✗ "+Rn.miss:"✓ 0"}</span></span></div>`;
+  let body="";
+  if(G.k==="link"){const pb=R.mode!=="bp";const banner=R.mode==="bp"?GM_RELR[R.rel]:GM_RELB[R.rel];
+    body=`<div class="gmbanner"><small>${R.tg.length>1?"Match each partner to its "+(pb?"plant":"bug"):"Find the one that"}</small><b>${esc(R.tg.length>1?banner.replace("this plant","its plant").replace("this living plant","its plant"):banner)}</b></div>
+     <div class="gmlink"><div class="gmopts">${R.opts.map((id,i)=>gmBub(id,"o"+i)).join("")}</div><div class="gmtargets">${R.tg.map((t,i)=>`<div class="gmtarget k-${D.sp[t].k}" data-z="t${i}" tabindex="0" role="button" aria-label="Drop on ${esc(gmName(t))}">${gmPh(t,"gmtph")}<b>${esc(gmName(t))}</b><i>${esc(D.sp[t].s)}</i><span class="gmslot"></span></div>`).join("")}</div></div>`}
+  else if(G.k==="web"){const pos={R:[50,9],X:[84,27],H:[17,32],V:[83,56],P:[50,64],M:[17,86],D:[83,86]};const has=r=>R.roles.includes(r);
+    const E=[["P","H"],["P","V"],["H","R"],["V","R"],["H","X"],["P","D",1],["H","D",1],["R","D",1],["M","P",2]].filter(e=>has(e[0])&&has(e[1]));
+    body=`<div class="gmbanner"><small>Blank food web</small><b>Drag each species into its role</b></div>
+     <div class="gmweb"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${E.map(([a,b,t])=>`<path class="${t===1?"dec":t===2?"mut":""}" d="M${pos[a][0]} ${pos[a][1]} L${pos[b][0]} ${pos[b][1]}"/>`).join("")}</svg><div class="gmsoil" aria-hidden="true"></div>
+     ${R.roles.map(r=>`<div class="gmrole r-${r}" data-z="${r}" style="left:${pos[r][0]}%;top:${pos[r][1]}%" tabindex="0" role="button" aria-label="${GM_ROLE[r][0]}"><span class="gmri">${GM_ROLE[r][1]}</span><b>${GM_ROLE[r][0]}</b><span class="gmin"></span></div>`).join("")}</div>
+     <div class="gmtray">${R.items.map((x,i)=>gmBub(x.id,"i"+i)).join("")}</div>`}
+  else if(G.k==="sea"){body=`<div class="gmbanner"><small>Local records</small><b>Which season has the most sightings?</b></div>
+     <div class="gmsea">${GM_SEAS.map((x,i)=>`<div class="gmbin se-${i}" data-z="${i}" tabindex="0" role="button" aria-label="${x[0]}"><span class="gmri">${x[1]}</span><b>${x[0]}</b><small>${x[2].map(m=>GM_MON[m]).join(" · ")}</small><span class="gmin"></span></div>`).join("")}<div class="gmdial" aria-hidden="true"><i></i></div></div>
+     <div class="gmtray">${R.items.map((x,i)=>gmBub(x.id,"i"+i)).join("")}</div>`}
+  else{const kind=W.kind;body=`<div class="gmbanner"><small>${kind==="p"?"Plant communities":kind==="a"?"Where to look":"Fungus habitats"}</small><b>Where does each one live?</b></div>
+     <div class="gmhabs n${R.bins.length}">${R.bins.map(b=>{const h=gmHabInfo(kind,b);return `<div class="gmbin hb-${kind}${b}" data-z="${b}" tabindex="0" role="button" aria-label="${esc(h.name)}"><span class="gmri">${GM_HABIC[kind][b]||"📍"}</span><b>${esc(h.name)}</b><small>${esc((h.desc||"").split(". ")[0])}</small><span class="gmin"></span></div>`}).join("")}</div>
+     <div class="gmtray">${R.items.map((x,i)=>gmBub(x.id,"i"+i)).join("")}</div>`}
+  B.innerHTML=`<div class="gmwrap">${gmStage(head+body+`<div class="gmfb" id="gmFb" aria-live="polite"></div>`,G)}</div>`;
+  $("gmQuit").onclick=()=>{GMX.v="map";GMX.run=null;gmFx("back");renderHunt()};
+  const root=B.querySelector(".gmstage");
+  gmDrag(root,(b,z)=>gmDrop(G,R,b,z,root))}
+function gmFeedback(root,ok,html,ids){const fb=root.querySelector("#gmFb");fb.className="gmfb show "+(ok?"ok":"no");
+  fb.innerHTML=`<div class="gmfbh">${ok?"✓ Right":"✗ Not quite"}</div>${html}<div class="gmfbb">${ids.filter((v,i,a)=>a.indexOf(v)===i).map(id=>`<button class="ghost sm" data-card="${id}">Open ${esc(gmName(id))}</button>`).join("")}</div>`;
+  fb.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>openDetail(+b.dataset.card));
+  if(!fb.dataset.seen){fb.dataset.seen=1}}
+function gmPlace(b,z,ok){const id=+b.dataset.id;const chip=`<span class="gmchip${ok?"":" bad"}" title="${esc(gmName(id))}">${gmPh(id,"gmcph")}<em>${esc(gmName(id))}</em></span>`;const into=z.querySelector(".gmin,.gmslot");
+  if(ok){b.classList.add("used");b.disabled=true;if(into)into.insertAdjacentHTML("beforeend",chip);z.classList.remove("pop");void z.offsetWidth;z.classList.add("pop");
+    try{const r=z.getBoundingClientRect();if(window.__aero)__aero.burst(r.left+r.width/2,r.top+r.height/2,"",8)}catch(e){}}
+  else{b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");z.classList.remove("nope");void z.offsetWidth;z.classList.add("nope")}}
+function gmDrop(G,R,b,z,root){const Rn=GMX.run;const id=+b.dataset.id;let ok=false,html="",ids=[id];
+  if(G.k==="link"){const ti=+z.dataset.z.slice(1),t=R.tg[ti];ok=R.co[ti]===id;const mode=R.mode;
+    const bug=mode==="bp"?t:id,pl=mode==="bp"?id:t;ids=[id,t];
+    if(ok){const rel=(mode==="pf"?gmLinks().P2F[t]:mode==="bp"?gmLinks().B2P[t]:gmLinks().P2B[t]).get(id);
+      html=`<p><b>${esc(gmName(bug))}</b> ${GM_RELT[rel]} <b>${esc(gmName(pl))}</b>.</p>${gmFact(bug,pl,GM_RELW[rel])}<small class="gmsrc">Link from the app's species link rules, the same ones on the species cards.</small>`}
+    else{const own=gmOwn(mode,id,mode==="pf"?["myco","decay","parasite"]:mode==="bp"?["host","gall","feed","seed","nectar"]:["host","gall","feed","seed","nectar"]).slice(0,2);const s=D.sp[id];
+      if(mode==="pb"&&R.rel==="nectar"&&GM_NOFL[s.o]&&!own.length)html=`<p><b>${esc(gmName(id))}</b> doesn't visit flowers. ${esc(GM_NOFL[s.o])}</p>`;
+      else if(mode==="bp"){const ownB=gmOwn("bp",t,["host","gall","feed","seed","nectar"]).slice(0,2);html=`<p><b>${esc(gmName(t))}</b> has no recorded link to <b>${esc(gmName(id))}</b> in the app.${ownB.length?` It ${GM_RELT[ownB[0][1]]} ${ownB.map(([x])=>"<b>"+esc(gmName(x))+"</b>").join(" and ")}${ownB.length>1?" among others":""}.`:""}</p>`}
+      else html=`<p><b>${esc(gmName(id))}</b> has no recorded link to <b>${esc(gmName(t))}</b> in the app.${own.length?` It ${GM_RELT[own[0][1]]} ${own.map(([x])=>"<b>"+esc(gmName(x))+"</b>").join(" and ")} instead.`:""}</p>`}}
+  else if(G.k==="web"){const x=R.items.find(y=>y.id===id);ok=x.ro.r.includes(z.dataset.z);const rn=[...x.ro.r].map(r=>GM_ROLE[r][0].toLowerCase());
+    let extra="";if(x.why&&ok){const [p,rel]=x.why;extra=` Here it ${GM_RELT[rel]||"is linked to"} <b>${esc(gmName(p))}</b>.`;ids.push(p)}
+    html=`<p><b>${esc(gmName(id))}</b>: ${esc(rn.join(" or "))}. ${esc(x.ro.why)}${extra}</p>${ok?"":`<p class="cap">${esc(GM_ROLE[z.dataset.z][0])}: ${esc(GM_ROLE[z.dataset.z][2])}</p>`}${ok?gmFact(id,x.why?x.why[0]:0,["eat","feed","prey","host","pollen","nectar","decay","rot"]):""}`}
+  else if(G.k==="sea"){const x=R.items.find(y=>y.id===id);ok=x.se===+z.dataset.z;const s=D.sp[id];const bl=GM_SEAB[s.k][x.se];
+    html=`<p><b>${esc(gmName(id))}</b> is seen most in <b>${GM_MON[x.pk]}</b> (${GM_SEAS[x.se][0].toLowerCase()}), from ${x.n} local records. ${esc(bl)}</p><div class="gmmon">${GM_MON.map((m,i)=>`<span class="${x.m>>i&1?"on":""}${i===x.pk?" pk":""}">${m[0]}</span>`).join("")}</div><small class="gmsrc">Months with records in your areas; the ring marks the peak.</small>`}
+  else{const x=R.items.find(y=>y.id===id);ok=x.b===z.dataset.z;const W=gmGame().worlds[GMX.w];const h=gmHabInfo(W.kind,x.b);
+    html=`<p><b>${esc(gmName(id))}</b> belongs in <b>${esc(h.name)}</b>. ${esc(h.desc)}</p>${ok?gmFact(id,0,["slope","soil","shade","creek","stream","scrub","chaparral","woodland","grass","wet","dry","oak","log","wood","root","flower","light","water"]):""}`}
+  if(ok){Rn.ok++;gmFx("right")}else{Rn.miss++;gmFx("wrong")}
+  gmPlace(b,z,ok);
+  if(G.k==="link"&&ok){z.classList.add("full")}
+  gmFeedback(root,ok,html,ids);
+  const mm=root.querySelector(".gmmiss");if(mm)mm.textContent=Rn.miss?"✗ "+Rn.miss:"✓ 0";
+  /* round done? */
+  const left=[...root.querySelectorAll("[data-b]")].filter(x=>!x.classList.contains("used"));
+  const done=G.k==="link"?[...root.querySelectorAll("[data-z]")].every(x=>x.classList.contains("full")):left.length===0;
+  if(done){const fb=root.querySelector("#gmFb");const last=Rn.i>=Rn.R.length-1;fb.insertAdjacentHTML("beforeend",`<div class="gmnext"><button class="primary" id="gmNext">${last?"Finish stage":"Next round ›"}</button></div>`);
+    if(G.k==="link")left.forEach(x=>{x.disabled=true;x.classList.add("fade")});
+    $("gmNext").onclick=()=>{if(last)gmFinish();else{Rn.i++;gmFx("nav");renderHunt()}};
+    try{$("gmNext").scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}}}
+function gmFinish(){const G=gmGame(),w=GMX.w,s=GMX.s,Rn=GMX.run;const stars=Rn.miss===0?3:Rn.miss<=2?2:1;const k=gmKey(G.k,w,s);const prev=GMS.s[k]||0;
+  const wasClear=gmWClear(G.k,w)===GM_NST,wasPerfect=wasClear&&gmWStars(G.k,w)===GM_NST*3;
+  const rw=[];if(stars>prev){GMS.s[k]=stars;const xp=(stars-prev)*5;bonusXP(xp,`Games: ${G.t}`);rw.push(`+${xp} XP for ${stars-prev} new star${stars-prev>1?"s":""}`);if(stars===3)buddyXP(10,true),rw.push("+10 buddy XP for a perfect stage")}
+  gmSave();
+  let prize=null;const nowClear=gmWClear(G.k,w)===GM_NST,nowPerfect=nowClear&&gmWStars(G.k,w)===GM_NST*3;const W=G.worlds[w];
+  if(nowClear&&!wasClear&&!GMS.w[G.k+"-"+w]){GMS.w[G.k+"-"+w]=1;prize=drop(`clearing ${W.t} in ${G.t}`,[60,35,5,0]);rw.push(`World cleared! ${prize?"An "+(prize.k==="a"?"egg":"seed")+" is in your bay.":"Your bay was full, so it became buddy XP."}`)}
+  if(nowPerfect&&!wasPerfect&&GMS.w[G.k+"-"+w]!==2){GMS.w[G.k+"-"+w]=2;const p2=drop(`every star in ${W.t} (${G.t})`,[0,55,38,7]);rw.push(`Every star in this world! ${p2?"A rarer "+(p2.k==="a"?"egg":"seed")+" is in your bay.":"Your bay was full, so it became buddy XP."}`)}
+  gmSave();
+  hist(G.ic,`${G.t}: ${W.t} stage ${s+1}, ${stars} star${stars>1?"s":""}`);saveMeta();try{checkRewards()}catch(e){}
+  GMX.v="done";GMX.res={stars,prev,rw,miss:Rn.miss,ok:Rn.ok};gmFx(stars===3?"win":"done");renderHunt();window.scrollTo(0,0)}
+function gmDoneView(B){const G=gmGame(),w=GMX.w,s=GMX.s,r=GMX.res;const W=G.worlds[w];const hasNext=s<GM_NST-1;
+  const inner=`<div class="gmtop"><button class="ghost sm" id="gmMap">‹ Map</button><b>${esc(W.t)} · ${s===GM_NST-1?"Boss stage":"Stage "+(s+1)}</b><span></span></div>
+   <div class="gmdone"><div class="gmstars">${[0,1,2].map(i=>`<span class="${i<r.stars?"on":""}" style="animation-delay:${.15+i*.28}s">★</span>`).join("")}</div>
+   <h3>${r.stars===3?"Perfect!":r.stars===2?"Nice work!":"Stage cleared"}</h3><p class="cap">${r.ok} right, ${r.miss} mistake${r.miss===1?"":"s"}${r.prev&&r.stars<=r.prev?` · your best is ${r.prev} star${r.prev>1?"s":""}`:""}</p>
+   ${r.rw.length?`<ul class="gmrw">${r.rw.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+   <div class="gmdb">${hasNext?`<button class="primary" id="gmGo">Next stage ›</button>`:""}<button class="ghost" id="gmAgain">Play again</button></div></div>`;
+  B.innerHTML=`<div class="gmwrap">${gmStage(inner,G)}</div>`;
+  $("gmMap").onclick=()=>{GMX.v="map";gmFx("back");renderHunt()};$("gmAgain").onclick=()=>gmStart(s);if($("gmGo"))$("gmGo").onclick=()=>gmStart(s+1);
+  if(r.stars===3)try{if(window.__aero)__aero.burst(innerWidth/2,innerHeight*.3,"",18)}catch(e){}}
+function gmRender(B){if(GMX.v==="play"&&GMX.run)gmPlayView(B);else if(GMX.v==="done"&&GMX.res)gmDoneView(B);else{GMX.v="map";gmMapView(B)}}
+const _gmRS0=renderStudy;
+renderStudy=function(B){if(GMX){gmRender(B);return}_gmRS0(B);B.insertAdjacentHTML("afterbegin",gmHubCard());
+  B.querySelectorAll("[data-gm]").forEach(b=>b.onclick=()=>{GMX={g:b.dataset.gm,w:0,v:"map"};const G=gmGame();for(let i=G.worlds.length-1;i>0;i--)if(gmWOpen(G.k,i)&&gmWClear(G.k,i)<GM_NST){GMX.w=i;break}gmFx("open");renderHunt();window.scrollTo(0,0)})};
+window.__gm={get state(){return GMX},get saved(){return GMS},stage:(g,w,s)=>(g==="link"?gmLinkStage:g==="web"?gmWebStage:g==="sea"?gmSeaStage:gmHabStage)(w,s),roles:gmRoles,webPool:w=>gmWebPool(GM_GAMES[1].worlds[w]),sea:gmSeaData,games:GM_GAMES};
+
 /* Aero layer: bubbles, bursts and entrance animations. Wraps existing functions without changing what they do. */
 (function(){
 const calm=()=>document.documentElement.classList.contains("aero-calm")||matchMedia("(prefers-reduced-motion: reduce)").matches;
 try{if(localStorage.getItem("ng-aero-calm")==="1")document.documentElement.classList.add("aero-calm")}catch(e){}
 function sky(){if(document.getElementById("aeroSky"))return;const d=document.createElement("div");d.id="aeroSky";d.setAttribute("aria-hidden","true");
-  for(let i=0;i<11;i++){const b=document.createElement("i");const s=14+Math.random()*46;b.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-duration:${22+Math.random()*26}s;animation-delay:${-Math.random()*40}s`;d.appendChild(b)}
+  for(let i=0;i<7;i++){const b=document.createElement("i");const s=14+Math.random()*46;b.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-duration:${22+Math.random()*26}s;animation-delay:${-Math.random()*40}s`;d.appendChild(b)}
   const LC=["#6fae57","#8fbf5a","#4f9a68","#c7b24a","#7fb38a"];
-  for(let i=0;i<6;i++){const l=document.createElement("u");const s=12+Math.random()*10;l.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s*1.5}px;color:${LC[i%5]};animation-duration:${30+Math.random()*30}s,${4+Math.random()*3}s;animation-delay:${-Math.random()*50}s,${-Math.random()*4}s`;d.appendChild(l)}
+  /* falling shapes: the plain leaf, coast live oak and western sycamore leaves, now and then a mushroom or a little beetle. Each one picks a new shape at the top of every fall. */
+  const VAR=[["",LC],["v1",["#5f9e52","#7aa84f","#6f9f6a"]],["v2",["#8fbf5a","#b9b04c","#9cba63"]],["mu",["#c49a6c","#b98a5e"]],["bg",["#d27a5e","#c9864f"]]];
+  const pick=()=>{const r=Math.random();return VAR[r<.4?0:r<.6?1:r<.8?2:r<.9?3:4]};
+  const dress=l=>{const [c,cols]=pick();l.className=c;const s=c==="mu"||c==="bg"?14+Math.random()*6:12+Math.random()*10;l.style.width=s+"px";l.style.height=(c===""?s*1.5:c==="v1"?s*1.4:s)+"px";l.style.left=Math.random()*100+"%";l.style.color=cols[Math.floor(Math.random()*cols.length)]};
+  for(let i=0;i<8;i++){const l=document.createElement("u");dress(l);l.style.animationDuration=`${30+Math.random()*30}s,${4+Math.random()*3}s`;l.style.animationDelay=`${-Math.random()*50}s,${-Math.random()*4}s`;
+    l.addEventListener("animationiteration",e=>{if(e.animationName==="aeroLeaf"||e.animationName==="aeroDrift")dress(l)});d.appendChild(l)}
   const h=document.createElement("div");h.className="aerohills";h.innerHTML='<svg viewBox="0 0 400 120" preserveAspectRatio="none"><path class="h1" d="M0 70 C60 40 110 45 170 62 S290 30 400 55 V120 H0Z"/><path class="h2" d="M0 92 C70 70 130 78 200 88 S320 66 400 82 V120 H0Z"/><path class="h3" d="M0 108 C90 96 160 100 230 106 S340 94 400 102 V120 H0Z"/></svg>';d.appendChild(h);
   const sun=document.createElement("b");sun.className="aerosun";d.appendChild(sun);
   document.body.prepend(d)}
@@ -4329,7 +4820,7 @@ if(document.body)tabbar();else addEventListener("DOMContentLoaded",tabbar);
 if(document.body)sky();else addEventListener("DOMContentLoaded",sky);
 })();
 
-try{const _tfS=toggleFound;toggleFound=function(id,area){let was=true;try{was=isFound(id,area)}catch(e){}const r=_tfS.apply(this,arguments);try{if(!was&&isFound(id,area)&&window.NGS)NGS.fx("find")}catch(e){}return r}}catch(e){}
+try{const _tfS=toggleFound;toggleFound=function(id,area){let was=true;try{was=isFound(id,area)}catch(e){}const r=_tfS.apply(this,arguments);try{const now=isFound(id,area);if(window.NGS){if(!was&&now)NGS.fx("add");else if(was&&!now)NGS.fx("remove")}}catch(e){}return r}}catch(e){}try{const _htS=huntToggle;huntToggle=function(id,area){let was=true;try{was=isFound(id,area)}catch(e){}const r=_htS.apply(this,arguments);try{const now=isFound(id,area);if(window.NGS){if(!was&&now)NGS.fx("add");else if(was&&!now)NGS.fx("remove")}}catch(e){}return r}}catch(e){}
 window.__FJ={get D(){return D},walkNow(){return WALK?{n:wSteps(),paused:!!WALK.paused}:null},openWalk(){ui.view="hunt";ui.htab="walk";renderAll();window.scrollTo(0,0)},get AREA(){return AREA},get AREA_LL(){return AREA_LL},areaRecs,hLinks:hLinksX,hLinks0:hLinks,ilImp,openDetail,closeDetail,isFound,mapTargets(la,lo){const out={area:null,spot:null,hunt:[],chal:{}};try{const ns=nearestSpot([la,lo]);if(!ns)return out;const area=ns.a;out.area=area;const spot=(huntArea()===area&&ui.hspot)?ui.hspot:ns.s;out.spot=spot;const n=ui.hn===3?3:5,mix=ui.hmix||"m";const lkey=area+"|"+spot+"|"+mix+"|"+n;const H=hday();out.hunt=huntList(area,spot,n,mix,lkey,H).filter(r=>!H.done[r[0]]).map(r=>r[0]);const c=ctx();const L=level(xpOf(c)).l;const M=[];for(const kind of ["d","w"]){const {list}=picks(kind,c,L);for(const ch of list){if(META.cl[ch.ck])continue;let p=0;try{p=ch.p()}catch(e){}if(p>=ch.n)continue;const k=ch.k;let f=null;if(k.startsWith("g-")){const g=k.split("-")[1];f=s=>inG(s,g)}else if(k==="native")f=s=>inG(s,"bee")&&!isIntro(s);else if(k==="t2")f=(s,id)=>tierAt(id,area)>=2;else if(k==="water")f=(s,id)=>s.k==="a"&&habOf(id,area)==="W";else if(k==="chap")f=(s,id)=>(s.k==="a"&&s.cl==="Insecta"&&!isIntro(s))||(s.k==="p"&&!isIntro(s)&&(habOf(id,area)==="S"||habOf(id,area)==="C"));if(f)M.push([f,ch.icon+" "+ch.t])}}if(M.length)for(const [id,s] of Object.entries(D.sp)){for(const [f,t] of M){let ok=false;try{ok=f(s,+id)}catch(e){}if(ok)(out.chal[id]=out.chal[id]||[]).push(t)}}}catch(e){out.err=String(e)}return out},get WALK(){return WALK},renderHunt,renderAll,mapFind(id,area){if(!D.sp[id])return 0;window.__fjNoGeo=1;try{if(!isFound(id,area))toggleFound(id,area);else logEvent(id,area==="all"?"any":area)}finally{window.__fjNoGeo=0}return 1},step(n){if(!WALK||WALK.paused)return;wInit();WALK.m+=n*0.762;WALK.lastMove=Date.now();const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>=250){WALK.banked+=st;addSteps(st,WALK.area,WALK.spot,"gps")}wProgress()}};
 })();
 </script>
