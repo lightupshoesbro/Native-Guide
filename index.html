@@ -4743,7 +4743,7 @@ function cmpRival(w,s){const W=CMP_W[w];const B=W.board(s);const N=B.w*B.h-B.blk
 function cmpStart(s){const w=GMX.w||0;const R=cmpRival(w,s);const B=R.B;const cells=Array(B.w*B.h).fill(null);for(const i of B.blk)cells[i]={blk:1};
   const deck=cmpDeck().map(id=>CMP_BY[id]);const N=B.w*B.h-B.blk.length;
   GMX.v="cmp";GMX.s=s;GMX.cmp={B,cells,hand:[deck,R.hand],need:[Math.ceil(N/2),Math.floor(N/2)],placed:[0,0],turn:N%2?0:1,ai:CMP_W[w].ai[s],rival:R.name,log:[],last:-1,fl:[]};
-  gmFx("open");renderHunt();window.scrollTo(0,0);cmp3dLoad().then(M=>{try{M&&M.preload&&M.preload([...deck,...R.hand].map(c=>c.id))}catch(e){}});if(GMX.cmp.turn)setTimeout(cmpAITurn,2000)}
+  gmFx("open");renderHunt();window.scrollTo(0,0);cmp3dLoad().then(M=>{try{M&&M.preload&&M.preload([...deck,...R.hand].map(c=>c.id).filter(id=>CMP_3D_ON.has(id)))}catch(e){}});if(GMX.cmp.turn)setTimeout(cmpAITurn,2000)}
 /* 3D creatures (m3d/pop.js defines window.CMP3D); loaded once, only when a match starts, and optional */
 let _cmp3d=null;function cmp3dLoad(){if(window.CMP3D)return Promise.resolve(window.CMP3D);if(_cmp3d)return _cmp3d;return _cmp3d=new Promise(res=>{const sc=document.createElement("script");sc.src="m3d/pop.js";sc.onload=()=>res(window.CMP3D||null);sc.onerror=()=>res(null);document.head.appendChild(sc)})}
 function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const an=G.anim;G.anim=null;const H=G.hold||[];const VC=G.cells.map((x,i)=>x&&!x.blk&&H.includes(i)?{c:x.c,o:1-x.o}:x);const me=cmpScore(VC,0),them=cmpScore(VC,1);
@@ -4788,7 +4788,9 @@ async function cmpShow(G,c,i,fl,mine,held){await cmpWait(held?1300:CMP_T0.end+(f
     await cmpWait(560);if(GMX.cmp===G){try{await M.pop(c.id,{rect:cell.querySelector(".cc").getBoundingClientRect(),ms:3600})}catch(e){}}
     sk.remove();board.classList.remove("cam");cell.classList.remove("hero");await cmpWait(520)}
   if(GMX.cmp!==G)return;G.hold=null;G.fl=fl;G.anim={q:fl.length>=2?2:1,fo:1};gmFx("capture");setTimeout(()=>gmFx(mine?"right":"wrong"),260);renderHunt();await cmpWait(1000)}
-function cmpHeld(c,fl){const M=window.CMP3D;try{return !!(fl.length&&M&&M.has&&M.has(c.id)&&!matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}}
+/* Roman, Dec 24: only these 3 models play in matches for now (figeater beetle, California poppy, springtime amanita); the rest wait for his review */
+const CMP_3D_ON=new Set([57665,48225,51314]);
+function cmpHeld(c,fl){const M=window.CMP3D;try{return !!(fl.length&&CMP_3D_ON.has(c.id)&&M&&M.has&&M.has(c.id)&&!matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}}
 async function cmpMove(h,i){const G=GMX.cmp;if(G.turn||G.busy||G.cells[i])return;const c=G.hand[0][h];const r=cmpPlace(G.B,G.cells,i,c,0);G.cells=r.cells;G.hand[0].splice(h,1);G.placed[0]++;G.last=i;G.fl=r.fl;
   const s=D.sp[c.id];G.say={ok:r.fl.length>0,h:r.fl.length?`<div class="gmfbh">${r.fl.length>1?"Double capture!":"Captured!"}</div><p><b>${esc(s.n||s.s)}</b> took ${r.fl.map(j=>"<b>"+esc(gmName(G.cells[j].c.id))+"</b>").join(" and ")}.</p>`:`<p class="cap">${esc(s.n||s.s)} is down. No captures this time.</p>`};
   const held=cmpHeld(c,r.fl);if(held){G.hold=r.fl;G.fl=[]}G.anim=cmpFeel(c,held?[]:r.fl,1);G.turn=1;G.busy=1;renderHunt();await cmpShow(G,c,i,r.fl,1,held);if(GMX.cmp!==G)return;G.busy=0;
