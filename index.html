@@ -5160,7 +5160,7 @@ function gmTopo(k,w){const th=gmTheme(k,w);const keys=th.length>1&&/^[SCWOR]+$/.
 function gmScene(k){const D0={link:["🌼","🌸","🌿","🦋","🌼","🍃","🌺","🐝","🌿","🌼"],web:["🍄","🌿","🪵","🍂","🐞","🌱","🍄","🌳","🐜","🍂"],cmp:["🏳️","⭐","🪨","🌵","🏁","⭐","🪨","🏳️","🌵","⭐"],hab:["🌲","💧","🌾","🌳","🪨","🌿","💧","🌾","🌲","⛰️"]}[k]||[];
   const P=[[6,4],[88,9],[30,17],[70,26],[8,35],[92,44],[34,53],[64,63],[10,74],[86,86]];
   return `<span class="gmsky"></span><span class="gmsun"></span><span class="gmcl c1"></span><span class="gmcl c2"></span>`+D0.map((e,i)=>`<span class="gmdeco" style="left:${P[i][0]}%;top:${P[i][1]}%;animation-delay:${-i*.7}s">${e}</span>`).join("")+`<svg class="gmhills" viewBox="0 0 100 40" preserveAspectRatio="none"><path class="a" d="M0 22 C20 10 35 14 50 20 S80 8 100 18 V40 H0Z"/><path class="b" d="M0 30 C25 22 45 26 60 30 S85 24 100 28 V40 H0Z"/></svg>`}
-function gmRender(B){if(GMX.v==="cmp"&&GMX.cmp)cmpView(B);else if(GMX.v==="cards")cmpCardsView(B);else if(GMX.v==="play"&&GMX.run)gmPlayView(B);else if(GMX.v==="done"&&GMX.res)gmDoneView(B);else{GMX.v="map";gmMapView(B)}}
+function gmRender(B){try{if(GMX&&GMX.g==="cmp")window.__cmpW=GMX.w|0}catch(e){}if(GMX.v==="cmp"&&GMX.cmp)cmpView(B);else if(GMX.v==="cards")cmpCardsView(B);else if(GMX.v==="play"&&GMX.run)gmPlayView(B);else if(GMX.v==="done"&&GMX.res)gmDoneView(B);else{GMX.v="map";gmMapView(B)}}
 const _gmRS0=renderStudy;
 renderStudy=function(B){if(GMX){gmRender(B);return}_gmRS0(B);B.insertAdjacentHTML("afterbegin",gmHubCard());
   B.querySelectorAll("[data-gm]").forEach(b=>b.onclick=()=>{GMX={g:b.dataset.gm,w:0,v:"map"};const G=gmGame();for(let i=G.worlds.length-1;i>0;i--)if(gmWOpen(G.k,i)&&gmWClear(G.k,i)<GM_NST){GMX.w=i;break}gmFx("open");renderHunt();window.scrollTo(0,0)})};

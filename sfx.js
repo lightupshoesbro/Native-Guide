@@ -100,27 +100,66 @@ const TR={
  g_comp:{n:"Rival Ridge",bpm:128,bars:8,chords:[CH(50,"min"),CH(46,"maj"),CH(53,"maj"),CH(48,"maj"),CH(50,"min"),CH(46,"maj"),CH(43,"min"),CH(45,"dom7")],
   mel:[[[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,2],[14,76,2]],[[0,74,6],[6,72,2],[8,70,4],[12,72,4]],[[0,77,3],[3,81,3],[6,84,2],[8,82,4],[12,81,4]],[[0,79,6],[6,76,2],[8,72,8]],
        [[0,74,3],[3,77,3],[6,81,2],[8,86,4],[12,84,2],[14,82,2]],[[0,81,6],[6,79,2],[8,77,4],[12,74,4]],[[0,79,4],[4,77,2],[6,74,2],[8,70,4],[12,74,4]],[[0,73,4],[4,76,4],[8,79,4],[12,81,4]]],
-  /* every second pass is the DROP: a snare-roll build and a 2-step gap end the first pass, then a big hit, heavy four-on-the-floor and a wobbling sub bass under the brass lead */
+  /* same melody and chords in every world, but each world has its own band (window.__cmpW is the world the player is in) */
+  twang(d,m,t,dur,v){/* plucked steel string with a little bend: banjo/guitar flavour */const o=A.createOscillator(),f=A.createBiquadFilter(),g=out(d,.15);o.type="sawtooth";o.frequency.setValueAtTime(mtof(m)*1.035,t);o.frequency.exponentialRampToValueAtTime(mtof(m),t+.05);
+   f.type="lowpass";f.Q.value=4;f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(500,t+Math.min(dur,.35));g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+Math.max(.12,dur));o.connect(f);f.connect(g);o.start(t);o.stop(t+Math.max(.12,dur)+.02)},
+  V:[
+   {/* 0 Backyard Brawl: bouncy marimba band, light drums */
+    perc(d,b,s,t){if(s%8===0)I.kick(d,t,.13);if(s===4||s===12)I.clap(d,t,.05);if(s%2===1)I.hat(d,t,.014,.03);if(s===14&&b%2)I.tick(d,t,.05,true)},
+    rhy(d,c,b,s,t,sd){if(s%2===0)I.marimba(d,c[(s>>1)%3]+12,t,.09)},
+    ld(d,m,t,dur){I.marimba(d,m,t,.11);I.marimba(d,m+12,t,.04)},
+    col(d,c,b,s,t){if(s===10&&b%2===0)I.kalimba(d,c[2]+24,t,.08)}},
+   {/* 1 Trailside Tussle: western twang and clip-clop */
+    perc(d,b,s,t){if(s===0||s===8)I.kick(d,t,.15);if(s%4===2)I.tick(d,t,.06,true);if(s%4===3)I.tick(d,t,.045,false);if(s===4||s===12)I.clap(d,t,.05)},
+    rhy(d,c,b,s,t,sd){if(s%4===0)this.tw(d,c[0]+12,t,sd*2,.07);if(s%4===2)this.tw(d,c[2]+12,t,sd*1.5,.05)},
+    ld(d,m,t,dur){this.tw(d,m-12,t,dur,.09);this.tw(d,m,t,dur*.6,.04)},
+    col(d,c,b,s,t){if(s===15&&b%4===3)I.bell(d,c[0]+24,t,.04,1,.4)}},
+   {/* 2 Creekbed Clash: watery electric piano, kalimba droplets, birds */
+    perc(d,b,s,t){if(s===0||s===10)I.kick(d,t,.11);if(s%4===3)I.hat(d,t,.014,.04);if(s===12)I.clap(d,t,.035)},
+    rhy(d,c,b,s,t,sd){if(s===0||s===8)c.forEach(x=>I.epiano(d,x+12,t,sd*7,.035));if(s%3===1)I.kalimba(d,c[(s+b)%3]+24,t,.06)},
+    ld(d,m,t,dur){I.bell(d,m,t,.08,1.4,.5);I.epiano(d,m-12,t,dur,.03)},
+    col(d,c,b,s,t){if(s===6&&b%2===0)I.bird(d,t,.03)}},
+   {/* 3 Canyon Cup: desert toms, shaker, low twang */
+    perc(d,b,s,t){if(s%4===0)I.kick(d,t,.15);if([0,3,6,10,13].includes(s))I.tom(d,t,36+(s%3)*4,.15);I.hat(d,t,s%2?.012:.02,.025);if(s===12)I.clap(d,t,.06)},
+    rhy(d,c,b,s,t,sd){if(s%2===0)this.tw(d,(s%4===0?c[0]:c[2]),t,sd*1.2,.065)},
+    ld(d,m,t,dur){I.lead(d,m,t,dur,.08);this.tw(d,m,t,dur*.4,.03)},
+    col(d,c,b,s,t){if(s===8&&b%2)I.bell(d,c[1]+12,t,.05,2,.6)}},
+   {/* 4 Grand Gathering: full taiko and orchestra */
+    perc(d,b,s,t){if(s%4===0)I.kick(d,t,.16);if([0,3,6,10].includes(s))I.tom(d,t,38+(s===6?5:0),.16);if(s===4||s===12)I.clap(d,t,.07);if(s%2===1)I.hat(d,t,.02,.03);if(b%4===3&&b!==7&&s>=12)I.tom(d,t,45+(s-12)*3,.14)},
+    rhy(d,c,b,s,t,sd){if(s%2===0)I.pluck(d,c[(s>>1)%3]+12,t,sd*.8,.075,.2)},
+    ld(d,m,t,dur){I.lead(d,m,t,dur,.085)},
+    col(d,c,b,s,t){if(s===8&&b%2===0)I.bell(d,c[2]+24,t,.06,1.6,.5)}},
+   {/* 5 Fogbank Bluffs: misty half-time, bells and wide pads */
+    perc(d,b,s,t){if(s===0)I.kick(d,t,.13);if(s===8)I.clap(d,t,.05);if(s===6||s===14)I.hat(d,t,.012,.08);if(s===0)I.noise(d,t,.9,.012,"bandpass",900,.6,.6)},
+    rhy(d,c,b,s,t,sd){if(s%4===0)I.bell(d,c[(s>>2)%3]+24,t,.05,2.2,.7);if(s===0)I.pad(d,c.map(x=>x+24),t,sd*16,.012,2400,"triangle")},
+    ld(d,m,t,dur){I.epiano(d,m,t,dur,.06);I.bell(d,m+12,t,.025,1.6,.7)},
+    col(d,c,b,s,t){}},
+   {/* 6 Moonlight Finals: night synthwave, 16th arps and pulsing bass */
+    perc(d,b,s,t){if(s%4===0)I.kick(d,t,.17);if(s===4||s===12){I.clap(d,t,.07);I.noise(d,t,.1,.03,"bandpass",2400,.8,.3)}I.hat(d,t,s%2?.014:.022,.02)},
+    rhy(d,c,b,s,t,sd){I.pluck(d,c[s%3]+24+(s%6>2?12:0),t,sd*.6,.04,.35)},
+    ld(d,m,t,dur){I.lead(d,m,t,dur,.075);I.lead(d,m+12,t,dur,.025)},
+    col(d,c,b,s,t,sd){if(s===6||s===14)c.forEach(x=>I.epiano(d,x+12,t,sd*1.5,.025))}}],
+  /* every second pass is the DROP: a snare-roll build and a 2-step gap end the first pass, then a big hit, heavy four-on-the-floor and a wobbling sub bass under the world's lead */
   wub(d,m,t,dur,v){const o=A.createOscillator(),o2=A.createOscillator(),f=A.createBiquadFilter(),g=out(d,0);o.type="sawtooth";o2.type="square";o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*1.005;f.type="lowpass";f.Q.value=9;
    const n=4,seg=dur/n;for(let k=0;k<n;k++){f.frequency.setValueAtTime(180,t+k*seg);f.frequency.exponentialRampToValueAtTime(1500,t+k*seg+seg*.45);f.frequency.exponentialRampToValueAtTime(180,t+(k+1)*seg)}
    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+dur*.9);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(f);o2.connect(f);f.connect(g);o.start(t);o2.start(t);o.stop(t+dur+.02);o2.stop(t+dur+.02)},
-  step(d,bar,s,t,sd){const c=this.chords[bar];const half=this.loop%2;
+  step(d,bar,s,t,sd){const c=this.chords[bar];const half=this.loop%2;const V=this.V[((window.__cmpW|0)%this.V.length+this.V.length)%this.V.length];V.tw=this.twang;
    const gap=!half&&bar===7&&s>=14;if(gap)return;
    if(!half&&bar===7&&s>=8){I.clap(d,t,.03+(s-8)*.012);if(s%2===0)I.tom(d,t,40+(s-8)*2,.12);I.hat(d,t,.03,.02)}
    if(half){/* the drop */
     if(bar===0&&s===0){I.kick(d,t,.32);I.tom(d,t,28,.2);I.noise(d,t,1.4,.07,"highpass",5000,.7,.6);I.swell(d,t,sd*2,.05)}
     if(s%4===0)I.kick(d,t,.24);if(s===4||s===12){I.clap(d,t,.11);I.noise(d,t,.12,.05,"bandpass",1800,.8,.2)}if(s%2===1)I.hat(d,t,.03,.03);if(s===10)I.tom(d,t,38,.12);
     if(s%4===0)this.wub(d,(s===12?c[2]:c[0])-24,t,sd*4,.07);
-    if(s===2||s===6||s===10||s===14)I.pluck(d,c[(s>>2)%3]+24,t,sd*.5,.06,.15);
-    if(s===0&&bar%2===0)I.pad(d,c.map(x=>x+12),t,sd*16,.016,2000);
-    for(const [st,m,l] of this.mel[bar])if(st===s)I.lead(d,m,t,sd*l*.9,.09);
+    if(s%4===2)V.rhy(d,c,bar,s,t,sd);
+    if(s===0&&bar%2===0)I.pad(d,c.map(x=>x+12),t,sd*16,.014,2000);
+    for(const [st,m,l] of this.mel[bar])if(st===s)V.ld(d,m,t,sd*l*.9);
     if(bar===7&&s===0)I.swell(d,t,sd*16,.05);return}
-   /* first pass: deep toms in a marching pattern, kick on the beat, snare-clap on 2 and 4 */
-   if(s%4===0)I.kick(d,t,.16);if([0,3,6,10].includes(s))I.tom(d,t,38+(s===6?5:0),.16);if(s===4||s===12)I.clap(d,t,.07);if(s%2===1)I.hat(d,t,.02,.03);if(bar%4===3&&bar!==7&&s>=12)I.tom(d,t,45+(s-12)*3,.14);
-   /* staccato strings and bass */
-   if(s%2===0)I.pluck(d,c[(s>>1)%3]+12,t,sd*.8,.075,.2);if(s%2===0)I.bass(d,c[0]-12,t,sd*1.6,.075,900);
-   if(s===0)I.pad(d,c.map(x=>x+12),t,sd*16,.02,1600);if(bar===7&&s===0)I.swell(d,t,sd*16,.07);
-   if(s===8&&bar%2===0)I.bell(d,c[2]+24,t,.06,1.6,.5)}},
+   /* first pass: the world's own band */
+   if(!(bar===7&&s>=8))V.perc(d,bar,s,t,sd);
+   V.rhy(d,c,bar,s,t,sd);if(s%2===0)I.bass(d,c[0]-12,t,sd*1.6,.07,900);
+   if(s===0)I.pad(d,c.map(x=>x+12),t,sd*16,.018,1600);if(bar===7&&s===0)I.swell(d,t,sd*16,.07);
+   if(bar>=4)for(const [st,m,l] of this.mel[bar])if(st===s)V.ld(d,m,t,sd*l*.9*.8);
+   V.col(d,c,bar,s,t,sd)}},
  map:{n:"Explore",bpm:118,bars:8,chords:[CH(48,"maj"),CH(55,"maj"),CH(57,"min"),CH(53,"maj"),CH(48,"maj"),CH(55,"maj"),CH(53,"maj"),CH(55,"maj")],
   mel:[[[0,67,2],[2,72,2],[4,76,4],[8,74,2],[10,72,2],[12,74,4]],[[0,71,6],[6,67,2],[8,74,4],[12,79,4]],[[0,76,2],[2,74,2],[4,72,4],[8,69,2],[10,72,2],[12,76,4]],[[0,77,6],[6,76,2],[8,74,8]],
        [[0,79,2],[2,77,2],[4,76,4],[8,72,2],[10,76,2],[12,79,4]],[[0,83,4],[4,81,2],[6,79,2],[8,74,8]],[[0,77,2],[2,76,2],[4,77,4],[8,81,4],[12,79,4]],[[0,79,4],[4,77,2],[6,74,2],[8,74,4],[12,71,4]]],
