@@ -11,7 +11,7 @@
     'kit.js': [57665, 48225, 51314],
   };
   // how large a species stands on its card, and which way it turns (default: 1, 0.45)
-  const POSE = { 48225: [0.86, 0.3], 51314: [0.86, 0.3], 339382: [0.85, 0.4], 67707: [0.85, 0.4], 57665: [1, 0.55], 47382: [0.9, 0.12], 60075: [0.82, 0.4], 153855: [0.86, 0.4], 85034: [0.88, 0.4], 126780: [0.88, 0.4], 424292: [0.9, 0.4], 53995: [0.9, 0.5], 54031: [0.9, 0.5] };
+  const POSE = { 48225: [0.86, 0.3], 51314: [0.86, 0.3], 339382: [0.85, 0.4], 67707: [0.85, 0.4], 57665: [0.95, 0.95], 47382: [0.9, 0.12], 60075: [0.82, 0.4], 153855: [0.86, 0.4], 85034: [0.88, 0.4], 126780: [0.88, 0.4], 424292: [0.9, 0.4], 53995: [0.9, 0.5], 54031: [0.9, 0.5] };
   const FILE = {}; for (const f in FILES) for (const id of FILES[f]) FILE[id] = f;
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), scripts = {}, models = new Map();
   let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false;

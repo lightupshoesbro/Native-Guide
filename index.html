@@ -5235,7 +5235,7 @@ function gmRender(B){try{if(GMX&&GMX.g==="cmp")window.__cmpW=GMX.w|0}catch(e){}i
 const _gmRS0=renderStudy;
 renderStudy=function(B){if(GMX){gmRender(B);return}_gmRS0(B);B.insertAdjacentHTML("afterbegin",gmHubCard());
   B.querySelectorAll("[data-gm]").forEach(b=>b.onclick=()=>{GMX={g:b.dataset.gm,w:0,v:"map"};const G=gmGame();for(let i=G.worlds.length-1;i>0;i--)if(gmWOpen(G.k,i)&&gmWClear(G.k,i)<GM_NST){GMX.w=i;break}gmFx("open");renderHunt();window.scrollTo(0,0)})};
-window.__gm={cmpAI,cmpPlace,cmpRival,CMP_W,cmpScore,get cmp(){return GMX&&GMX.cmp},cards:()=>CMPS,cmpReward:cmpCardReward,get state(){return GMX},get saved(){return GMS},stage:(g,w,s)=>(g==="link"?gmLinkStage:g==="web"?gmWebStage:g==="sea"?gmSeaStage:gmHabStage)(w,s),roles:gmRoles,webPool:w=>gmWebPool(GM_GAMES[1].worlds[w]),sea:gmSeaData,games:GM_GAMES};
+window.__gm={cmpAI,cmpPlace,cmpRival,CMP_W,cmpScore,CMP_CARDS,get cmp(){return GMX&&GMX.cmp},cards:()=>CMPS,cmpReward:cmpCardReward,get state(){return GMX},get saved(){return GMS},stage:(g,w,s)=>(g==="link"?gmLinkStage:g==="web"?gmWebStage:g==="sea"?gmSeaStage:gmHabStage)(w,s),roles:gmRoles,webPool:w=>gmWebPool(GM_GAMES[1].worlds[w]),sea:gmSeaData,games:GM_GAMES};
 
 /* Aero layer: bubbles, bursts and entrance animations. Wraps existing functions without changing what they do. */
 (function(){

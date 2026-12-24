@@ -260,9 +260,11 @@
     // wing covers: velvety green, tan along the outer edge and tip
     const ew = curve([[0, 0.98], [0.1, 1.1], [0.2, 1.1], [0.32, 1.045], [0.6, 1.0], [0.8, 0.86], [0.93, 0.6], [1, 0.36]]);
     const eh = curve([[0, 0.5], [0.12, 0.6], [0.4, 0.64], [0.7, 0.54], [0.9, 0.32], [1, 0.1]]);
+    // each cover has a scooped notch low on its side: closed, it is a dark slit under a tan lip; in flight the hind wing comes out of it
+    const notch = v => smooth(0.08, 0.2, v) * smooth(0.64, 0.44, v);
     for (const s of [1, -1]) {
       const fn = (u, v) => {
-        const a = u * 1.72, w = ew(v), h = eh(v);
+        const a = u * (1.72 - 0.27 * notch(v)), w = ew(v), h = eh(v);
         const x = Math.pow(Math.abs(Math.sin(Math.min(a, Math.PI / 2))), 0.82) * w - Math.max(0, a - Math.PI / 2) * 0.12;
         const y = (a < Math.PI / 2 ? Math.pow(Math.cos(a), 0.72) : -(a - Math.PI / 2) * 1.1) * h - 0.05 * Math.exp(-u * 26);
         return V(s * (x + 0.012), 0.84 + y, 0.42 - v * 2.02 + 0.1 * u * (1 - v) - 0.12 * Math.sin(u * 2.2) * smooth(0.8, 1, v));
@@ -274,7 +276,11 @@
         return mix(c, mix(tan, tanLt, u), Math.max(edge, tip) * 0.95);
       };
       const f2 = s > 0 ? fn : (u, v) => fn(1 - u, v), c2 = s > 0 ? col : (u, v) => col(1 - u, v);
-      body.add(mesh(sheet(f2, 26, 44, 0.07, c2), velvet, ink));
+      body.add(mesh(sheet(f2, 26, 60, 0.07, c2), velvet, ink));
+      const along = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
+      // the pocket behind the slit, then the raised lip that frames it
+      body.add(mesh(limb(along(9, q => { const v = lerp(0.08, 0.64, q), p = fn(1, v); return V(p.x - s * 0.085, 0.83, p.z); }), [0.03, 0.15, 0.17, 0.15, 0.03], (u, v) => mix(C('#1a1210'), C('#33201a'), 0.5 + 0.5 * Math.sin(v * 40)), { nu: 12, nv: 30, flat: 1 }), paint({ rimK: 0.05 }), null));
+      body.add(mesh(limb(along(15, q => { const p = fn(1, lerp(0.05, 0.68, q)); return V(p.x + s * 0.025, p.y, p.z); }), [0.02, 0.05, 0.056, 0.05, 0.02], tanLt, { nu: 9, nv: 44 }), shiny, ink, 0.01));
     }
 
     // thorax shield: trapezoid, with the rear lobe that hides the little triangle between the wings
@@ -342,14 +348,16 @@
     // flight wings: they slide out from under closed covers, as in real flower chafers
     const wings = [], wm = paint({ opacity: 0.62, rimK: 0.5, rim: '#ffe9b0', double: true });
     for (const s of [1, -1]) {
-      const g = new THREE.Group(); g.position.set(s * 0.85, 0.98, 0.02);
+      const g = new THREE.Group(); g.position.set(s * 0.92, 0.865, -0.12);
       const wfn = (u, v) => {
-        const lead = 0.22 * Math.sin(v * Math.PI * 0.85), ch = curve([[0, 0.25], [0.3, 0.7], [0.65, 0.88], [0.9, 0.55], [1, 0.12]])(v);
+        const lead = 0.22 * Math.sin(v * Math.PI * 0.85), ch = curve([[0, 0.24], [0.1, 0.27], [0.32, 0.7], [0.65, 0.88], [0.9, 0.55], [1, 0.12]])(v);
         return V(s * v * 2.35, 0.12 * Math.sin(v * 3) - 0.05 * Math.sin(u * 9), lead - u * ch - 0.35 * v * v);
       };
       const vein = (u, v) => mix(C('#d9a05a'), C('#7b4a26'), Math.max(smooth(0.1, 0, u), smooth(0.9, 1, Math.abs(Math.cos(u * 10 - v * 2.4))) * 0.8));
       const w = mesh(sheet(s > 0 ? wfn : (u, v) => wfn(1 - u, v), 24, 24, 0.015, s > 0 ? vein : (u, v) => vein(1 - u, v)), wm, null);
-      w.castShadow = false; g.add(w); g.visible = false; g.userData.s = s; body.add(g); wings.push(g);
+      w.castShadow = false; g.add(w);
+      // the stout amber hinge that ties the wing's front edge into the slit
+      g.add(mesh(limb([V(-s * 0.06, 0, -0.03), V(s * 0.2, 0.02, 0.0), V(s * 0.62, 0.07, 0.1), V(s * 1.15, 0.12, 0.17)], [0.07, 0.06, 0.036, 0.012], (u, v) => mix(C('#6b3a1c'), C('#c98a48'), v), { nu: 8, nv: 20 }), shiny, ink, 0.008)); g.visible = false; g.userData.s = s; body.add(g); wings.push(g);
     }
 
     // base: garden soil and half a ripe fig
@@ -578,12 +586,14 @@
     G.add(base);
 
     // spores: white dust that drops from the gills and drifts
-    const n = 260, sp = new Float32Array(n * 3), seeds = [], rr = rng(77);
-    for (let i = 0; i < n; i++) seeds.push([rr() * TAU, Math.sqrt(0.08 + rr() * 0.85) * 1.4, rr() * 1.6, 0.7 + rr() * 0.8, rr() * 6]);
+    const BEATS_ = 4, n = 420, sp = new Float32Array(n * 3), seeds = [], rr = rng(77);
+    for (let i = 0; i < n; i++) seeds.push([rr() * TAU, Math.sqrt(0.08 + rr() * 0.85) * 1.4, Math.floor(rr() * BEATS_) * 0.78 + 0.42 + rr() * 0.16, 0.7 + rr() * 0.8, rr() * 6]);
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-    const sm = new THREE.PointsMaterial({ color: '#fffdf2', size: 0.055, transparent: true, opacity: 0, depthWrite: false });
+    const sm = new THREE.PointsMaterial({ color: '#fffdf2', size: 0.07, transparent: true, opacity: 0, depthWrite: false });
     const dust = new THREE.Points(sg, sm); dust.frustumCulled = false; dust.visible = false; G.add(dust);
 
+    // the ripe cap beats like a slow bellows; every beat squeezes out a puff of spores
+    const BEAT = 0.78, BEATS = 5, beat = e => { const n = Math.floor(e / BEAT), q = e / BEAT - n; return e < 0 || n >= BEATS ? 0 : (q < 0.36 ? -0.45 * Math.sin(q / 0.36 * Math.PI) : Math.sin((q - 0.36) / 0.64 * Math.PI) * (1 - 0.25 * q)) * (1 - n * 0.09); };
     let start = -99, now = 0;
     return {
       group: G, base, get acting() { return now - start < 4.6; },
@@ -591,16 +601,16 @@
       update(t) {
         now = t; const e = t - start, on = e < 4.6, kick = e < 1.1 ? Math.sin(e * 17) * Math.exp(-e * 4.5) : 0;
         shrooms.forEach((g, i) => {
-          const b = Math.sin(t * 1.5 + g.userData.ph) * 0.008 - kick * (i ? 0.05 : 0.09), r = g.userData.rot;
-          g.userData.top.scale.set(1 - b * 0.7, 1 + b * 1.6, 1 - b * 0.7);
+          const b = Math.sin(t * 1.5 + g.userData.ph) * 0.008 - kick * (i ? 0.05 : 0.09), r = g.userData.rot, p = beat(e) * (i ? 0.25 : 1);
+          g.userData.top.scale.set((1 - b * 0.7) * (1 + 0.13 * p), (1 + b * 1.6) * (1 - 0.3 * p), (1 - b * 0.7) * (1 + 0.13 * p));
           g.rotation.set(r.x + Math.sin(t * 0.8 + i) * 0.012, r.y, r.z + Math.cos(t * 0.7 + i * 2) * 0.012);
         });
         egg.scale.set(1, 1 + Math.sin(t * 1.7) * 0.012 + kick * 0.05, 1);
         dust.visible = on;
         if (on) {
           for (let i = 0; i < n; i++) {
-            const [a, r, d, s, ph] = seeds[i], k = Math.max(0, e - d * 0.6), y = 1.9 - k * s * 0.62;
-            const w = k * 0.32; sp.set([0.15 + Math.cos(a + k * 0.35) * r + w + Math.sin(k * 2 + ph) * 0.1, k ? Math.max(0.05, y) : -9, -0.12 + Math.sin(a + k * 0.35) * r + Math.cos(k * 1.7 + ph) * 0.1], i * 3);
+            const [a, r, d, s, ph] = seeds[i], k = Math.max(0, e - d), y = 1.9 - 0.1 * (1 - Math.exp(-k * 6)) - k * s * 0.62;
+            const w = k * 0.32, R = r * (1 + 0.28 * (1 - Math.exp(-k * 3))); sp.set([0.15 + Math.cos(a + k * 0.35) * R + w + Math.sin(k * 2 + ph) * 0.1, k ? Math.max(0.05, y) : -9, -0.12 + Math.sin(a + k * 0.35) * R + Math.cos(k * 1.7 + ph) * 0.1], i * 3);
           }
           sg.attributes.position.needsUpdate = true; sm.opacity = 0.95 * smooth(4.6, 3.2, e);
         }
@@ -660,6 +670,14 @@
 
   const list = {}, reg = (id, fn) => { list[id] = fn; };
   reg(57665, beetle); reg(48225, poppy); reg(51314, amanita);
-  Object.assign(K, { V, C, clamp, lerp, smooth, mix, TAU, rng, curve, paint, mesh, skin, sheet, limb, ball, at, join, puck, pebbles, weld, build, tex, pic, fuzz, actor, eye, glintM });
+  // one jointed leg from the hip (0,0,0) to a foot at f, with a raised knee, a claw pair and optional spines
+  function leg(f, kn, R, col, o = {}) {
+    const P = (k, y) => V(f.x * k, y, f.z * k), pts = [V(0, 0, 0), P(0.24, kn * 0.6), P(0.5, kn), P(0.6, lerp(kn, f.y, 0.3)), P(0.85, f.y * 0.9), P(0.94, f.y + 0.01), P(1.1, f.y)], rad = (o.r || [0.85, 1.15, 0.8, 0.7, 0.58, 0.42, 0.3]).map(q => q * R), d = f.clone().setY(0).normalize();
+    const parts = [limb(pts, rad, (u, v) => C(typeof col === 'function' ? col(v) : col), { nv: 40, nu: 8, cap: 0.03 })], cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    for (const c of [1, -1]) parts.push(limb([pts[6], pts[6].clone().addScaledVector(d, 0.07).add(V(-d.z * c * 0.045, 0, d.x * c * 0.045))], [R * 0.26, 0.004], C(o.claw || '#17131a'), { nu: 5, nv: 3 }));
+    for (let i = 0; i < (o.spines || 0); i++) { const p = cv.getPointAt(0.45 + i / o.spines * 0.4); parts.push(limb([p, p.clone().add(V(0, -0.02, 0)).addScaledVector(d, 0.09).add(V(-d.z * 0.05 * (i % 2 ? 1 : -1), 0, d.x * 0.05 * (i % 2 ? 1 : -1)))], [0.014, 0.003], C(o.claw || '#17131a'), { nu: 4, nv: 2 })); }
+    return join(parts);
+  }
+  Object.assign(K, { V, C, clamp, lerp, smooth, mix, TAU, rng, curve, paint, mesh, skin, sheet, limb, ball, at, join, puck, pebbles, weld, build, tex, pic, fuzz, actor, eye, glintM, leg });
   window.Species3D = { beetle, poppy, amanita, LIGHT, mats, inks, K, reg, list, make: id => list[id] && list[id]() };
 })();
