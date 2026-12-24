@@ -742,13 +742,13 @@ body.mapon .aerotabs,body:has(.detail.on) .aerotabs,body:has(.sheet.on) .aerotab
 :root[data-atab="vGoals"] .aerotabs button[aria-pressed="true"] span{color:#b8860b}
 </style><style>/* ===== Native Guide plus (Dec 23): review deck, look-alikes, surveys, portfolio, backup, polish ===== */
 :root{--px-glass:rgba(255,255,255,.62);--px-glass2:rgba(255,255,255,.82);--px-edge:rgba(255,255,255,.75);--px-ink:#14322a;--px-aqua:#1aa3c8;--px-leaf:#3f9b4f;--px-glow:0 8px 28px rgba(20,90,80,.16),inset 0 1px 0 rgba(255,255,255,.9)}
-@media (prefers-color-scheme:dark){:root{--px-glass:rgba(24,40,36,.62);--px-glass2:rgba(28,46,41,.86);--px-edge:rgba(160,230,210,.18);--px-ink:#e6f4ee;--px-glow:0 8px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--px-glass:rgba(24,40,36,.62);--px-glass2:rgba(28,46,41,.86);--px-edge:rgba(160,230,210,.18);--px-ink:#e6f4ee;--px-glow:0 8px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08)}}:root[data-theme="dark"]{--px-glass:rgba(24,40,36,.62);--px-glass2:rgba(28,46,41,.86);--px-edge:rgba(160,230,210,.18);--px-ink:#e6f4ee;--px-glow:0 8px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08)}
 /* tiles */
 .pxtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
 .pxtile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px 12px 12px;border-radius:20px;border:1px solid var(--px-edge);color:var(--px-ink);font:inherit;cursor:pointer;overflow:hidden;box-shadow:var(--px-glow);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);transition:transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
 .pxtile.rev{background:linear-gradient(150deg,rgba(150,225,255,.75),rgba(255,255,255,.55) 55%,rgba(120,210,190,.55))}
 .pxtile.look{background:linear-gradient(150deg,rgba(200,240,170,.78),rgba(255,255,255,.55) 55%,rgba(250,220,140,.5))}
-@media (prefers-color-scheme:dark){.pxtile.rev{background:linear-gradient(150deg,rgba(30,90,120,.8),rgba(24,40,36,.6) 60%,rgba(30,90,80,.6))}.pxtile.look{background:linear-gradient(150deg,rgba(60,100,40,.8),rgba(24,40,36,.6) 60%,rgba(110,90,30,.55))}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pxtile.rev{background:linear-gradient(150deg,rgba(30,90,120,.8),rgba(24,40,36,.6) 60%,rgba(30,90,80,.6))}:root:not([data-theme="light"]) .pxtile.look{background:linear-gradient(150deg,rgba(60,100,40,.8),rgba(24,40,36,.6) 60%,rgba(110,90,30,.55))}}:root[data-theme="dark"] .pxtile.rev{background:linear-gradient(150deg,rgba(30,90,120,.8),rgba(24,40,36,.6) 60%,rgba(30,90,80,.6))}:root[data-theme="dark"] .pxtile.look{background:linear-gradient(150deg,rgba(60,100,40,.8),rgba(24,40,36,.6) 60%,rgba(110,90,30,.55))}
 .pxtile::after{content:"";position:absolute;left:-40%;top:-120%;width:60%;height:300%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:rotate(20deg);animation:pxshine 5.5s ease-in-out infinite}
 .pxtile.look::after{animation-delay:2.7s}
 .pxtile:active{transform:scale(.96)}
@@ -820,7 +820,7 @@ body.mapon .aerotabs,body:has(.detail.on) .aerotabs,body:has(.sheet.on) .aerotab
 .pxadd{display:flex;flex-wrap:wrap;gap:8px}
 .pxkpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .pxkpis span{display:flex;flex-direction:column;font-size:11.5px;opacity:.85;padding:8px 4px;border-radius:14px;background:rgba(255,255,255,.4)}
-@media (prefers-color-scheme:dark){.pxkpis span{background:rgba(255,255,255,.06)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pxkpis span{background:rgba(255,255,255,.06)}}:root[data-theme="dark"] .pxkpis span{background:rgba(255,255,255,.06)}
 .pxkpis b{font-size:24px;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#1aa3c8,#2f9e64);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pxgo{width:100%;padding:12px;font-size:15px}.pxgo.done{background:linear-gradient(180deg,#6be0a0,#2f9e64)}
 .pxchart{width:100%;height:auto;overflow:visible}
@@ -844,7 +844,7 @@ body.mapon .aerotabs,body:has(.detail.on) .aerotabs,body:has(.sheet.on) .aerotab
 #jSeg{overflow-x:auto;scrollbar-width:none;max-width:100%}#jSeg::-webkit-scrollbar{display:none}#jSeg button{flex:0 0 auto}
 /* portfolio card + document */
 .pxpfc{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(255,240,200,.8),rgba(255,255,255,.6));border:1px solid var(--px-edge);box-shadow:var(--px-glow);animation:pxrise .4s both}
-@media (prefers-color-scheme:dark){.pxpfc{background:linear-gradient(135deg,rgba(90,70,20,.6),rgba(24,40,36,.6))}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pxpfc{background:linear-gradient(135deg,rgba(90,70,20,.6),rgba(24,40,36,.6))}}:root[data-theme="dark"] .pxpfc{background:linear-gradient(135deg,rgba(90,70,20,.6),rgba(24,40,36,.6))}
 .pxpfc>div:nth-child(2){flex:1;display:flex;flex-direction:column}.pxpfc small{font-size:12px;opacity:.8;line-height:1.35}
 #pxPf{position:fixed;inset:0;z-index:9500;background:#e9ece8;overflow-y:auto;-webkit-overflow-scrolling:touch;opacity:0;visibility:hidden;transform:translateY(30px);transition:.35s cubic-bezier(.2,1,.3,1)}
 #pxPf.on{opacity:1;visibility:visible;transform:none}
@@ -903,7 +903,7 @@ html.aero-calm .msrow,html.aero-calm .pxopt,html.aero-calm .pxchip,html.aero-cal
 html.aero-calm .pxline{animation:none;stroke-dashoffset:0}html.aero-calm .pxring .fg{animation:none;stroke-dashoffset:var(--off)}
 .pxtiles{grid-template-columns:1fr 1fr}.pxtile.hab{grid-column:1/-1;flex-direction:row;align-items:center;gap:10px;background:linear-gradient(150deg,rgba(255,220,170,.75),rgba(255,255,255,.55) 50%,rgba(150,210,140,.6))}
 .pxtile.hab small{margin-left:auto}
-@media (prefers-color-scheme:dark){.pxtile.hab{background:linear-gradient(150deg,rgba(120,80,30,.7),rgba(24,40,36,.6) 55%,rgba(40,90,50,.6))}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pxtile.hab{background:linear-gradient(150deg,rgba(120,80,30,.7),rgba(24,40,36,.6) 55%,rgba(40,90,50,.6))}}:root[data-theme="dark"] .pxtile.hab{background:linear-gradient(150deg,rgba(120,80,30,.7),rgba(24,40,36,.6) 55%,rgba(40,90,50,.6))}
 .pxhlist{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
 .pxhrow{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;border:1px solid var(--px-edge);background:var(--px-glass2);color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:var(--px-glow);animation:pxrise .35s both}
 .pxhrow.t4{background:linear-gradient(150deg,rgba(255,230,150,.7),var(--px-glass2))}
@@ -912,7 +912,7 @@ html.aero-calm .pxline{animation:none;stroke-dashoffset:0}html.aero-calm .pxring
 .pxhhead .pxti.big{font-size:52px}
 
 .pxtile.terms{grid-column:1/-1;background:linear-gradient(150deg,rgba(255,225,170,.8),rgba(255,255,255,.55) 55%,rgba(190,170,255,.5))}
-@media (prefers-color-scheme:dark){.pxtile.terms{background:linear-gradient(150deg,rgba(120,90,30,.8),rgba(24,40,36,.6) 60%,rgba(70,60,120,.6))}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pxtile.terms{background:linear-gradient(150deg,rgba(120,90,30,.8),rgba(24,40,36,.6) 60%,rgba(70,60,120,.6))}}:root[data-theme="dark"] .pxtile.terms{background:linear-gradient(150deg,rgba(120,90,30,.8),rgba(24,40,36,.6) 60%,rgba(70,60,120,.6))}
 .pxtile.terms::after{animation-delay:1.3s}
 .pxtsearch{width:100%;margin:10px 0 4px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--px-glass2);color:inherit;font:inherit}
 .pxtdef{padding:8px 10px;border-radius:12px;background:var(--px-glass2);margin:6px 0;text-align:left;animation:pxrise .3s both}.pxtdef p{margin:3px 0 0;font-size:13px;line-height:1.35}.pxtdef small{opacity:.7}
@@ -927,7 +927,7 @@ html.aero-calm .pxline{animation:none;stroke-dashoffset:0}html.aero-calm .pxring
 .pxopt.pxtopt{font-weight:700}
 .pxtiles{grid-auto-flow:row dense}
 .pxtile.hab.top{background:linear-gradient(150deg,rgba(150,215,240,.8),rgba(255,255,255,.55) 52%,rgba(190,150,110,.55))}
-@media (prefers-color-scheme:dark){.pxtile.hab.top{background:linear-gradient(150deg,rgba(30,80,110,.75),rgba(24,40,36,.6) 55%,rgba(90,65,40,.6))}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pxtile.hab.top{background:linear-gradient(150deg,rgba(30,80,110,.75),rgba(24,40,36,.6) 55%,rgba(90,65,40,.6))}}:root[data-theme="dark"] .pxtile.hab.top{background:linear-gradient(150deg,rgba(30,80,110,.75),rgba(24,40,36,.6) 55%,rgba(90,65,40,.6))}
 .pxtile.hab.top::after{animation-delay:.7s}
 </style><script>
 (()=>{
