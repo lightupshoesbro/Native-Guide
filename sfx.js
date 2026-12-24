@@ -100,16 +100,27 @@ const TR={
  g_comp:{n:"Rival Ridge",bpm:128,bars:8,chords:[CH(50,"min"),CH(46,"maj"),CH(53,"maj"),CH(48,"maj"),CH(50,"min"),CH(46,"maj"),CH(43,"min"),CH(45,"dom7")],
   mel:[[[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,2],[14,76,2]],[[0,74,6],[6,72,2],[8,70,4],[12,72,4]],[[0,77,3],[3,81,3],[6,84,2],[8,82,4],[12,81,4]],[[0,79,6],[6,76,2],[8,72,8]],
        [[0,74,3],[3,77,3],[6,81,2],[8,86,4],[12,84,2],[14,82,2]],[[0,81,6],[6,79,2],[8,77,4],[12,74,4]],[[0,79,4],[4,77,2],[6,74,2],[8,70,4],[12,74,4]],[[0,73,4],[4,76,4],[8,79,4],[12,81,4]]],
+  /* every second pass is the DROP: a snare-roll build and a 2-step gap end the first pass, then a big hit, heavy four-on-the-floor and a wobbling sub bass under the brass lead */
+  wub(d,m,t,dur,v){const o=A.createOscillator(),o2=A.createOscillator(),f=A.createBiquadFilter(),g=out(d,0);o.type="sawtooth";o2.type="square";o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*1.005;f.type="lowpass";f.Q.value=9;
+   const n=4,seg=dur/n;for(let k=0;k<n;k++){f.frequency.setValueAtTime(180,t+k*seg);f.frequency.exponentialRampToValueAtTime(1500,t+k*seg+seg*.45);f.frequency.exponentialRampToValueAtTime(180,t+(k+1)*seg)}
+   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+dur*.9);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(f);o2.connect(f);f.connect(g);o.start(t);o2.start(t);o.stop(t+dur+.02);o2.stop(t+dur+.02)},
   step(d,bar,s,t,sd){const c=this.chords[bar];const half=this.loop%2;
-   /* drums: deep toms in a marching pattern, kick on the beat, snare-clap on 2 and 4 */
-   if(s%4===0)I.kick(d,t,.16);if([0,3,6,10].includes(s))I.tom(d,t,38+(s===6?5:0),.16);if(s===4||s===12)I.clap(d,t,.07);if(s%2===1)I.hat(d,t,.02,.03);if(bar%4===3&&s>=12)I.tom(d,t,45+(s-12)*3,.14);
-   /* staccato strings: plucked 8ths on the chord */
+   const gap=!half&&bar===7&&s>=14;if(gap)return;
+   if(!half&&bar===7&&s>=8){I.clap(d,t,.03+(s-8)*.012);if(s%2===0)I.tom(d,t,40+(s-8)*2,.12);I.hat(d,t,.03,.02)}
+   if(half){/* the drop */
+    if(bar===0&&s===0){I.kick(d,t,.32);I.tom(d,t,28,.2);I.noise(d,t,1.4,.07,"highpass",5000,.7,.6);I.swell(d,t,sd*2,.05)}
+    if(s%4===0)I.kick(d,t,.24);if(s===4||s===12){I.clap(d,t,.11);I.noise(d,t,.12,.05,"bandpass",1800,.8,.2)}if(s%2===1)I.hat(d,t,.03,.03);if(s===10)I.tom(d,t,38,.12);
+    if(s%4===0)this.wub(d,(s===12?c[2]:c[0])-24,t,sd*4,.07);
+    if(s===2||s===6||s===10||s===14)I.pluck(d,c[(s>>2)%3]+24,t,sd*.5,.06,.15);
+    if(s===0&&bar%2===0)I.pad(d,c.map(x=>x+12),t,sd*16,.016,2000);
+    for(const [st,m,l] of this.mel[bar])if(st===s)I.lead(d,m,t,sd*l*.9,.09);
+    if(bar===7&&s===0)I.swell(d,t,sd*16,.05);return}
+   /* first pass: deep toms in a marching pattern, kick on the beat, snare-clap on 2 and 4 */
+   if(s%4===0)I.kick(d,t,.16);if([0,3,6,10].includes(s))I.tom(d,t,38+(s===6?5:0),.16);if(s===4||s===12)I.clap(d,t,.07);if(s%2===1)I.hat(d,t,.02,.03);if(bar%4===3&&bar!==7&&s>=12)I.tom(d,t,45+(s-12)*3,.14);
+   /* staccato strings and bass */
    if(s%2===0)I.pluck(d,c[(s>>1)%3]+12,t,sd*.8,.075,.2);if(s%2===0)I.bass(d,c[0]-12,t,sd*1.6,.075,900);
-   /* choir-like pad and swells */
-   if(s===0)I.pad(d,c.map(x=>x+12),t,sd*16,.02,1600);if(bar===7&&s===0)I.swell(d,t,sd*16,.06);
-   /* brass-like lead on the second pass */
-   if(half)for(const [st,m,l] of this.mel[bar])if(st===s)I.lead(d,m,t,sd*l*.9,.085);
-   if(!half&&s===8&&bar%2===0)I.bell(d,c[2]+24,t,.06,1.6,.5)}},
+   if(s===0)I.pad(d,c.map(x=>x+12),t,sd*16,.02,1600);if(bar===7&&s===0)I.swell(d,t,sd*16,.07);
+   if(s===8&&bar%2===0)I.bell(d,c[2]+24,t,.06,1.6,.5)}},
  map:{n:"Explore",bpm:118,bars:8,chords:[CH(48,"maj"),CH(55,"maj"),CH(57,"min"),CH(53,"maj"),CH(48,"maj"),CH(55,"maj"),CH(53,"maj"),CH(55,"maj")],
   mel:[[[0,67,2],[2,72,2],[4,76,4],[8,74,2],[10,72,2],[12,74,4]],[[0,71,6],[6,67,2],[8,74,4],[12,79,4]],[[0,76,2],[2,74,2],[4,72,4],[8,69,2],[10,72,2],[12,76,4]],[[0,77,6],[6,76,2],[8,74,8]],
        [[0,79,2],[2,77,2],[4,76,4],[8,72,2],[10,76,2],[12,79,4]],[[0,83,4],[4,81,2],[6,79,2],[8,74,8]],[[0,77,2],[2,76,2],[4,77,4],[8,81,4],[12,79,4]],[[0,79,4],[4,77,2],[6,74,2],[8,74,4],[12,71,4]]],
