@@ -1,0 +1,2048 @@
+{
+"anat": {
+"n": "Arthropod anatomy",
+"ic": "🦗",
+"t": [
+[
+"Exoskeleton",
+"Exoskeleton"
+],
+[
+"Cuticle",
+"Cuticle"
+],
+[
+"Chitin",
+"Chitin"
+],
+[
+"Head (insect)",
+"Insect morphology"
+],
+[
+"Thorax (insect)",
+"Thorax (arthropod anatomy)"
+],
+[
+"Abdomen (insect)",
+"Abdomen"
+],
+[
+"Antenna",
+"Antenna"
+],
+[
+"Compound eye",
+"Compound eye"
+],
+[
+"Ommatidium",
+"Ommatidium"
+],
+[
+"Ocellus",
+"Ocellus"
+],
+[
+"Mandible (insect)",
+"Mandible (arthropod mouthpart)"
+],
+[
+"Maxilla (insect)",
+"Maxilla (arthropod mouthpart)"
+],
+[
+"Labium (insect)",
+"Labium (arthropod mouthpart)"
+],
+[
+"Labrum (insect)",
+"Labrum (arthropod mouthpart)"
+],
+[
+"Proboscis",
+"Proboscis"
+],
+[
+"Rostrum (insect)",
+"Rostrum (anatomy)"
+],
+[
+"Pronotum",
+"Pronotum"
+],
+[
+"Scutellum (insect)",
+"Scutellum (insect anatomy)"
+],
+[
+"Elytron",
+"Elytron"
+],
+[
+"Hemelytra",
+"Hemelytron"
+],
+[
+"Tegmen (insect)",
+"Tegmen"
+],
+[
+"Halteres",
+"Halteres"
+],
+[
+"Pterostigma",
+"Pterostigma"
+],
+[
+"Frenulum (insect)",
+"Wing coupling"
+],
+[
+"Insect wing",
+"Insect wing"
+],
+[
+"Coxa",
+"Coxa"
+],
+[
+"Femur (insect)",
+"Arthropod leg"
+],
+[
+"Tarsus (insect)",
+"Tarsus (skeleton)"
+],
+[
+"Arolium",
+"Arolium"
+],
+[
+"Pulvillus",
+"Pulvillus"
+],
+[
+"Spiracle (arthropod)",
+"Spiracle (arthropods)"
+],
+[
+"Tracheal system",
+"Insect respiratory system"
+],
+[
+"Cercus",
+"Cercus"
+],
+[
+"Ovipositor",
+"Ovipositor"
+],
+[
+"Corbicula",
+"Corbicula"
+],
+[
+"Scopa (bee)",
+"Scopa"
+],
+[
+"Petiole (insect anatomy)",
+"Petiole (insect anatomy)"
+],
+[
+"Gaster (insect anatomy)",
+"Gaster (insect anatomy)"
+],
+[
+"Prolegs",
+"Proleg"
+],
+[
+"Seta",
+"Seta"
+],
+[
+"Scale (insect anatomy)",
+"Scale (insect anatomy)"
+],
+[
+"Tympanal organ",
+"Tympanal organ"
+],
+[
+"Malpighian tubule system",
+"Malpighian tubule system"
+],
+[
+"Hemolymph",
+"Hemolymph"
+],
+[
+"Fat body",
+"Fat body"
+],
+[
+"Ecdysone",
+"Ecdysone"
+],
+[
+"Insect flight muscle",
+"Insect flight"
+],
+[
+"Sclerite",
+"Sclerite"
+],
+[
+"Instar",
+"Instar"
+]
+]
+},
+"life": {
+"n": "Life cycles and reproduction",
+"ic": "🥚",
+"t": [
+[
+"Metamorphosis",
+"Metamorphosis"
+],
+[
+"Holometabolism",
+"Holometabolism"
+],
+[
+"Hemimetabolism",
+"Hemimetabolism"
+],
+[
+"Ametabolism",
+"Ametabolous"
+],
+[
+"Hypermetamorphosis",
+"Hypermetamorphosis"
+],
+[
+"Larva",
+"Larva"
+],
+[
+"Nymph (biology)",
+"Nymph (biology)"
+],
+[
+"Naiad (insect)",
+"Nymph (biology)"
+],
+[
+"Pupa",
+"Pupa"
+],
+[
+"Prepupa",
+"Prepupa"
+],
+[
+"Chrysalis",
+"Chrysalis"
+],
+[
+"Cocoon (silk)",
+"Cocoon (silk)"
+],
+[
+"Puparium",
+"Puparium"
+],
+[
+"Imago",
+"Imago"
+],
+[
+"Teneral",
+"Teneral"
+],
+[
+"Ecdysis",
+"Ecdysis"
+],
+[
+"Exuviae",
+"Exuviae"
+],
+[
+"Diapause",
+"Diapause"
+],
+[
+"Overwintering",
+"Overwintering"
+],
+[
+"Voltinism",
+"Voltinism"
+],
+[
+"Univoltine",
+"Voltinism"
+],
+[
+"Parthenogenesis",
+"Parthenogenesis"
+],
+[
+"Polyembryony",
+"Polyembryony"
+],
+[
+"Haplodiploidy",
+"Haplodiploidy"
+],
+[
+"Ootheca",
+"Ootheca"
+],
+[
+"Oviparity",
+"Oviparity"
+],
+[
+"Viviparity",
+"Viviparity"
+],
+[
+"Ovoviviparity",
+"Ovoviviparity"
+],
+[
+"Spermatheca",
+"Spermatheca"
+],
+[
+"Spermatophore",
+"Spermatophore"
+],
+[
+"Nuptial gift",
+"Nuptial gift"
+],
+[
+"Sexual dimorphism",
+"Sexual dimorphism"
+],
+[
+"Caste (biology)",
+"Caste (eusociality)"
+],
+[
+"Queen (insect)",
+"Queen (insect)"
+],
+[
+"Alate",
+"Alate"
+],
+[
+"Nuptial flight",
+"Nuptial flight"
+],
+[
+"Gall wasp",
+"Gall wasp"
+],
+[
+"Gynandromorphism",
+"Gynandromorphism"
+],
+[
+"Polymorphism (biology)",
+"Polymorphism (biology)"
+],
+[
+"Eclosion",
+"Eclosion"
+]
+]
+},
+"behav": {
+"n": "Behavior and communication",
+"ic": "📣",
+"t": [
+[
+"Stridulation",
+"Stridulation"
+],
+[
+"Tymbal",
+"Tymbal"
+],
+[
+"Pheromone",
+"Pheromone"
+],
+[
+"Alarm signal",
+"Alarm signal"
+],
+[
+"Aposematism",
+"Aposematism"
+],
+[
+"Batesian mimicry",
+"Batesian mimicry"
+],
+[
+"Müllerian mimicry",
+"Müllerian mimicry"
+],
+[
+"Crypsis",
+"Crypsis"
+],
+[
+"Masquerade (camouflage)",
+"Mimicry"
+],
+[
+"Thanatosis",
+"Apparent death"
+],
+[
+"Autotomy",
+"Autotomy"
+],
+[
+"Reflex bleeding",
+"Reflex bleeding"
+],
+[
+"Deimatic behaviour",
+"Deimatic behaviour"
+],
+[
+"Phototaxis",
+"Phototaxis"
+],
+[
+"Thigmotaxis",
+"Thigmotaxis"
+],
+[
+"Eusociality",
+"Eusociality"
+],
+[
+"Presociality",
+"Presociality"
+],
+[
+"Trophallaxis",
+"Trophallaxis"
+],
+[
+"Stigmergy",
+"Stigmergy"
+],
+[
+"Swarm behaviour",
+"Swarm behaviour"
+],
+[
+"Lek mating",
+"Lek mating"
+],
+[
+"Hilltopping",
+"Hilltopping"
+],
+[
+"Mud-puddling",
+"Mud-puddling"
+],
+[
+"Mate guarding",
+"Mate guarding"
+],
+[
+"Ballooning (spider)",
+"Ballooning (spider)"
+],
+[
+"Nocturnality",
+"Nocturnality"
+],
+[
+"Diurnality",
+"Diurnality"
+],
+[
+"Crepuscular animal",
+"Crepuscular animal"
+],
+[
+"Territory (animal)",
+"Territory (animal)"
+],
+[
+"Courtship display",
+"Courtship display"
+],
+[
+"Bioluminescence",
+"Bioluminescence"
+],
+[
+"Kleptoparasitism",
+"Kleptoparasitism"
+],
+[
+"Brood parasite",
+"Brood parasite"
+],
+[
+"Trap-jaw ant",
+"Odontomachus"
+],
+[
+"Myrmecophily",
+"Myrmecophily"
+],
+[
+"Insect migration",
+"Insect migration"
+],
+[
+"Aggregation pheromone",
+"Aggregation pheromone"
+],
+[
+"Echolocation",
+"Echolocation"
+],
+[
+"Thermoregulation",
+"Thermoregulation"
+],
+[
+"Basking",
+"Basking"
+]
+]
+},
+"arach": {
+"n": "Spiders and other arachnids",
+"ic": "🕷️",
+"t": [
+[
+"Arachnid",
+"Arachnid"
+],
+[
+"Cephalothorax",
+"Cephalothorax"
+],
+[
+"Opisthosoma",
+"Opisthosoma"
+],
+[
+"Chelicerae",
+"Chelicerae"
+],
+[
+"Pedipalp",
+"Pedipalp"
+],
+[
+"Spinneret (spider)",
+"Spider silk"
+],
+[
+"Book lung",
+"Book lung"
+],
+[
+"Epigynum",
+"Epigynum"
+],
+[
+"Cribellum",
+"Cribellum"
+],
+[
+"Calamistrum",
+"Calamistrum"
+],
+[
+"Spider web",
+"Spider web"
+],
+[
+"Orb-weaver spider",
+"Orb-weaver spider"
+],
+[
+"Cobweb spider",
+"Theridiidae"
+],
+[
+"Funnel web",
+"Agelenidae"
+],
+[
+"Mygalomorphae",
+"Mygalomorphae"
+],
+[
+"Araneomorphae",
+"Araneomorphae"
+],
+[
+"Trapdoor spider",
+"Trapdoor spider"
+],
+[
+"Urticating hair",
+"Urticating hair"
+],
+[
+"Molting",
+"Moulting"
+],
+[
+"Pseudoscorpion",
+"Pseudoscorpion"
+],
+[
+"Harvestmen",
+"Opiliones"
+],
+[
+"Solifugae",
+"Solifugae"
+],
+[
+"Scorpion",
+"Scorpion"
+],
+[
+"Pectines",
+"Pectines"
+],
+[
+"Acari",
+"Mite"
+],
+[
+"Tick",
+"Tick"
+],
+[
+"Myriapoda",
+"Myriapoda"
+],
+[
+"Centipede",
+"Centipede"
+],
+[
+"Millipede",
+"Millipede"
+],
+[
+"Ozopore",
+"Millipede"
+],
+[
+"Woodlouse",
+"Woodlouse"
+],
+[
+"Conglobation",
+"Conglobation"
+]
+]
+},
+"eat": {
+"n": "Feeding and interactions",
+"ic": "🍃",
+"t": [
+[
+"Herbivore",
+"Herbivore"
+],
+[
+"Phytophagy",
+"Herbivore"
+],
+[
+"Predation",
+"Predation"
+],
+[
+"Parasitoid",
+"Parasitoid"
+],
+[
+"Idiobiont",
+"Idiobiont"
+],
+[
+"Koinobiont",
+"Koinobiont"
+],
+[
+"Hyperparasite",
+"Hyperparasite"
+],
+[
+"Endoparasite",
+"Endoparasite"
+],
+[
+"Ectoparasite",
+"Ectoparasite"
+],
+[
+"Detritivore",
+"Detritivore"
+],
+[
+"Saprotrophic nutrition",
+"Saprotrophic nutrition"
+],
+[
+"Mycophagy",
+"Mycophagy"
+],
+[
+"Nectarivore",
+"Nectarivore"
+],
+[
+"Granivore",
+"Granivore"
+],
+[
+"Frugivore",
+"Frugivore"
+],
+[
+"Monophagy",
+"Monophagous"
+],
+[
+"Oligophagy",
+"Oligophagous"
+],
+[
+"Polyphagy",
+"Polyphagous"
+],
+[
+"Generalist and specialist species",
+"Generalist and specialist species"
+],
+[
+"Host plant",
+"Host plant"
+],
+[
+"Gall",
+"Gall"
+],
+[
+"Leaf miner",
+"Leaf miner"
+],
+[
+"Honeydew (secretion)",
+"Honeydew (secretion)"
+],
+[
+"Sap-sucking insect",
+"Hemiptera"
+],
+[
+"Mutualism (biology)",
+"Mutualism (biology)"
+],
+[
+"Commensalism",
+"Commensalism"
+],
+[
+"Parasitism",
+"Parasitism"
+],
+[
+"Symbiosis",
+"Symbiosis"
+],
+[
+"Endosymbiont",
+"Endosymbiont"
+],
+[
+"Amensalism",
+"Amensalism"
+],
+[
+"Competition (biology)",
+"Competition (biology)"
+],
+[
+"Intraguild predation",
+"Intraguild predation"
+],
+[
+"Phoresis",
+"Phoresis"
+],
+[
+"Inquiline",
+"Inquiline"
+],
+[
+"Myrmecochory",
+"Myrmecochory"
+],
+[
+"Biological pest control",
+"Biological pest control"
+],
+[
+"Integrated pest management",
+"Integrated pest management"
+],
+[
+"Trophic cascade",
+"Trophic cascade"
+],
+[
+"Keystone species",
+"Keystone species"
+],
+[
+"Ecosystem engineer",
+"Ecosystem engineer"
+]
+]
+},
+"pstruct": {
+"n": "Plant structure and growth",
+"ic": "🌿",
+"t": [
+[
+"Rhizome",
+"Rhizome"
+],
+[
+"Stolon",
+"Stolon"
+],
+[
+"Tuber",
+"Tuber"
+],
+[
+"Corm",
+"Corm"
+],
+[
+"Bulb",
+"Bulb"
+],
+[
+"Lignotuber",
+"Lignotuber"
+],
+[
+"Burl",
+"Burl"
+],
+[
+"Taproot",
+"Taproot"
+],
+[
+"Fibrous root system",
+"Root"
+],
+[
+"Caudex",
+"Caudex"
+],
+[
+"Rosette (botany)",
+"Rosette (botany)"
+],
+[
+"Node (botany)",
+"Plant stem"
+],
+[
+"Axil",
+"Glossary of botanical terms"
+],
+[
+"Petiole (botany)",
+"Petiole (botany)"
+],
+[
+"Stipule",
+"Stipule"
+],
+[
+"Sessility (botany)",
+"Sessility (botany)"
+],
+[
+"Leaflet (botany)",
+"Leaf"
+],
+[
+"Pinnation",
+"Pinnation"
+],
+[
+"Palmate leaf",
+"Leaf shape"
+],
+[
+"Leaf margin",
+"Leaf"
+],
+[
+"Glabrous",
+"Glabrous"
+],
+[
+"Pubescence (botany)",
+"Trichome"
+],
+[
+"Trichome",
+"Trichome"
+],
+[
+"Glaucous",
+"Glaucous"
+],
+[
+"Stoma",
+"Stoma"
+],
+[
+"Sclerophyll",
+"Sclerophyll"
+],
+[
+"Succulent plant",
+"Succulent plant"
+],
+[
+"Crassulacean acid metabolism",
+"Crassulacean acid metabolism"
+],
+[
+"C4 carbon fixation",
+"C4 carbon fixation"
+],
+[
+"Deciduous",
+"Deciduous"
+],
+[
+"Drought deciduous",
+"Drought deciduous"
+],
+[
+"Evergreen",
+"Evergreen"
+],
+[
+"Annual plant",
+"Annual plant"
+],
+[
+"Biennial plant",
+"Biennial plant"
+],
+[
+"Perennial plant",
+"Perennial plant"
+],
+[
+"Subshrub",
+"Subshrub"
+],
+[
+"Geophyte",
+"Geophyte"
+],
+[
+"Xerophyte",
+"Xerophyte"
+],
+[
+"Hemiparasite",
+"Parasitic plant"
+],
+[
+"Haustorium",
+"Haustorium"
+],
+[
+"Mycorrhiza",
+"Mycorrhiza"
+],
+[
+"Root nodule",
+"Root nodule"
+],
+[
+"Nitrogen fixation",
+"Nitrogen fixation"
+],
+[
+"Thorns, spines, and prickles",
+"Thorns, spines, and prickles"
+],
+[
+"Latex",
+"Latex"
+],
+[
+"Bunchgrass",
+"Bunchgrass"
+]
+]
+},
+"flower": {
+"n": "Flowers and pollination",
+"ic": "🌸",
+"t": [
+[
+"Inflorescence",
+"Inflorescence"
+],
+[
+"Raceme",
+"Raceme"
+],
+[
+"Panicle",
+"Panicle"
+],
+[
+"Spike (botany)",
+"Spike (botany)"
+],
+[
+"Umbel",
+"Umbel"
+],
+[
+"Cyme",
+"Inflorescence"
+],
+[
+"Catkin",
+"Catkin"
+],
+[
+"Pseudanthium",
+"Pseudanthium"
+],
+[
+"Ray floret",
+"Pseudanthium"
+],
+[
+"Disc floret",
+"Pseudanthium"
+],
+[
+"Involucre",
+"Involucre"
+],
+[
+"Phyllary",
+"Involucre"
+],
+[
+"Bract",
+"Bract"
+],
+[
+"Sepal",
+"Sepal"
+],
+[
+"Petal",
+"Petal"
+],
+[
+"Calyx",
+"Sepal"
+],
+[
+"Corolla",
+"Petal"
+],
+[
+"Perianth",
+"Perianth"
+],
+[
+"Tepal",
+"Tepal"
+],
+[
+"Stamen",
+"Stamen"
+],
+[
+"Anther",
+"Stamen"
+],
+[
+"Pistil",
+"Gynoecium"
+],
+[
+"Stigma (botany)",
+"Stigma (botany)"
+],
+[
+"Ovary (botany)",
+"Ovary (botany)"
+],
+[
+"Nectar",
+"Nectar"
+],
+[
+"Nectary",
+"Nectary"
+],
+[
+"Extrafloral nectar",
+"Extrafloral nectar"
+],
+[
+"Hypanthium",
+"Hypanthium"
+],
+[
+"Spur (botany)",
+"Spur (botany)"
+],
+[
+"Plant reproductive morphology",
+"Plant reproductive morphology"
+],
+[
+"Dioecy",
+"Dioecy"
+],
+[
+"Monoecy",
+"Monoecy"
+],
+[
+"Perfect flower",
+"Plant reproductive morphology"
+],
+[
+"Dichogamy",
+"Dichogamy"
+],
+[
+"Protandry",
+"Dichogamy"
+],
+[
+"Self-incompatibility",
+"Self-incompatibility"
+],
+[
+"Entomophily",
+"Entomophily"
+],
+[
+"Anemophily",
+"Anemophily"
+],
+[
+"Ornithophily",
+"Ornithophily"
+],
+[
+"Melittophily",
+"Melittophily"
+],
+[
+"Psychophily",
+"Psychophily"
+],
+[
+"Phalaenophily",
+"Moth pollination"
+],
+[
+"Buzz pollination",
+"Buzz pollination"
+],
+[
+"Nectar guide",
+"Nectar guide"
+],
+[
+"Pollinium",
+"Pollinium"
+],
+[
+"Oligolecty",
+"Oligolecty"
+],
+[
+"Polylecty",
+"Polylecty"
+],
+[
+"Floral constancy",
+"Flower constancy"
+],
+[
+"Nectar robbing",
+"Nectar robbing"
+],
+[
+"Pollination syndrome",
+"Pollination syndrome"
+],
+[
+"Pollen",
+"Pollen"
+]
+]
+},
+"seed": {
+"n": "Fruits, seeds and dispersal",
+"ic": "🌰",
+"t": [
+[
+"Achene",
+"Achene"
+],
+[
+"Cypsela",
+"Cypsela"
+],
+[
+"Pappus (botany)",
+"Pappus (flower structure)"
+],
+[
+"Samara (fruit)",
+"Samara (fruit)"
+],
+[
+"Nutlet",
+"Nut (fruit)"
+],
+[
+"Nut (fruit)",
+"Nut (fruit)"
+],
+[
+"Acorn",
+"Acorn"
+],
+[
+"Capsule (fruit)",
+"Capsule (fruit)"
+],
+[
+"Follicle (fruit)",
+"Follicle (fruit)"
+],
+[
+"Legume",
+"Legume"
+],
+[
+"Drupe",
+"Drupe"
+],
+[
+"Berry (botany)",
+"Berry (botany)"
+],
+[
+"Pome",
+"Pome"
+],
+[
+"Schizocarp",
+"Schizocarp"
+],
+[
+"Utricle (fruit)",
+"Utricle (fruit)"
+],
+[
+"Dehiscence (botany)",
+"Dehiscence (botany)"
+],
+[
+"Indehiscent",
+"Dehiscence (botany)"
+],
+[
+"Aril",
+"Aril"
+],
+[
+"Elaiosome",
+"Elaiosome"
+],
+[
+"Seed dispersal",
+"Seed dispersal"
+],
+[
+"Anemochory",
+"Anemochory"
+],
+[
+"Zoochory",
+"Zoochory"
+],
+[
+"Endozoochory",
+"Endozoochory"
+],
+[
+"Epizoochory",
+"Epizoochory"
+],
+[
+"Hydrochory",
+"Hydrochory"
+],
+[
+"Autochory",
+"Autochory"
+],
+[
+"Ballochory",
+"Seed dispersal"
+],
+[
+"Seed bank",
+"Seed bank"
+],
+[
+"Seed dormancy",
+"Seed dormancy"
+],
+[
+"Scarification (botany)",
+"Scarification (botany)"
+],
+[
+"Stratification (seeds)",
+"Stratification (seeds)"
+],
+[
+"Serotiny",
+"Serotiny"
+],
+[
+"Masting",
+"Masting"
+],
+[
+"Scatter hoarding",
+"Hoarding (animal behavior)"
+],
+[
+"Germination",
+"Germination"
+],
+[
+"Cotyledon",
+"Cotyledon"
+],
+[
+"Seedling",
+"Seedling"
+],
+[
+"Vegetative reproduction",
+"Vegetative reproduction"
+],
+[
+"Clonal colony",
+"Clonal colony"
+]
+]
+},
+"fungi": {
+"n": "Fungi and lichens",
+"ic": "🍄",
+"t": [
+[
+"Fungus",
+"Fungus"
+],
+[
+"Mycelium",
+"Mycelium"
+],
+[
+"Hypha",
+"Hypha"
+],
+[
+"Fruiting body",
+"Sporocarp (fungi)"
+],
+[
+"Mushroom",
+"Mushroom"
+],
+[
+"Basidiomycota",
+"Basidiomycota"
+],
+[
+"Ascomycota",
+"Ascomycota"
+],
+[
+"Basidium",
+"Basidium"
+],
+[
+"Ascus",
+"Ascus"
+],
+[
+"Spore",
+"Spore"
+],
+[
+"Spore print",
+"Spore print"
+],
+[
+"Lamella (mycology)",
+"Lamella (mycology)"
+],
+[
+"Pore (mycology)",
+"Bolete"
+],
+[
+"Stipe (mycology)",
+"Stipe (mycology)"
+],
+[
+"Pileus (mycology)",
+"Pileus (mycology)"
+],
+[
+"Universal veil",
+"Universal veil"
+],
+[
+"Partial veil",
+"Partial veil"
+],
+[
+"Annulus (mycology)",
+"Annulus (mycology)"
+],
+[
+"Volva (mycology)",
+"Volva (mycology)"
+],
+[
+"Gasteroid fungi",
+"Gasteroid fungi"
+],
+[
+"Puffball",
+"Puffball"
+],
+[
+"Polypore",
+"Polypore"
+],
+[
+"Bracket fungus",
+"Polypore"
+],
+[
+"Brown rot",
+"Brown rot"
+],
+[
+"White rot",
+"White rot"
+],
+[
+"Saprotroph",
+"Saprotrophic nutrition"
+],
+[
+"Mycorrhiza",
+"Mycorrhiza"
+],
+[
+"Ectomycorrhiza",
+"Ectomycorrhiza"
+],
+[
+"Arbuscular mycorrhiza",
+"Arbuscular mycorrhiza"
+],
+[
+"Plant pathogen",
+"Plant pathogen"
+],
+[
+"Rust (fungus)",
+"Rust (fungus)"
+],
+[
+"Powdery mildew",
+"Powdery mildew"
+],
+[
+"Smut (fungus)",
+"Smut (fungus)"
+],
+[
+"Slime mold",
+"Slime mold"
+],
+[
+"Lichen",
+"Lichen"
+],
+[
+"Photobiont",
+"Photobiont"
+],
+[
+"Crustose lichen",
+"Lichen"
+],
+[
+"Foliose lichen",
+"Lichen"
+],
+[
+"Fruticose lichen",
+"Lichen"
+],
+[
+"Soredia",
+"Soredia"
+],
+[
+"Hygrophanous",
+"Hygrophanous"
+],
+[
+"Deliquescence (fungi)",
+"Coprinoid"
+]
+]
+},
+"eco": {
+"n": "Habitats and ecology",
+"ic": "🌎",
+"t": [
+[
+"Habitat",
+"Habitat"
+],
+[
+"Microhabitat",
+"Microhabitat"
+],
+[
+"Ecological niche",
+"Ecological niche"
+],
+[
+"Ecosystem",
+"Ecosystem"
+],
+[
+"Biological community",
+"Community (ecology)"
+],
+[
+"Population",
+"Population"
+],
+[
+"Metapopulation",
+"Metapopulation"
+],
+[
+"Ecotone",
+"Ecotone"
+],
+[
+"Edge effects",
+"Edge effects"
+],
+[
+"Riparian zone",
+"Riparian zone"
+],
+[
+"Chaparral",
+"Chaparral"
+],
+[
+"Coastal sage scrub",
+"Coastal sage scrub"
+],
+[
+"Alluvial scrub",
+"Riversidian alluvial fan sage scrub"
+],
+[
+"Oak woodland",
+"Oak woodland"
+],
+[
+"Vernal pool",
+"Vernal pool"
+],
+[
+"Grassland",
+"Grassland"
+],
+[
+"Wetland",
+"Wetland"
+],
+[
+"Leaf litter",
+"Plant litter"
+],
+[
+"Duff (forest floor)",
+"Forest floor"
+],
+[
+"Soil crust",
+"Biological soil crust"
+],
+[
+"Mediterranean climate",
+"Mediterranean climate"
+],
+[
+"Rain shadow",
+"Rain shadow"
+],
+[
+"Microclimate",
+"Microclimate"
+],
+[
+"Ecological succession",
+"Ecological succession"
+],
+[
+"Pioneer species",
+"Pioneer species"
+],
+[
+"Disturbance (ecology)",
+"Disturbance (ecology)"
+],
+[
+"Habitat fragmentation",
+"Habitat fragmentation"
+],
+[
+"Wildlife corridor",
+"Wildlife corridor"
+],
+[
+"Biodiversity",
+"Biodiversity"
+],
+[
+"Food web",
+"Food web"
+],
+[
+"Trophic level",
+"Trophic level"
+],
+[
+"Primary producers",
+"Primary producers"
+],
+[
+"Decomposer",
+"Decomposer"
+],
+[
+"Apex predator",
+"Apex predator"
+],
+[
+"Carrying capacity",
+"Carrying capacity"
+],
+[
+"Nutrient cycle",
+"Nutrient cycle"
+],
+[
+"Phenology",
+"Phenology"
+],
+[
+"Facilitation (ecology)",
+"Facilitation cascade"
+],
+[
+"Nurse plant",
+"Nurse plant"
+],
+[
+"Allelopathy",
+"Allelopathy"
+],
+[
+"Urban heat island",
+"Urban heat island"
+],
+[
+"Light pollution",
+"Light pollution"
+]
+]
+},
+"fire": {
+"n": "Fire ecology",
+"ic": "🔥",
+"t": [
+[
+"Fire ecology",
+"Fire ecology"
+],
+[
+"Fire regime",
+"Fire regime"
+],
+[
+"Wildfire",
+"Wildfire"
+],
+[
+"Crown fire",
+"Crown fire"
+],
+[
+"Fire adaptations",
+"Fire adaptation"
+],
+[
+"Resprouter",
+"Fire adaptations"
+],
+[
+"Obligate seeder",
+"Fire adaptations"
+],
+[
+"Fire-stimulated germination",
+"Fire adaptations"
+],
+[
+"Smoke-induced germination",
+"Fire adaptations"
+],
+[
+"Fire-follower",
+"Fire-follower"
+],
+[
+"Pyrophyte",
+"Pyrophyte"
+],
+[
+"Type conversion (ecology)",
+"Vegetation type conversion"
+],
+[
+"Fire-return interval",
+"Fire-return interval"
+],
+[
+"Fuel load",
+"Fuel (wildfire)"
+],
+[
+"Burl",
+"Burl"
+],
+[
+"Lignotuber",
+"Lignotuber"
+],
+[
+"Serotiny",
+"Serotiny"
+],
+[
+"Post-fire seeding",
+"Wildfire"
+]
+]
+},
+"cons": {
+"n": "Native, introduced and conservation",
+"ic": "🛡️",
+"t": [
+[
+"Native species",
+"Indigenous (ecology)"
+],
+[
+"Endemism",
+"Endemism"
+],
+[
+"Introduced species",
+"Introduced species"
+],
+[
+"Invasive species",
+"Invasive species"
+],
+[
+"Naturalisation (biology)",
+"Naturalisation (biology)"
+],
+[
+"Cryptogenic species",
+"Cryptogenic species"
+],
+[
+"Biological invasion",
+"Biological invasion"
+],
+[
+"Ornamental plant",
+"Ornamental plant"
+],
+[
+"Cultivar",
+"Cultivar"
+],
+[
+"Hybrid (biology)",
+"Hybrid (biology)"
+],
+[
+"Restoration ecology",
+"Restoration ecology"
+],
+[
+"Habitat destruction",
+"Habitat destruction"
+],
+[
+"Threatened species",
+"Threatened species"
+],
+[
+"Endangered species",
+"Endangered species"
+],
+[
+"IUCN Red List",
+"IUCN Red List"
+],
+[
+"Species of special concern",
+"Species of special concern"
+],
+[
+"California Native Plant Society",
+"California Native Plant Society"
+],
+[
+"Extirpation",
+"Local extinction"
+],
+[
+"Relict (biology)",
+"Relict (biology)"
+],
+[
+"Disjunct distribution",
+"Disjunct distribution"
+],
+[
+"Range (biology)",
+"Species distribution"
+],
+[
+"Citizen science",
+"Citizen science"
+],
+[
+"iNaturalist",
+"iNaturalist"
+]
+]
+},
+"tax": {
+"n": "Naming and classification",
+"ic": "🏷️",
+"t": [
+[
+"Binomial nomenclature",
+"Binomial nomenclature"
+],
+[
+"Taxonomy (biology)",
+"Taxonomy (biology)"
+],
+[
+"Taxonomic rank",
+"Taxonomic rank"
+],
+[
+"Species",
+"Species"
+],
+[
+"Genus",
+"Genus"
+],
+[
+"Family (biology)",
+"Family (biology)"
+],
+[
+"Order (biology)",
+"Order (biology)"
+],
+[
+"Class (biology)",
+"Class (biology)"
+],
+[
+"Subspecies",
+"Subspecies"
+],
+[
+"Variety (botany)",
+"Variety (botany)"
+],
+[
+"Species complex",
+"Species complex"
+],
+[
+"Cryptic species complex",
+"Cryptic species complex"
+],
+[
+"Holotype",
+"Holotype"
+],
+[
+"Type specimen",
+"Type (biology)"
+],
+[
+"Synonym (taxonomy)",
+"Synonym (taxonomy)"
+],
+[
+"Common name",
+"Common name"
+],
+[
+"Clade",
+"Clade"
+],
+[
+"Monophyly",
+"Monophyly"
+],
+[
+"Phylogenetic tree",
+"Phylogenetic tree"
+],
+[
+"Morphospecies",
+"Morphospecies"
+],
+[
+"Dichotomous key",
+"Single-access key"
+],
+[
+"Convergent evolution",
+"Convergent evolution"
+],
+[
+"Arthropod",
+"Arthropod"
+],
+[
+"Insect",
+"Insect"
+],
+[
+"Hexapoda",
+"Hexapoda"
+],
+[
+"Crustacea",
+"Crustacea"
+],
+[
+"Angiosperm",
+"Angiosperm"
+],
+[
+"Gymnosperm",
+"Gymnosperm"
+],
+[
+"Eudicots",
+"Eudicots"
+],
+[
+"Monocotyledon",
+"Monocotyledon"
+]
+]
+}
+}
