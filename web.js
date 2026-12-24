@@ -37,7 +37,7 @@ function recs(id){try{return areaRecs(id)}catch(e){return []}}
 function monthsOf(id){let m=0,pk=-1,best=0,dn="";for(const r of recs(id)){m|=r.m||0;if((r.n||0)>best){best=r.n||0;pk=r.pk;dn=r.dn||""}}return {m,pk,dn}}
 function monRange(mask){if(!mask)return "";if(mask===4095)return "all year";const on=[...Array(12)].map((_,i)=>!!(mask>>i&1));let start=on.findIndex((v,i)=>v&&!on[(i+11)%12]);if(start<0)start=0;const runs=[];
   for(let k=0;k<12;k++){const i=(start+k)%12;if(on[i]&&!on[(i+11)%12]){let e=i;while(on[(e+1)%12]&&(e+1)%12!==i)e=(e+1)%12;runs.push(i===e?MONL[i]:MONL[i]+" to "+MONL[e])}}return runs.join(" and ")}
-function links(id){try{return hLinks(id)}catch(e){return []}}
+let _estUsed=null;function links(id){let r=[];try{r=hLinks(id)}catch(e){}if(!r.length&&window.__ilEst){try{const E=window.__ilEst(id);if(E.rows.length){_estUsed=E.basis;r=E.rows}}catch(e){}}return r}
 function imp(id){try{return window.__ilImp?window.__ilImp(id):null}catch(e){return null}}
 const REL={host:"feeds on",gall:"makes galls on",feed:"feeds on",nectar:"visits the flowers of",seed:"eats the seeds of",hunt:"hunts on",near:"is often found near",myco:"partners with the roots of",decay:"breaks down dead wood of",parasite:"is a parasite of",litter:"grows in the leaf litter under",bark:"grows on the bark of",eats:"is eaten by",breeds:"is a breeding spot for",spreads:"is spread by",grazes:"is grazed by",hunts:"hides",wood:"shelters wood-boring"};
 function relList(id,kinds,lim){const s=D.sp[id];const out=links(id).filter(r=>!kinds||kinds.includes(D.sp[r.id]&&D.sp[r.id].k)).slice(0,lim||8);return out}
@@ -66,7 +66,8 @@ const INTENTS=[
  ["protect",/\b(protect|protected|endangered|threatened|status|conservation)\b/],
  ["name",/\b(name|scientific|latin|family|order|genus|class|taxonom|classif)\b/],
  ["about",/\b(what is|tell me|about|describe|info|overview|summary|facts?)\b/]];
-function answer(id,q){const s=D.sp[id];if(!s)return "I can't find that species in the app.";const n=" "+norm(q)+" ";const out=[];const who=s.n||s.s;
+function answer(id,q){_estUsed=null;const _r=answer0(id,q);return _estUsed&&!/^I can/.test(_r)?_r+"\n\nNote: no interaction records for this species yet, so these links are an estimate based on "+_estUsed+".":_r}
+function answer0(id,q){const s=D.sp[id];if(!s)return "I can't find that species in the app.";const n=" "+norm(q)+" ";const out=[];const who=s.n||s.s;
   const hit=INTENTS.filter(([k,re])=>re.test(n)).map(x=>x[0]);const other=mentioned(q,id);
   const add=t=>{if(t)out.push(t)};
   if(other&&(hit.includes("alike")||!hit.length)){const o=D.sp[other];
