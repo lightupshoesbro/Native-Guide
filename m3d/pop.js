@@ -16,7 +16,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), scripts = {}, models = new Map();
   let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false;
 
-  const script = f => scripts[f] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = DIR + f; s.onload = ok; s.onerror = () => { delete scripts[f]; s.remove(); no(new Error(f)); }; document.head.append(s); });
+  const script = f => f === 'three.min.js' && window.THREE ? Promise.resolve() : scripts[f] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = DIR + f; s.onload = ok; s.onerror = () => { delete scripts[f]; s.remove(); no(new Error(f)); }; document.head.append(s); });
   async function setup() {
     if (dead) return false; if (gl) return true;
     await script('three.min.js'); await script('kit.js'); if (gl) return true;

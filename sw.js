@@ -1,6 +1,6 @@
 /* Native Guide service worker: app files network-first (cached for offline), species photo sprites cache-first, your own photos from the fj-photos cache. */
-const V="ng-v281";
-const APP=["./","index.html","web.js","sync.js","sfx.js","status.js","scenes.js","manifest.webmanifest","icons/icon-192.png","m3d/pop.js","m3d/kit.js","m3d/three.min.js"];
+const V="ng-v282";
+const APP=["./","index.html","web.js","sync.js","sfx.js","status.js","scenes.js","manifest.webmanifest","icons/icon-192.png","m3d/pop.js","m3d/kit.js","m3d/three.min.js","pets3d/pets.js","pets3d/pets.css","pets3d/core.js","pets3d/bugs.js","pets3d/plants.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(APP.map(async u=>{const abs=new URL(u,self.registration.scope).href;
   if(/\/icons\/|manifest/.test(abs)){const old=await caches.match(abs);if(old){await c.put(abs,old);return}}
   try{const r=await fetch(new Request(u,{cache:"reload"}));if(r.ok)await c.put(abs,r)}catch(err){}}))).then(()=>self.skipWaiting()))});
