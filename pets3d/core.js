@@ -1028,9 +1028,11 @@ PetLib3D.K.solo = 1;
     const caps = id === 47392 ? [0, 2, 4, 6, 8].map(i => m.group.children[0].children[i]) : null, up = m.update;
     if (caps) m.update = (t, dt) => { up.call(m, t, dt); caps.forEach((c, i) => { c.rotation.z = Math.sin(t * 1.15 + i * 1.7) * 0.05; c.rotation.x = Math.sin(t * 0.9 + i * 2.3) * 0.035; const b = Math.sin(t * 1.6 + i) * 0.014; c.scale.set(1 - b, 1 + b, 1 - b); }); };
     const gone = (CUT[id] || []).map(p => p.split('.').reduce((o, i) => o && o.children[+i], m.group)); gone.forEach(o => { if (o) { o.removeFromParent(); o.traverse(x => { if (x.geometry) x.geometry.dispose(); }); } });
+    // the milkweed bug climbs a pod in the viewer, so here it's leveled to stand flat
+    const pose = new THREE.Group(); pose.add(m.group); if (id === 55556) pose.rotation.set(0.37, 0, -0.05);
     const seen = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; }, box = new THREE.Box3(), b = new THREE.Box3();
-    for (let i = 0; i < 6; i++) { m.update(i * 0.35, 0.016); m.group.updateMatrixWorld(true); m.group.traverse(o => { if (o.isMesh && seen(o)) box.union(b.setFromObject(o, true)); }); if (i === 0 && box.isEmpty()) break; }
-    const c = box.getCenter(new THREE.Vector3()), g = new THREE.Group(); m.group.position.set(-c.x, -box.min.y, -c.z); g.add(m.group); box.translate(m.group.position);
+    for (let i = 0; i < 6; i++) { m.update(i * 0.35, 0.016); pose.updateMatrixWorld(true); m.group.traverse(o => { if (o.isMesh && seen(o)) box.union(b.setFromObject(o, true)); }); if (i === 0 && box.isEmpty()) break; }
+    const c = box.getCenter(new THREE.Vector3()), g = new THREE.Group(); pose.position.set(-c.x, -box.min.y, -c.z); g.add(pose); box.translate(pose.position);
     return { g, box, update: t => m.update(t, 0.016) };
   };
   // points a camera at a pet so that it fits at every turn; th = turn, ph = height angle, zoom 1 = fits
