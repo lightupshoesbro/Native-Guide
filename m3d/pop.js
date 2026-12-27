@@ -12,7 +12,7 @@
     48662: [0.3, 1.2, 1, 0.88, 0, 0], 47226: [0.07, 1.396, 1, 1, 0, 0], 48548: [0.681, 1.12, 1, 1, 0, 0], 59152: [-0.541, 1.12, 1, 1, 0, 0], 50340: [0.593, 1.12, 1, 1, 0, 0],
     61505: [0.733, 1.1, 1, 0.88, 0, 0], 49348: [-0.052, 1.361, 1, 1, 0, 0], 121612: [0, 0.04, 1, 1, 0, 0], 121823: [-3.142, 0.04, 1, 1, 0, -18], 317913: [-0.332, 1.047, 1, 1, 0, 0], 121716: [0.698, 1.222, 1, 1, 0, 0],
     // spider, bees, beetle
-    123713: [0.017, 1.431, 1.1, 0.88, 0, 0], 124420: [0.035, 1.344, 1, 1, 0, 0], 1594041: [0.419, 1.204, 1, 1, 0, 0], 557774: [0.401, 1.187, 1, 1, 0, 0],
+    123713: [0.017, 1.431, 1.1, 0.88, 0, 0], 244216: [2.164, 1.204, 1, 1, 0, 0], 124420: [0.035, 1.344, 1, 1, 0, 0], 1594041: [0.419, 1.204, 1, 1, 0, 0], 557774: [0.401, 1.187, 1, 1, 0, 0],
     // plants and fungi
     48225: [-0.122, 1.12, 1, 0.86, 0, 0], 58331: [-0.332, 1.169, 1, 1, 0, 0], 54573: [-0.07, 1.1, 1, 1, 0, 0],
   };
@@ -25,7 +25,7 @@
   const script = f => f === 'three.min.js' && window.THREE ? Promise.resolve() : scripts[f] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = DIR + f; s.onload = ok; s.onerror = () => { delete scripts[f]; s.remove(); no(new Error(f)); }; document.head.append(s); });
   async function setup() {
     if (dead) return false; if (gl) return true;
-    await script('three.min.js'); if (gl) return true;
+    await script('three.min.js'); await script('sound.js').then(wire, () => {}); if (gl) return true;
     canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9000;display:none';
     try { gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); } catch (e) { dead = true; return false; }
@@ -44,6 +44,13 @@
     glow = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.005; scene.add(glow);
     size(); gl.render(scene, cam); // settles the lights and shadows, so the first model's shaders are made only once
     return true;
+  }
+  // the capture sounds play through the app's own audio, at its sound effects volume, with the music turned down meanwhile
+  const snd = () => window.CardSound;
+  function wire() {
+    const s = snd(), app = window.NGS; if (!s || !app || s.src) return;
+    s.src = id => fetch(DIR + 'snd/' + id + '.mp3').then(r => { if (!r.ok) throw new Error('sound ' + r.status); return r.arrayBuffer(); });
+    s.out = () => { const ctx = app._ctx(), v = app.settings; return ctx && { ctx, to: ctx.destination, vol: v.sfx ? Math.min(1.2, v.sv * 1.4) : 0 }; }; s.onplay = on => { if (app.duck) app.duck(on); };
   }
   const rest = () => new Promise(r => setTimeout(r, 30));
   async function model(id) {
@@ -86,7 +93,7 @@
   // Builds a model, then draws it once out of sight with every part showing. The first drawing is the slow one: that is when
   // the graphics card receives its shapes, pictures and shaders. The shaders are made in the background first where the browser can.
   async function prepare(id) {
-    if (!await setup()) return; const m = await model(id); if (dead) return;
+    if (!await setup()) return; if (snd()) snd().load(id); const m = await model(id); if (dead) return;
     const off = [], cull = [];
     const all = on => { if (on) m.group.traverse(o => { if (!o.visible) { off.push(o); o.visible = true; } if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } }); else { for (const o of off.splice(0)) o.visible = false; for (const o of cull.splice(0)) o.frustumCulled = true; } };
     const show = f => { size(); view(id, { left: innerWidth / 2 - 40, top: innerHeight / 2 - 40, width: 80, height: 80 }); scene.add(m.group); if (m.capture) m.capture(true); all(true); try { return f(); } finally { all(false); if (m.capture) m.capture(false); scene.remove(m.group); } };
@@ -166,16 +173,16 @@
     job.shake = j => { const v = j ? `${(Math.sin(e * 47 + 1) * j * 0.6).toFixed(1)}px ${(Math.sin(e * 61) * j).toFixed(1)}px` : ''; for (const x of [canvas, o.board]) if (x && x.style.translate !== v) x.style.translate = v; };
     let e = 0, last = 0, acted = 0, sink = 0;
     const step = now => {
-      if (job.over) return; const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; e += dt;
+      if (job.over) return; const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; e += dt; if (snd()) snd().at(id, e);
       if (!acted && e > UP * 0.7) { acted = e; const was = m.acting; m.act(); if (was && !m.acting && !m.ready) m.act(); }
       if (acted && !sink && (plan.end ? e - acted > plan.end : (e > 2.6 && !m.acting) || (m.leave && e > 0.34 + m.leave) || e > 20)) sink = e;
       if (sink && e - sink > DOWN) return job.end();
       const a = ease(0, UP, e), out = a * (1 - (sink ? ease(0, DOWN, e - sink) : 0)), over = Math.sin(Math.min(1, e / (UP * 1.5)) * Math.PI) * 0.12 * out;
       m.group.visible = out > 0.001; m.group.position.y = m.rise - 2.9 * (1 - out); m.group.scale.setScalar((0.55 + 0.45 * out) * (1 + over)); m.group.rotation.y = th + (plan.still ? 0 : -0.7 * (1 - a) + 0.12 * Math.sin(e / 0.7));
-      glow.material.opacity = 0.35 * out; card.material.opacity = 0.32 * out; m.lib.K.jolt = 0; m.update(clock0 + e, dt); job.shake(m.lib.K.jolt * 11); follow(id, o); gl.render(scene, cam); job.raf = requestAnimationFrame(step);
+      glow.material.opacity = 0.35 * out; card.material.opacity = 0.32 * out; m.lib.K.jolt = 0; m.update(clock0 + e, Math.min(0.05, dt)); job.shake(m.lib.K.jolt * 11); follow(id, o); gl.render(scene, cam); job.raf = requestAnimationFrame(step);
     };
     job.raf = requestAnimationFrame(step);
   }
-  function cancel() { if (run) run.end(); }
+  function cancel() { if (run) { if (snd()) snd().stop(); run.end(); } }
   window.CMP3D = { has, preload, ready, stage, pop, cancel, ids: [...Object.keys(CAM), ...Object.keys(FIRST)].map(Number) };
 })();

@@ -279,5 +279,7 @@ async function render(k,secs){const keep=[A,MASTER,MUS,FX,NOISE,REV];const sr=44
   try{if(TR[k]){const tr=TR[k],sd=60/tr.bpm/4,N=tr.bars*16;let t=.05,i=0,loop=0;while(t<secs-.5){const s=i%16,bar=Math.floor(i/16)%tr.bars;tr.loop=loop;let tt=t;if(tr.swing&&s%2===1)tt+=sd*tr.swing;tr.step(MUS,bar,s,tt,sd);if(tr.amb&&s===0&&bar%2===0)tr.amb(MUS,tt,sd*32);i++;if(i>=N){i=0;loop++}t+=sd}}
    else FXD[k](.05)}finally{}
   const buf=await O.startRendering();[A,MASTER,MUS,FX,NOISE,REV]=keep;return buf}
-window.NGS={fx,get _fxlog(){return fx.log||[]},_render:render,haptic,get settings(){return Object.assign({},S)},set(o){Object.assign(S,o);save();apply()},tracks:Object.keys(TR),_seq:SEQ,_ctx:()=>A};
+/* a capture's own sound turns the music down while it plays */
+function duck(on){if(A)MUS.gain.setTargetAtTime(S.music?S.mv*1.5*(on?.22:1):0,A.currentTime,on?.12:.5)}
+window.NGS={fx,duck,get _fxlog(){return fx.log||[]},_render:render,haptic,get settings(){return Object.assign({},S)},set(o){Object.assign(S,o);save();apply()},tracks:Object.keys(TR),_seq:SEQ,_ctx:()=>A};
 })();
