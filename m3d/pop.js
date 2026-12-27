@@ -1,6 +1,6 @@
 /* Capture pop-up for the Competition game: the capturing species rises out of its card, performs, and sinks back.
-   window.CMP3D = { has(id), preload(ids), ready(id), stage(id, { board, cell }), pop(id, { rect, ms }), cancel() }
-   stage() gives the board's transform for that species' camera. ms is only used by the first models; the others end when their action does.
+   window.CMP3D = { has(id), preload(ids), ready(id), stage(id, { board, cell }), pop(id, { rect, el, board, ms }), cancel() }
+   stage() gives the board's transform for that species' camera. pop() keeps the creature on el, the card, if the page moves while it plays. ms is only used by the first models; the others end when their action does.
    ready(id) moves one species to the front of the line and resolves once it can play without a pause.
    Nothing loads until preload(), ready() or pop() is called. three.js and the models are fetched from this folder. */
 (function () {
@@ -20,7 +20,7 @@
   const FIRST = { 57665: [0.95, 0.95], 51314: [0.86, 0.3] };
   const TILT = 1.12, UNIT = 58, CELL = 85.3; // the starting camera height, and pixels per model unit on a square this wide
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), scripts = {}, models = new Map(), warm = new Set(), KEEP = 12;
-  let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false, zoomed = 1, line = [], busy = null;
+  let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false, zoomed = 1, line = [], busy = null, VW = innerWidth, VH = innerHeight;
 
   const script = f => f === 'three.min.js' && window.THREE ? Promise.resolve() : scripts[f] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = DIR + f; s.onload = ok; s.onerror = () => { delete scripts[f]; s.remove(); no(new Error(f)); }; document.head.append(s); });
   async function setup() {
@@ -98,10 +98,18 @@
     if (f) { for (let i = 0; i < 300 && !dead && x.getSyncParameter(f, x.SYNC_STATUS) !== x.SIGNALED; i++) await rest(); x.deleteSync(f); }
     warm.add(id);
   }
-  function size() { gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(innerWidth, innerHeight, false); }
+  // the canvas's own size on the page, which on a phone isn't always the window's
+  const fits = () => !canvas.clientWidth || (canvas.clientWidth === VW && canvas.clientHeight === VH);
+  function size() { VW = canvas.clientWidth || innerWidth; VH = canvas.clientHeight || innerHeight; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(VW, VH, false); }
+  // while a creature plays, it stays on its card even if the page scrolls, shifts or changes size
+  function follow(id, o) {
+    if (!o.el || !o.el.isConnected || (o.board && o.board.style.translate)) return; const r = o.el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, resized = !fits();
+    if (!resized && o.at && Math.abs(o.at[0] - x) < 0.5 && Math.abs(o.at[1] - y) < 0.5) return;
+    o.at = [x, y]; if (resized) size(); view(id, r);
+  }
   // put the model's feet at the middle of the card, at the card's size on screen
   function aim(r, scale) {
-    const W = innerWidth, H = innerHeight, cx = r.left + r.width / 2, cy = r.top + r.height * 0.55;
+    const W = VW, H = VH, cx = r.left + r.width / 2, cy = r.top + r.height * 0.55;
     const px = Math.max(38, Math.min(r.width * 0.55, W * 0.18, H * 0.12)) * scale, d = H / (2 * Math.tan(Math.PI / 12)) / px, ph = 1.12;
     cam.aspect = W / H; cam.near = d * 0.3; cam.far = d * 3; cam.position.set(0, Math.cos(ph) * d, Math.sin(ph) * d); cam.lookAt(0, 0, 0);
     cam.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H); cam.updateMatrixWorld();
@@ -110,17 +118,19 @@
   const light = S => S.LIGHT.value.copy(sun.position).normalize().transformDirection(cam.matrixWorldInverse);
   // the camera as it was locked in the viewer, at the size this board has on screen
   function lens(id, r) {
-    const [, ph0, zoom, sc] = CAM[id], W = innerWidth, H = innerHeight, u = UNIT * sc * zoom, px = u * zoomed, d = 844 / (2 * Math.tan(Math.PI / 12)) / u, ph = Math.max(0.02, ph0);
+    const [, ph0, zoom, sc] = CAM[id], W = VW, H = VH, u = UNIT * sc * zoom, px = u * zoomed, d = 844 / (2 * Math.tan(Math.PI / 12)) / u, ph = Math.max(0.02, ph0);
     cam.fov = 2 * Math.atan(H / (2 * px * d)) * 180 / Math.PI; cam.aspect = W / H; cam.near = d * 0.3; cam.far = d * 3; cam.position.set(0, Math.cos(ph) * d, Math.sin(ph) * d); cam.lookAt(0, 0, 0);
     cam.setViewOffset(W, H, W / 2 - (r.left + r.width / 2), H / 2 - (r.top + r.height / 2), W, H); cam.updateMatrixWorld();
     sun.position.set(-4.5, 8, 5.5); light(models.get(id).lib);
   }
   const view = (id, r) => CAM[id] ? lens(id, r) : (cam.fov = 30, aim(r, FIRST[id][0]));
+  // how far the board slides sideways: to the middle on a phone, and on a wide screen only as far as the creature needs
+  const across = (r, k) => { const W = innerWidth, x = r.left + r.width / 2, room = W < 600 ? W / 2 : Math.min(W / 2, Math.max(200, 230 * k)); return Math.min(W - room, Math.max(room, x)) - x; };
   // the board leans, zooms and slides with the species' camera, and moves its square to where the whole creature shows
   function stage(id, o) {
-    const c = CAM[Number(id)]; if (!c) return ''; const r = o.cell.getBoundingClientRect(), k = zoomed = Math.max(0.66, r.width / CELL), y = r.top + r.height / 2, H = innerHeight;
+    const c = CAM[Number(id)], r = o.cell.getBoundingClientRect(), k = zoomed = Math.max(0.66, r.width / CELL), dx = across(r, k), y0 = r.top + r.height / 2, dy0 = Math.min(Math.max(180, innerHeight - 170), Math.max(180, y0)) - y0; if (!c) return `translate(${dx.toFixed(1)}px,${dy0.toFixed(1)}px) perspective(700px) rotateX(55deg) scale(1.25)`; const y = r.top + r.height / 2, H = innerHeight;
     const low = Math.min(232 * k, H * 0.6), high = Math.max(low, H - 170 * k), dy = Math.min(high, Math.max(low, y)) - y;
-    return `translate(${(c[4] * k).toFixed(1)}px,${(c[5] * k + dy).toFixed(1)}px) perspective(${(700 * k).toFixed(0)}px) rotateX(${(c[1] / TILT * 55).toFixed(2)}deg) scale(${(1.25 * c[2]).toFixed(3)})`;
+    return `translate(${(c[4] * k + dx).toFixed(1)}px,${(c[5] * k + dy).toFixed(1)}px) perspective(${(700 * k).toFixed(0)}px) rotateX(${(c[1] / TILT * 55).toFixed(2)}deg) scale(${(1.25 * c[2]).toFixed(3)})`;
   }
   const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -133,7 +143,7 @@
       await ready(id); if (job.over) return; const m = await model(id); if (job.over) return; job.m = m; warm.add(id);
       if (CAM[id]) return perform(id, m, job, o);
       const ms = Math.max(1400, o.ms || 2600), rect = o.rect || { left: innerWidth / 2 - 50, top: innerHeight / 2 - 50, width: 100, height: 100 }, turn = FIRST[id][1];
-      size(); view(id, rect); scene.add(m.group); if (m.ready) m.ready(); canvas.style.display = 'block';
+      canvas.style.display = 'block'; size(); view(id, rect); scene.add(m.group); if (m.ready) m.ready();
       const up = Math.min(480, ms * 0.2), down = Math.min(380, ms * 0.16), clock0 = 5 + (id % 7); let t0 = 0, last = 0, acted = false;
       const step = now => {
         if (job.over) return; if (!t0) { t0 = last = now; }
@@ -142,7 +152,7 @@
         const a = ease(0, up, t), z = ease(ms - down, ms, t), out = a * (1 - z), over = Math.sin(Math.min(1, t / (up * 1.5)) * Math.PI) * 0.12;
         m.group.position.y = -2.9 * (1 - out); m.group.scale.setScalar((0.55 + 0.45 * out) * (1 + over * a * (1 - z)));
         m.group.rotation.y = turn - 0.7 * (1 - a) + 0.12 * Math.sin(t / 700); glow.material.opacity = (0.35 + 0.5 * Math.sin(Math.min(1, t / up) * Math.PI)) * Math.min(1, t / 160) * (1 - z); card.material.opacity = 0.32 * out;
-        m.update(clock0 + t / 1000, dt); gl.render(scene, cam); job.raf = requestAnimationFrame(step);
+        m.update(clock0 + t / 1000, dt); follow(id, o); gl.render(scene, cam); job.raf = requestAnimationFrame(step);
       };
       job.raf = requestAnimationFrame(step);
     })().catch(e => { console.warn('3D pop-up failed', e); job.end(); });
@@ -151,7 +161,7 @@
   // the order the viewer's In game view plays: rise, act, and sink when the action (or its capture note) says so
   function perform(id, m, job, o) {
     const plan = m.lib.CAPTURE[id] || {}, UP = 0.48, DOWN = 0.38, clock0 = 5 + (id % 7), th = -CAM[id][0], rect = o.rect || { left: innerWidth / 2 - 50, top: innerHeight / 2 - 50, width: 100, height: 100 };
-    size(); view(id, rect); scene.add(m.group); m.group.visible = false; canvas.style.display = 'block'; if (m.capture) m.capture(true); if (m.ready) m.ready();
+    canvas.style.display = 'block'; size(); view(id, rect); scene.add(m.group); m.group.visible = false; if (m.capture) m.capture(true); if (m.ready) m.ready();
     // a heavy landing shakes the board and the creature together
     job.shake = j => { const v = j ? `${(Math.sin(e * 47 + 1) * j * 0.6).toFixed(1)}px ${(Math.sin(e * 61) * j).toFixed(1)}px` : ''; for (const x of [canvas, o.board]) if (x && x.style.translate !== v) x.style.translate = v; };
     let e = 0, last = 0, acted = 0, sink = 0;
@@ -162,7 +172,7 @@
       if (sink && e - sink > DOWN) return job.end();
       const a = ease(0, UP, e), out = a * (1 - (sink ? ease(0, DOWN, e - sink) : 0)), over = Math.sin(Math.min(1, e / (UP * 1.5)) * Math.PI) * 0.12 * out;
       m.group.visible = out > 0.001; m.group.position.y = m.rise - 2.9 * (1 - out); m.group.scale.setScalar((0.55 + 0.45 * out) * (1 + over)); m.group.rotation.y = th + (plan.still ? 0 : -0.7 * (1 - a) + 0.12 * Math.sin(e / 0.7));
-      glow.material.opacity = 0.35 * out; card.material.opacity = 0.32 * out; m.lib.K.jolt = 0; m.update(clock0 + e, dt); job.shake(m.lib.K.jolt * 11); gl.render(scene, cam); job.raf = requestAnimationFrame(step);
+      glow.material.opacity = 0.35 * out; card.material.opacity = 0.32 * out; m.lib.K.jolt = 0; m.update(clock0 + e, dt); job.shake(m.lib.K.jolt * 11); follow(id, o); gl.render(scene, cam); job.raf = requestAnimationFrame(step);
     };
     job.raf = requestAnimationFrame(step);
   }
