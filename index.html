@@ -4788,12 +4788,12 @@ async function cmpShow(G,c,i,fl,mine,held){await cmpWait(held?1300:CMP_T0.end+(f
   if(!held||GMX.cmp!==G)return;const M=window.CMP3D;
   const board=document.querySelector(".cmpboard"),cell=board&&board.children[[...board.children].findIndex(x=>x.classList.contains("cmpban"))>=0?i+1:i];
   if(board&&cell&&M){const br=board.getBoundingClientRect(),cr=cell.getBoundingClientRect();board.style.setProperty("--cx",(cr.left+cr.width/2-br.left)+"px");board.style.setProperty("--cy",(cr.top+cr.height/2-br.top)+"px");
-    board.classList.add("cam");cell.classList.add("hero");const sk=document.createElement("button");sk.className="cmpskip";sk.textContent="Skip ›";sk.onclick=()=>{try{M.cancel()}catch(e){}};document.body.appendChild(sk);
-    await cmpWait(560);if(GMX.cmp===G){try{await M.pop(c.id,{rect:cell.querySelector(".cc").getBoundingClientRect(),ms:3600})}catch(e){}}
-    sk.remove();board.classList.remove("cam");cell.classList.remove("hero");await cmpWait(520)}
+    const tf=M.stage?M.stage(c.id,{board,cell}):"";board.classList.add("cam");if(tf)board.style.transform=tf;cell.classList.add("hero");const sk=document.createElement("button");sk.className="cmpskip";sk.textContent="Skip ›";sk.onclick=()=>{try{M.cancel()}catch(e){}};document.body.appendChild(sk);
+    await cmpWait(560);if(GMX.cmp===G){try{await M.pop(c.id,{rect:cell.querySelector(".cc").getBoundingClientRect(),board,ms:3600})}catch(e){}}
+    sk.remove();board.style.transform="";board.classList.remove("cam");cell.classList.remove("hero");await cmpWait(520)}
   if(GMX.cmp!==G)return;G.hold=null;G.fl=fl;G.anim={q:fl.length>=2?2:1,fo:1};gmFx("capture");setTimeout(()=>gmFx(mine?"right":"wrong"),260);renderHunt();await cmpWait(1000)}
-/* Roman, Dec 24: only these 3 models play in matches for now (figeater beetle, California poppy, springtime amanita); the rest wait for his review */
-const CMP_3D_ON=new Set([57665,48225,51314]);
+/* the 3D models that play in matches: the figeater and amanita, then the species whose cameras are locked in the 3D viewer. The rest wait for review */
+const CMP_3D_ON=new Set([57665,51314,48225,48662,47226,48548,59152,50340,61505,49348,121612,121823,317913,121716,123713,124420,1594041,557774,58331,54573]);
 function cmpHeld(c,fl){const M=window.CMP3D;try{return !!(fl.length&&CMP_3D_ON.has(c.id)&&M&&M.has&&M.has(c.id)&&!matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}}
 async function cmpMove(h,i){const G=GMX.cmp;if(G.turn||G.busy||G.cells[i])return;const c=G.hand[0][h];const r=cmpPlace(G.B,G.cells,i,c,0);G.cells=r.cells;G.hand[0].splice(h,1);G.placed[0]++;G.last=i;G.fl=r.fl;
   const s=D.sp[c.id];G.say={ok:r.fl.length>0,h:r.fl.length?`<div class="gmfbh">${r.fl.length>1?"Double capture!":"Captured!"}</div><p><b>${esc(s.n||s.s)}</b> took ${r.fl.map(j=>"<b>"+esc(gmName(G.cells[j].c.id))+"</b>").join(" and ")}.</p>`:`<p class="cap">${esc(s.n||s.s)} is down. No captures this time.</p>`};
