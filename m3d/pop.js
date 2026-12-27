@@ -1,25 +1,30 @@
 /* Capture pop-up for the Competition game: the capturing species rises out of its card, performs, and sinks back.
-   window.CMP3D = { has(id), preload(ids), pop(id, { rect, ms }), cancel() }
+   window.CMP3D = { has(id), preload(ids), stage(id, { board, cell }), pop(id, { rect, ms }), cancel() }
+   stage() gives the board's transform for that species' camera. ms is only used by the first models; the others end when their action does.
    Nothing loads until preload() or pop() is called. three.js and the models are fetched from this folder. */
 (function () {
   const DIR = (document.currentScript && document.currentScript.src || 'm3d/').replace(/[^/]*$/, '');
-  // which file holds which species (iNaturalist ids)
-  const FILES = {
-    'butterflies.js': [48662, 47226, 428606, 56832, 67560, 48548, 58532, 53843, 50931, 59119, 55521, 59152, 48550, 1457202, 59195, 50340],
-    'spiders.js': [53809, 47382, 67707, 123713, 339382, 81579, 85034, 58421, 424292, 60075, 230433, 221218, 153855, 126780],
-    'bees.js': [1594041, 124420, 244216, 154298, 309390, 119073, 53995, 54031, 61355, 85362, 120147, 300584, 121821, 266194, 300022, 322357, 469063, 244378, 425250, 295091, 68993],
-    'kit.js': [57665, 48225, 51314],
+  // The species whose cameras are locked in the 3D viewer: turn, height, zoom, size, sideways, up and down.
+  // How each one plays (when it sinks back, what stays out of the card view) is in core.js, CardLib3D.CAPTURE.
+  const CAM = {
+    // butterflies and moths
+    48662: [0.3, 1.2, 1, 0.88, 0, 0], 47226: [0.07, 1.396, 1, 1, 0, 0], 48548: [0.681, 1.12, 1, 1, 0, 0], 59152: [-0.541, 1.12, 1, 1, 0, 0], 50340: [0.593, 1.12, 1, 1, 0, 0],
+    61505: [0.733, 1.1, 1, 0.88, 0, 0], 49348: [-0.052, 1.361, 1, 1, 0, 0], 121612: [0, 0.04, 1, 1, 0, 0], 121823: [-3.142, 0.04, 1, 1, 0, -18], 317913: [-0.332, 1.047, 1, 1, 0, 0], 121716: [0.698, 1.222, 1, 1, 0, 0],
+    // spider, bees, beetle
+    123713: [0.017, 1.431, 1.1, 0.88, 0, 0], 124420: [0.035, 1.344, 1, 1, 0, 0], 1594041: [0.419, 1.204, 1, 1, 0, 0], 557774: [0.401, 1.187, 1, 1, 0, 0],
+    // plants and fungi
+    48225: [-0.122, 1.12, 1, 0.86, 0, 0], 58331: [-0.332, 1.169, 1, 1, 0, 0], 54573: [-0.07, 1.1, 1, 1, 0, 0],
   };
-  // how large a species stands on its card, and which way it turns (default: 1, 0.45)
-  const POSE = { 48225: [0.86, 0.3], 51314: [0.86, 0.3], 339382: [0.85, 0.4], 67707: [0.85, 0.4], 57665: [0.95, 0.95], 47382: [0.9, 0.12], 60075: [0.82, 0.4], 153855: [0.86, 0.4], 85034: [0.88, 0.4], 126780: [0.88, 0.4], 424292: [0.9, 0.4], 53995: [0.9, 0.5], 54031: [0.9, 0.5] };
-  const FILE = {}; for (const f in FILES) for (const id of FILES[f]) FILE[id] = f;
+  // these two still have their first models (kit.js) and the first camera: size on the card, and turn
+  const FIRST = { 57665: [0.95, 0.95], 51314: [0.86, 0.3] };
+  const TILT = 1.12, UNIT = 58, CELL = 85.3; // the starting camera height, and pixels per model unit on a square this wide
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), scripts = {}, models = new Map();
-  let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false;
+  let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false, zoomed = 1;
 
   const script = f => f === 'three.min.js' && window.THREE ? Promise.resolve() : scripts[f] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = DIR + f; s.onload = ok; s.onerror = () => { delete scripts[f]; s.remove(); no(new Error(f)); }; document.head.append(s); });
   async function setup() {
     if (dead) return false; if (gl) return true;
-    await script('three.min.js'); await script('kit.js'); if (gl) return true;
+    await script('three.min.js'); if (gl) return true;
     canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9000;display:none';
     try { gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); } catch (e) { dead = true; return false; }
@@ -41,19 +46,28 @@
   const rest = () => new Promise(r => setTimeout(r, 30));
   async function model(id) {
     if (models.has(id)) return models.get(id);
-    await script(FILE[id]); if (models.has(id)) return models.get(id);
-    const K = Species3D.K, q = K.Q; K.Q = 0.62; let m; try { m = Species3D.make(id); } finally { K.Q = q; }
-    m.group.remove(m.base); drop(m.base); models.set(id, m); return m;
+    if (CAM[id]) { await script('core.js'); await script('plants.js'); await script('bugs.js'); } else await script('kit.js');
+    if (models.has(id)) return models.get(id);
+    const S = CAM[id] ? window.CardLib3D : window.Species3D, K = S.K, q = K.Q; K.Q = CAM[id] ? 1 : 0.62; let m;
+    try { m = CAM[id] && S.LIFELIKE.has(id) ? S.makeLife(id) : S.make(id); } finally { K.Q = q; }
+    m.lib = S; if (CAM[id]) dress(m, id); else { m.group.remove(m.base); drop(m.base); }
+    models.set(id, m); return m;
+  }
+  // on a card the plain disc and its pebbles go; webs, logs and leaves stay, except what the capture notes leave out
+  function dress(m, id) {
+    const g = m.lib.K.grounds || {}, hide = (m.lib.CAPTURE[id] || {}).hide || [];
+    for (const c of m.base.children) if (c.userData.part) c.visible = !!g[id];
+    m.base.traverse(c => { if (c.userData.cap) c.visible = !hide.includes(c.userData.cap); }); m.rise = g[id] ? 0.06 : 0;
   }
   function drop(o) { o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); }
-  const has = id => !dead && !calm.matches && FILE[id] !== undefined;
+  const has = id => !dead && !calm.matches && !!(CAM[id] || FIRST[id]);
 
   // Loads and builds the models for a match, one at a time so that the page stays smooth. Never throws.
   async function preload(ids) {
     try {
       const want = [...new Set(ids.map(Number))].filter(has); if (!want.length || !await setup()) return;
       for (const [id, m] of models) if (!want.includes(id) && !(run && run.m === m)) { drop(m.group); models.delete(id); }
-      for (const id of want) { const m = await model(id); if (!run) { size(); aim({ left: 0, top: 0, width: 80, height: 80 }, 1); scene.add(m.group); m.update(0, 0.016); gl.compile(scene, cam); scene.remove(m.group); } await rest(); }
+      for (const id of want) { const m = await model(id); if (!run) { size(); view(id, { left: 0, top: 0, width: 80, height: 80 }); scene.add(m.group); m.update(0, 0.016); m.group.traverse(o => { for (const x of [].concat(o.material || [])) if (x.map) gl.initTexture(x.map); }); gl.compile(scene, cam); scene.remove(m.group); } await rest(); }
     } catch (e) { console.warn('3D models did not load', e); }
   }
   function size() { gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(innerWidth, innerHeight, false); }
@@ -63,19 +77,35 @@
     const px = Math.max(38, Math.min(r.width * 0.55, W * 0.18, H * 0.12)) * scale, d = H / (2 * Math.tan(Math.PI / 12)) / px, ph = 1.12;
     cam.aspect = W / H; cam.near = d * 0.3; cam.far = d * 3; cam.position.set(0, Math.cos(ph) * d, Math.sin(ph) * d); cam.lookAt(0, 0, 0);
     cam.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H); cam.updateMatrixWorld();
-    sun.position.set(-4.5, 8, 5.5); Species3D.LIGHT.value.copy(sun.position).normalize().transformDirection(cam.matrixWorldInverse);
+    sun.position.set(-4.5, 8, 5.5); light(window.Species3D);
+  }
+  const light = S => S.LIGHT.value.copy(sun.position).normalize().transformDirection(cam.matrixWorldInverse);
+  // the camera as it was locked in the viewer, at the size this board has on screen
+  function lens(id, r) {
+    const [, ph0, zoom, sc] = CAM[id], W = innerWidth, H = innerHeight, u = UNIT * sc * zoom, px = u * zoomed, d = 844 / (2 * Math.tan(Math.PI / 12)) / u, ph = Math.max(0.02, ph0);
+    cam.fov = 2 * Math.atan(H / (2 * px * d)) * 180 / Math.PI; cam.aspect = W / H; cam.near = d * 0.3; cam.far = d * 3; cam.position.set(0, Math.cos(ph) * d, Math.sin(ph) * d); cam.lookAt(0, 0, 0);
+    cam.setViewOffset(W, H, W / 2 - (r.left + r.width / 2), H / 2 - (r.top + r.height / 2), W, H); cam.updateMatrixWorld();
+    sun.position.set(-4.5, 8, 5.5); light(models.get(id).lib);
+  }
+  const view = (id, r) => CAM[id] ? lens(id, r) : (cam.fov = 30, aim(r, FIRST[id][0]));
+  // the board leans, zooms and slides with the species' camera, and moves its square to where the whole creature shows
+  function stage(id, o) {
+    const c = CAM[Number(id)]; if (!c) return ''; const r = o.cell.getBoundingClientRect(), k = zoomed = Math.max(0.66, r.width / CELL), y = r.top + r.height / 2, H = innerHeight;
+    const low = Math.min(232 * k, H * 0.6), high = Math.max(low, H - 170 * k), dy = Math.min(high, Math.max(low, y)) - y;
+    return `translate(${(c[4] * k).toFixed(1)}px,${(c[5] * k + dy).toFixed(1)}px) perspective(${(700 * k).toFixed(0)}px) rotateX(${(c[1] / TILT * 55).toFixed(2)}deg) scale(${(1.25 * c[2]).toFixed(3)})`;
   }
   const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
   function pop(id, o = {}) {
     id = Number(id); cancel(); if (!has(id)) return Promise.resolve();
     const job = run = {}; let done; const p = new Promise(r => { done = r; });
-    job.end = () => { if (job.over) return; job.over = true; cancelAnimationFrame(job.raf); if (job.m) scene.remove(job.m.group); if (canvas) { canvas.style.display = 'none'; } if (run === job) run = null; done(); };
+    job.end = () => { if (job.over) return; job.over = true; cancelAnimationFrame(job.raf); if (job.m) { scene.remove(job.m.group); if (job.m.capture) job.m.capture(false); } if (job.shake) job.shake(0); if (canvas) { canvas.style.display = 'none'; } if (run === job) run = null; done(); };
     (async () => {
       if (!await setup() || job.over) return job.end();
       const m = await model(id); if (job.over) return; job.m = m;
-      const ms = Math.max(1400, o.ms || 2600), rect = o.rect || { left: innerWidth / 2 - 50, top: innerHeight / 2 - 50, width: 100, height: 100 }, [sc, turn] = POSE[id] || [1, 0.45];
-      size(); aim(rect, sc); scene.add(m.group); if (m.ready) m.ready(); canvas.style.display = 'block';
+      if (CAM[id]) return perform(id, m, job, o);
+      const ms = Math.max(1400, o.ms || 2600), rect = o.rect || { left: innerWidth / 2 - 50, top: innerHeight / 2 - 50, width: 100, height: 100 }, turn = FIRST[id][1];
+      size(); view(id, rect); scene.add(m.group); if (m.ready) m.ready(); canvas.style.display = 'block';
       const up = Math.min(480, ms * 0.2), down = Math.min(380, ms * 0.16), clock0 = 5 + (id % 7); let t0 = 0, last = 0, acted = false;
       const step = now => {
         if (job.over) return; if (!t0) { t0 = last = now; }
@@ -90,6 +120,24 @@
     })().catch(e => { console.warn('3D pop-up failed', e); job.end(); });
     return p;
   }
+  // the order the viewer's In game view plays: rise, act, and sink when the action (or its capture note) says so
+  function perform(id, m, job, o) {
+    const plan = m.lib.CAPTURE[id] || {}, UP = 0.48, DOWN = 0.38, clock0 = 5 + (id % 7), th = -CAM[id][0], rect = o.rect || { left: innerWidth / 2 - 50, top: innerHeight / 2 - 50, width: 100, height: 100 };
+    size(); view(id, rect); scene.add(m.group); m.group.visible = false; canvas.style.display = 'block'; if (m.capture) m.capture(true); if (m.ready) m.ready();
+    // a heavy landing shakes the board and the creature together
+    job.shake = j => { const v = j ? `${(Math.sin(e * 47 + 1) * j * 0.6).toFixed(1)}px ${(Math.sin(e * 61) * j).toFixed(1)}px` : ''; for (const x of [canvas, o.board]) if (x && x.style.translate !== v) x.style.translate = v; };
+    let e = 0, last = 0, acted = 0, sink = 0;
+    const step = now => {
+      if (job.over) return; const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; e += dt;
+      if (!acted && e > UP * 0.7) { acted = e; const was = m.acting; m.act(); if (was && !m.acting && !m.ready) m.act(); }
+      if (acted && !sink && (plan.end ? e - acted > plan.end : (e > 2.6 && !m.acting) || (m.leave && e > 0.34 + m.leave) || e > 20)) sink = e;
+      if (sink && e - sink > DOWN) return job.end();
+      const a = ease(0, UP, e), out = a * (1 - (sink ? ease(0, DOWN, e - sink) : 0)), over = Math.sin(Math.min(1, e / (UP * 1.5)) * Math.PI) * 0.12 * out;
+      m.group.visible = out > 0.001; m.group.position.y = m.rise - 2.9 * (1 - out); m.group.scale.setScalar((0.55 + 0.45 * out) * (1 + over)); m.group.rotation.y = th + (plan.still ? 0 : -0.7 * (1 - a) + 0.12 * Math.sin(e / 0.7));
+      glow.material.opacity = 0.35 * out; card.material.opacity = 0.32 * out; m.lib.K.jolt = 0; m.update(clock0 + e, dt); job.shake(m.lib.K.jolt * 11); gl.render(scene, cam); job.raf = requestAnimationFrame(step);
+    };
+    job.raf = requestAnimationFrame(step);
+  }
   function cancel() { if (run) run.end(); }
-  window.CMP3D = { has, preload, pop, cancel, ids: Object.keys(FILE).map(Number) };
+  window.CMP3D = { has, preload, stage, pop, cancel, ids: [...Object.keys(CAM), ...Object.keys(FIRST)].map(Number) };
 })();
