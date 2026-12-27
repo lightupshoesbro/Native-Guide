@@ -4744,7 +4744,7 @@ function cmpRival(w,s){const W=CMP_W[w];const B=W.board(s);const N=B.w*B.h-B.blk
 function cmpStart(s){const w=GMX.w||0;const R=cmpRival(w,s);const B=R.B;const cells=Array(B.w*B.h).fill(null);for(const i of B.blk)cells[i]={blk:1};
   const deck=cmpDeck().map(id=>CMP_BY[id]);const N=B.w*B.h-B.blk.length;
   GMX.v="cmp";GMX.s=s;GMX.cmp={B,cells,hand:[deck,R.hand],need:[Math.ceil(N/2),Math.floor(N/2)],placed:[0,0],turn:N%2?0:1,ai:CMP_W[w].ai[s],rival:R.name,log:[],last:-1,fl:[]};
-  gmFx("open");renderHunt();window.scrollTo(0,0);if(CMP_VO.on)cmpVoPre([...deck,...R.hand].map(c=>c.id));cmp3dLoad().then(M=>{try{M&&M.preload&&M.preload([...deck,...R.hand].map(c=>c.id).filter(id=>CMP_3D_ON.has(id)))}catch(e){}});if(GMX.cmp.turn)setTimeout(cmpAITurn,2000)}
+  gmFx("open");renderHunt();window.scrollTo(0,0);if(CMP_VO.on)cmpVoPre([...deck,...R.hand].map(c=>c.id));cmp3dLoad().then(M=>{try{M&&M.preload&&M.preload(deck.flatMap((c,i)=>[c,R.hand[i]]).concat(R.hand.slice(deck.length)).filter(Boolean).map(c=>c.id).filter(id=>CMP_3D_ON.has(id)))}catch(e){}});if(GMX.cmp.turn)setTimeout(cmpAITurn,2000)}
 /* 3D creatures (m3d/pop.js defines window.CMP3D); loaded once, only when a match starts, and optional */
 let _cmp3d=null;function cmp3dLoad(){if(window.CMP3D)return Promise.resolve(window.CMP3D);if(_cmp3d)return _cmp3d;return _cmp3d=new Promise(res=>{const sc=document.createElement("script");sc.src="m3d/pop.js";sc.onload=()=>res(window.CMP3D||null);sc.onerror=()=>res(null);document.head.appendChild(sc)})}
 function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const an=G.anim;G.anim=null;const H=G.hold||[];const VC=G.cells.map((x,i)=>x&&!x.blk&&H.includes(i)?{c:x.c,o:1-x.o}:x);const me=cmpScore(VC,0),them=cmpScore(VC,1);
@@ -4784,10 +4784,10 @@ function cmpFeel(c,fl,mine){const W=cmpWeight(c,fl.length);W.q=Math.min(W.q,c.t>
 const cmpWait=ms=>new Promise(r=>setTimeout(r,ms));
 /* Skystones order for a capture with a 3D model: the card lands and its name shows, the board settles, the camera drops low over the capturing card,
    the creature performs on its blank glowing card (Skip button), the camera returns, and only then do the captured cards flip */
-async function cmpShow(G,c,i,fl,mine,held){await cmpWait(held?1300:CMP_T0.end+(fl.length?350:0));
-  if(!held||GMX.cmp!==G)return;const M=window.CMP3D;
+async function cmpShow(G,c,i,fl,mine,held){const M=window.CMP3D,rd=held&&M&&M.ready?Promise.race([M.ready(c.id).then(()=>1,()=>0),cmpWait(8000)]):1;await cmpWait(held?1300:CMP_T0.end+(fl.length?350:0));
+  if(!held||GMX.cmp!==G)return;const go=await rd;if(GMX.cmp!==G)return;
   const board=document.querySelector(".cmpboard"),cell=board&&board.children[[...board.children].findIndex(x=>x.classList.contains("cmpban"))>=0?i+1:i];
-  if(board&&cell&&M){const br=board.getBoundingClientRect(),cr=cell.getBoundingClientRect();board.style.setProperty("--cx",(cr.left+cr.width/2-br.left)+"px");board.style.setProperty("--cy",(cr.top+cr.height/2-br.top)+"px");
+  if(board&&cell&&M&&go){const br=board.getBoundingClientRect(),cr=cell.getBoundingClientRect();board.style.setProperty("--cx",(cr.left+cr.width/2-br.left)+"px");board.style.setProperty("--cy",(cr.top+cr.height/2-br.top)+"px");
     const tf=M.stage?M.stage(c.id,{board,cell}):"";board.classList.add("cam");if(tf)board.style.transform=tf;cell.classList.add("hero");const sk=document.createElement("button");sk.className="cmpskip";sk.textContent="Skip ›";sk.onclick=()=>{try{M.cancel()}catch(e){}};document.body.appendChild(sk);
     await cmpWait(560);if(GMX.cmp===G){try{await M.pop(c.id,{rect:cell.querySelector(".cc").getBoundingClientRect(),board,ms:3600})}catch(e){}}
     sk.remove();board.style.transform="";board.classList.remove("cam");cell.classList.remove("hero");await cmpWait(520)}

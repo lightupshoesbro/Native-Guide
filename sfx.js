@@ -139,9 +139,9 @@ const TR={
     rhy(d,c,b,s,t,sd){I.pluck(d,c[s%3]+24+(s%6>2?12:0),t,sd*.6,.04,.35)},
     ld(d,m,t,dur){I.lead(d,m,t,dur,.075);I.lead(d,m+12,t,dur,.025)},
     col(d,c,b,s,t,sd){if(s===6||s===14)c.forEach(x=>I.epiano(d,x+12,t,sd*1.5,.025))}}],
-  /* every second pass is the DROP: a snare-roll build and a 2-step gap end the first pass, then a big hit, heavy four-on-the-floor and a wobbling sub bass under the world's lead */
-  wub(d,m,t,dur,v){const o=A.createOscillator(),o2=A.createOscillator(),f=A.createBiquadFilter(),g=out(d,0);o.type="sawtooth";o2.type="square";o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*1.005;f.type="lowpass";f.Q.value=9;
-   const n=4,seg=dur/n;for(let k=0;k<n;k++){f.frequency.setValueAtTime(180,t+k*seg);f.frequency.exponentialRampToValueAtTime(1500,t+k*seg+seg*.45);f.frequency.exponentialRampToValueAtTime(180,t+(k+1)*seg)}
+  /* every second pass is the DROP: a snare-roll build and a 2-step gap end the first pass, then a big hit, heavy four-on-the-floor and a deep, smooth sub bass (one soft swell per beat, no fast wobble: it sounded like a frog) under the world's lead */
+  wub(d,m,t,dur,v){const o=A.createOscillator(),o2=A.createOscillator(),f=A.createBiquadFilter(),g=out(d,0);o.type="triangle";o2.type="sawtooth";o.frequency.value=mtof(m)*2;o2.frequency.value=mtof(m);f.type="lowpass";f.Q.value=.7;
+   f.frequency.setValueAtTime(160,t);f.frequency.exponentialRampToValueAtTime(420,t+dur*.4);f.frequency.exponentialRampToValueAtTime(180,t+dur);
    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+dur*.9);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(f);o2.connect(f);f.connect(g);o.start(t);o2.start(t);o.stop(t+dur+.02);o2.stop(t+dur+.02)},
   step(d,bar,s,t,sd){const c=this.chords[bar];const half=this.loop%2;const V=this.V[((window.__cmpW|0)%this.V.length+this.V.length)%this.V.length];V.tw=this.twang;
    const gap=!half&&bar===7&&s>=14;if(gap)return;
