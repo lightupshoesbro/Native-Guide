@@ -4696,6 +4696,8 @@ function cmpSave(){LS.set(CMP_LS,JSON.stringify(CMPS))}
 /* starter deck: the 2 weakest commons of each group */
 (function(){if(Object.keys(CMPS.own).length)return;const pick=[];for(const k of ["a","p","f"]){const L=CMP_CARDS.filter(c=>c.k===k&&c.t===1).sort((x,y)=>(x.s[0]+x.s[1]+x.s[2]+x.s[3])-(y.s[0]+y.s[1]+y.s[2]+y.s[3])||y.lk-x.lk);pick.push(...L.slice(0,2).map(c=>c.id))}
   for(const id of pick)CMPS.own[id]=1;CMPS.deck=pick.slice();cmpSave()})();
+/* one-time gift, asked for by Roman (Dec 27): the first of these Commons with a capture sound that isn't owned yet */
+(function(){if(CMPS.gift1)return;const id=[121716,121612,317913].find(i=>CMP_BY[i]&&!CMPS.own[i]);CMPS.gift1=id||1;if(id)CMPS.own[id]=Date.now();cmpSave();if(id)setTimeout(()=>{try{toast("🃏","New card: "+gmName(id),"A gift for testing its capture sound");hist("🃏",`New Competition card: ${gmName(id)} (Common), to test its capture sound`)}catch(e){}},2500)})();
 function cmpDeck(){let d=(CMPS.deck||[]).filter(id=>CMPS.own[id]&&CMP_BY[id]);if(d.length<6){for(const id of Object.keys(CMPS.own).map(Number))if(d.length<6&&!d.includes(id)&&CMP_BY[id])d.push(id)}return d.slice(0,6)}
 const cmpPow=c=>c.s[0]+c.s[1]+c.s[2]+c.s[3];
 /* card art: the species' own photo, chosen by sharpness and checked by eye */
@@ -4793,7 +4795,7 @@ async function cmpShow(G,c,i,fl,mine,held){const M=window.CMP3D,rd=held&&M&&M.re
     sk.remove();board.style.transform="";board.classList.remove("cam");cell.classList.remove("hero");await cmpWait(520)}
   if(GMX.cmp!==G)return;G.hold=null;G.fl=fl;G.anim={q:fl.length>=2?2:1,fo:1};gmFx("capture");setTimeout(()=>gmFx(mine?"right":"wrong"),260);renderHunt();await cmpWait(1000)}
 /* the 3D models that play in matches: the figeater and amanita, then the species whose cameras are locked in the 3D viewer. The rest wait for review */
-const CMP_3D_ON=new Set([57665,51314,48225,48662,47226,48548,59152,50340,61505,49348,121612,121823,317913,121716,123713,124420,1594041,557774,58331,54573]);
+const CMP_3D_ON=new Set([57665,51314,244216,48225,48662,47226,48548,59152,50340,61505,49348,121612,121823,317913,121716,123713,124420,1594041,557774,58331,54573]);
 function cmpHeld(c,fl){const M=window.CMP3D;try{return !!(fl.length&&CMP_3D_ON.has(c.id)&&M&&M.has&&M.has(c.id)&&!matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}}
 async function cmpMove(h,i){const G=GMX.cmp;if(G.turn||G.busy||G.cells[i])return;const c=G.hand[0][h];const r=cmpPlace(G.B,G.cells,i,c,0);G.cells=r.cells;G.hand[0].splice(h,1);G.placed[0]++;G.last=i;G.fl=r.fl;
   const s=D.sp[c.id];G.say={ok:r.fl.length>0,h:r.fl.length?`<div class="gmfbh">${r.fl.length>1?"Double capture!":"Captured!"}</div><p><b>${esc(s.n||s.s)}</b> took ${r.fl.map(j=>"<b>"+esc(gmName(G.cells[j].c.id))+"</b>").join(" and ")}.</p>`:`<p class="cap">${esc(s.n||s.s)} is down. No captures this time.</p>`};

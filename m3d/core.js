@@ -1176,6 +1176,8 @@ CardLib3D.LIFELIKE = new Set([69357,124420,154298,1594041,244216,309390,308726,3
    still: 1 keeps the whole model from turning and swaying.
    Anything beyond that is in the model itself, in its capture(on) switch. */
 CardLib3D.CAPTURE = {
+  244216: { end: 4 }, // Valley carpenter bee: a second before it stops chewing
+  154298: { end: 5.85 }, // Ligated furrow bee: once the pollen is knocked off its foot, before the flower recovers
   48662: { end: 7 }, // Monarch: once the last leaving butterfly is out of sight, only the trunk and those still on it go down
   47226: { end: 5.4, hide: ['grass'] }, // Tiger swallowtail: right after the second bee is gone
   48548: { end: 3.85 }, // Painted lady: half a second after its third turn, when it faces the camera
