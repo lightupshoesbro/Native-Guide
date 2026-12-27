@@ -11,7 +11,11 @@ const SKIP=/^(fm_live_open|fm_live_off|fm_live_fix|fm_ref|fm_cache|fm_cam_ready|
 const syncKey=k=>/^(fj|fm_)/.test(k)&&!SKIP.test(k);
 const cfg=()=>{try{return JSON.parse(localStorage.getItem(K)||"{}")||{}}catch(e){return {}}};
 const setCfg=c=>{try{localStorage.setItem(K,JSON.stringify(c))}catch(e){}};
-let busy=false,frozen=false,lastErr="";
+let busy=false,frozen=false,owed=false,lastErr="";
+/* a find, photo or note is being worked on right now, here or on the map */
+function editing(){const typing=d=>{const a=d&&d.activeElement;return !!a&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&!/^(checkbox|radio|range|button|file)$/.test(a.type)))};
+  try{if(typing(document)&&document.activeElement.id!=="syTok")return true;const w=document.getElementById("mapFr");if(w&&w.contentWindow&&(typing(w.contentDocument)||(w.contentWindow.__fmBusy&&w.contentWindow.__fmBusy())))return true}catch(e){}
+  try{const d=JSON.parse(localStorage.getItem("ng-fdraft")||"null");return !!d&&Date.now()-(d.u||0)<30*60e3}catch(e){return false}}
 
 /* block the app's own writes between a merge and the reload, so stale in-memory state can't overwrite the merged copy */
 const _set=Storage.prototype.setItem,_rm=Storage.prototype.removeItem;
@@ -75,10 +79,11 @@ async function sync(mode){const c=cfg();if(!c.tok||!c.gist||busy)return {skip:1}
     if(!base&&remote&&!hasActivity(local))merged=Object.assign({},rls);/* new device with nothing on it: take everything */
     else{merged={};for(const k of new Set([...Object.keys(local),...Object.keys(rls),...Object.keys(bls)])){const v=mergeKey(k,bls[k],local[k],rls[k]);if(v!=null)merged[k]=v}}
     const localChanged=!same(merged,local),remoteChanged=!remote||!same(merged,rls);
+    if(localChanged&&editing()){owed=true;return {later:1}}/* bringing changes in reloads the page: wait until the find or note is finished */
     if(remoteChanged){const data={app:"ng-sync",v:1,rev:rrev+1,at:Date.now(),dev:c.dev||"",ls:merged};await writeRemote(c.gist,data);await basePut({rev:data.rev,ls:merged})}
     else await basePut({rev:rrev,ls:merged});
     c.at=Date.now();setCfg(c);
-    if(localChanged){frozen=true;for(const k of Object.keys(local))if(!(k in merged))_rm.call(localStorage,k);for(const [k,v] of Object.entries(merged))_set.call(localStorage,k,v);return {reload:1}}
+    owed=false;if(localChanged){frozen=true;for(const k of Object.keys(local))if(!(k in merged))_rm.call(localStorage,k);for(const [k,v] of Object.entries(merged))_set.call(localStorage,k,v);return {reload:1}}
     return {ok:1}}
   catch(e){lastErr=e&&e.message||"error";return {err:lastErr}}
   finally{busy=false;status()}}
@@ -113,7 +118,7 @@ function syncUI(){const h=document.getElementById("help");if(!h||document.getEle
   const msg=t=>{document.getElementById("syMsg").textContent=t};
   document.getElementById("syGo").onclick=async()=>{const t=document.getElementById("syTok").value;if(!t.trim())return msg("Paste the token first.");msg("Connecting…");
     try{const r=await connect(t);document.getElementById("syTok").value="";msg(r.created?"Connected. This device's journal is now in your private gist. Connect your other device next.":r.reload?"Connected. Bringing in your other device's journal…":"Connected and in sync.");status()}catch(e){msg(e.message)}};
-  document.getElementById("syNow").onclick=async()=>{msg("Syncing…");const r=await fullSync("button");msg(r.err?"Couldn't sync: "+r.err:r.reload?"New changes found. Reloading…":"Up to date.")};
+  document.getElementById("syNow").onclick=async()=>{msg("Syncing…");const r=await fullSync("button");msg(r.err?"Couldn't sync: "+r.err:r.reload?"New changes found. Reloading…":r.later?"New changes found. They'll come in once the find or note you're working on is saved or closed.":"Up to date.")};
   document.getElementById("syDis").onclick=async()=>{const b=document.getElementById("syDis");if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Tap again to stop syncing on this device";return}await disconnect();msg("This device stopped syncing. Your gist and your journal here are untouched.")};
   status()}
 
@@ -123,7 +128,7 @@ function start(){const st=document.createElement("style");st.textContent=".syncf
   if(!cfg().tok)return;
   setTimeout(()=>fullSync("open"),1500);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")fullSync("back");else sync("push")});
-  setInterval(()=>{if(document.visibilityState==="visible")sync("push")},60000)}
+  setInterval(()=>{if(document.visibilityState==="visible"){if(owed){if(!editing())fullSync("owed")}else sync("push")}},60000)}
 window.__ngSync={sync,fullSync,connect,disconnect,merge3,mergeKey,cfg,localAll,baseGet};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();

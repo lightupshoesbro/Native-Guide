@@ -228,7 +228,7 @@ function areaFor(la,lo){let best=null,bd=2600;for(const [k,pts] of AREAK)for(con
 function placeMine(){const out=[];const taken=[];for(const e of LOG){if(!e.custom||e.miss||!SP[e.id]||e.trap)continue;const p=freeSpot(taken,e.la,e.lo,h32(e.id+""+e.t));out.push({key:"M"+e.id+"_"+e.t,id:e.id,r:null,la:p[0],lo:p[1],col:"blue",mine:e,pin:1,d:S.la!=null?dist(S.la,S.lo,e.la,e.lo):0})}
   S.bub=out;S.plants=[];drawMarkers();renderList()}
 let LSK={a:1,p:1,f:1};
-function openLogSheet(la,lo){const card=$("#card");const near=S.lastCalc&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.2?S.lastCalc:null;
+function openLogSheet(la,lo){drBegin("log",la,lo);const card=$("#card");const near=S.lastCalc&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.2?S.lastCalc:null;
   if(pinM)pinM.remove();const pe=document.createElement("div");pe.className="newpin";pinM=new maplibregl.Marker({element:pe,anchor:"bottom"}).setLngLat([lo,la]).addTo(map);
   card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">Log a find here</h3><p class="fine">${esc((HAB[habAt(la,lo)]||HAB.res)[0])} · ${la.toFixed(5)}, ${lo.toFixed(5)}</p>
    <div class="trkin"><input id="lgQ" type="search" placeholder="Search your species list" autocomplete="off"></div><div class="ftabs" id="lgK"></div>
@@ -241,14 +241,14 @@ function openLogSheet(la,lo){const card=$("#card");const near=S.lastCalc&&dist(l
     $("#lgRes").querySelectorAll(".trow2").forEach(b=>b.onclick=()=>confirmLog(+b.dataset.id,la,lo,near))};
   $("#lgQ").oninput=run;kch();run();setTimeout(()=>{try{$("#lgQ").focus()}catch(e){}},50)}
 let pinM=null;
-function confirmLog(id,la,lo,near){const card=$("#card");const r=near&&near.by.get(id);const ak=areaFor(la,lo);const inJ=(()=>{try{const P=window.parent&&window.parent.__FJ;return !!(P&&P.D&&P.D.sp[id])}catch(e){return false}})()||!(SP[id][7]&16);
+function confirmLog(id,la,lo,near){drBegin("log",la,lo,{id});const card=$("#card");const r=near&&near.by.get(id);const ak=areaFor(la,lo);const inJ=(()=>{try{const P=window.parent&&window.parent.__FJ;return !!(P&&P.D&&P.D.sp[id])}catch(e){return false}})()||!(SP[id][7]&16);
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div>${r?`<span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span>`:""}</div></div></div>
    <label class="trow"><input type="checkbox" id="lgJ" ${inJ?"checked":"disabled"}> Also check it off in my species list${ak?` (${esc((F.areas.find(a=>a.k===ak)||{}).name||"")})`:" (as found, outside your areas)"}</label>
    ${sK(id)==="p"||sK(id)==="f"?`<label class="trow"><input type="checkbox" id="lgPatch"> A patch or population here, several ${sK(id)==="f"?"of them":"plants"}, not just one (adds a 3D ${sK(id)==="f"?"fungus":"plant"} marker)</label>`:""}
    <label class="rrow" style="margin:6px 0">Note <input id="lgN" type="text" maxlength="140" placeholder="optional: doorway web, under a log..."></label>
    <div class="cact"><button class="btn" id="lgSave">📌 Save find</button><button class="btn ghost" id="lgBack">Back</button></div>`;
   $("#cX").onclick=()=>{closeCard();if(pinM){pinM.remove();pinM=null}};$("#lgBack").onclick=()=>openLogSheet(la,lo);
-  $("#lgSave").onclick=()=>{const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:tnow(),st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1};if($("#lgPatch")&&$("#lgPatch").checked)e.patch=1;const n=$("#lgN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG);
+  $("#lgSave").onclick=()=>{const e={id,la:+la.toFixed(6),lo:+lo.toFixed(6),t:drTime(),st:"custom",p:r?Math.round(r.p*100)/100:null,miss:0,custom:1};if($("#lgPatch")&&$("#lgPatch").checked)e.patch=1;const n=$("#lgN").value.trim();if(n)e.note=n;LOG.push(e);LS.set("fm_log",LOG);
     if($("#lgJ").checked)queueJ({id,area:ak||"all",t:e.t});
     if(pinM){pinM.remove();pinM=null}closeCard();toast("Saved: "+sN(id));habDirty=true;recalc(true);renderAcc();if(e.patch)setTimeout(()=>patchInfo(e),700)}}
 function openMine(b){const e=b.mine;const card=$("#card");const id=b.id;
@@ -1171,10 +1171,43 @@ function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div")
 function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset(la,lo,R,i/64*2*Math.PI);ring.push([p[1],p[0]])}const src=map.getSource("rad");if(src)src.setData({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}})}
 /* ---------- cards ---------- */
 function oddsTxt(p){return p>=.75?"Very likely":p>=.5?"Likely":p>=.28?"Possible":"Unlikely now"}
-function closeCard(){$("#card").classList.add("hidden");$("#card").innerHTML=""}
+function closeCard(){drEnd();$("#card").classList.add("hidden");$("#card").innerHTML=""}
+/* ---------- a find in progress survives a reload: the open sheet (place, photo, species, note, ticks) is kept on the phone until you save it or close it.
+   The details sit in localStorage under ng-fdraft (not synced, not in backups) and the photo in its own cache. ---------- */
+const DRK="ng-fdraft",DRC="fm-draft";let DR=null,camPend=0;
+const drKey=()=>new URL("draft.jpg",location.href).href;
+function drSave(){if(DR){DR.u=Date.now();LS.set(DRK,DR)}}
+function drBegin(k,la,lo,o,P){const p=DR&&DR.la===la&&DR.lo===lo?DR:null;if(P&&!P.t)P.t=tnow();
+  DR=Object.assign({k,la,lo,t:P?P.t:p?p.t:tnow(),late:p&&p.late?1:0,n:p&&p.n||0,f:{}},o);
+  if(P){DR.P={t:P.t,ft:P.ft||0,old:!!P.old,stage:P.stage||null,lk:P.lk||null,camTop:P.camTop||null};
+    if(!P.kept&&P.blob){P.kept=1;caches.open(DRC).then(c=>c.put(new Request(drKey()),new Response(P.blob,{headers:{"content-type":"image/jpeg"}}))).catch(()=>{})}}
+  drSave()}
+function drEnd(){if(!DR)return;const ph=!!DR.P;DR=null;try{localStorage.removeItem(DRK)}catch(e){}if(ph)caches.open(DRC).then(c=>c.delete(new Request(drKey()))).catch(()=>{})}
+/* a find brought back later keeps the time you started it */
+function drTime(){return DR&&DR.late?DR.t:tnow()}
+function drField(e){const el=e.target;if(!DR||!el.id||!/^(INPUT|TEXTAREA)$/.test(el.tagName)||el.type==="file")return;DR.f[el.id]=el.type==="checkbox"?el.checked:el.value;if(e.isTrusted)DR.n=0;drSave()}
+/* something in the sheet would be lost: a photo, typed text or chosen species */
+function drDirty(){return !!DR&&(!!DR.P||!!(DR.sp&&DR.sp.length)||Object.entries(DR.f).some(([k,v])=>typeof v==="string"&&v.trim()&&!/^(lgQ|zQ|zR|camQ)$/.test(k)))}
+function drFill(f){for(const [k,v] of Object.entries(f||{})){const el=document.getElementById(k);if(!el||el.disabled||!$("#card").contains(el))continue;if(el.type==="checkbox")el.checked=!!v;else el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}))}}
+async function drPhoto(m){const c=await caches.open(DRC);const r=await c.match(new Request(drKey()));if(!r)return null;const b=await r.blob();const P=await shrink(b);return Object.assign(P,m,{blob:b,kept:1})}
+async function drRestore(d){const near=S.lastCalc&&d.la!=null&&dist(d.la,d.lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.2?S.lastCalc:null;const f=d.f||{};let P=null;
+  if(d.P){try{P=await drPhoto(d.P)}catch(e){}if(!P){try{localStorage.removeItem(DRK)}catch(e){}return}}
+  if(d.id&&!SP[d.id])return;
+  DR=Object.assign({},d,{late:1,n:(d.n||0)+1});drSave();
+  if(d.k==="cam")camConfirm(P,d.id,d.la,d.lo,near,d.engine);
+  /* two reloads in a row on this step: the camera model may be what the phone can't hold, so don't run it again by itself */
+  else if(d.k==="camres"){P.noid=DR.n>=2;camResult(P,d.la,d.lo)}
+  else if(d.k==="log"){openLogSheet(d.la,d.lo);if(d.id)confirmLog(d.id,d.la,d.lo,near)}
+  else if(d.k==="zone"){openLogSheet(d.la,d.lo);ZPRE={type:d.ty||"yard",sp:(d.sp||[]).filter(i=>SP[i])};zoneSheet(d.la,d.lo,null)}
+  else if(d.k==="heard")heardSave(d.id,[d.la,d.lo]);
+  drFill(f);toast("Your unfinished find is back. Save it, or tap ✕ to discard it",5000)}
+function drResume(){const d=LS.get(DRK,null);if(!d)return;if(!d.k||Date.now()-(d.u||0)>3*864e5){try{localStorage.removeItem(DRK)}catch(e){}return}
+  let w=0;const iv=setInterval(()=>{if(DR){clearInterval(iv);return}if(S.la==null||!map||LV||!$("#card").classList.contains("hidden")||!$("#start").classList.contains("hidden"))return;if(!S.lastCalc&&w++<15)return;clearInterval(iv);drRestore(d).catch(()=>{})},400)}
+/* the journal asks this before a device sync reloads the page */
+window.__fmBusy=()=>!!(DR||LV||Date.now()-camPend<180e3);
 /* tap anywhere outside an open card to close it */
 (function(){const c=document.getElementById("card"),bg=document.getElementById("cardBg");if(!c||!bg)return;const sync=()=>bg.classList.toggle("hidden",c.classList.contains("hidden"));new MutationObserver(sync).observe(c,{attributes:true,attributeFilter:["class"]});sync();
-  const shut=e=>{e.preventDefault();e.stopPropagation();closeCard()};bg.addEventListener("click",shut);bg.addEventListener("touchstart",e=>{e.stopPropagation()},{passive:true})})();
+  const shut=e=>{e.preventDefault();e.stopPropagation();const a=document.activeElement,ty=a&&c.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName);if(drDirty()){if(ty)a.blur();else toast("Save this find, or tap ✕ to discard it");return}closeCard()};bg.addEventListener("click",shut);bg.addEventListener("touchstart",e=>{e.stopPropagation()},{passive:true})})();
 function openBubble(b){const id=b.id;const r=b.r||(id&&S.lastCalc?S.lastCalc.by.get(id):null);const card=$("#card");
   let pill="";if(b.live)pill=`<span class="pill ${b.col==="red"?"red":"blue"}">● ${b.col==="red"?invLbl(id)+" · ":""}Active now · seen ${ago(b.o.t)}</span>`;
   else if(b.col==="red")pill=`<span class="pill red">● ${invLbl(id)} · ${oddsTxt(r.p)} · ${Math.round(r.p*100)}%</span>`;
@@ -1310,7 +1343,7 @@ window.addEventListener("pagehide",()=>{try{localStorage.removeItem("fm_live_ope
 document.addEventListener("visibilitychange",()=>{if(!LV)return;try{if(document.hidden)localStorage.removeItem("fm_live_open");else localStorage.setItem("fm_live_open",String(Date.now()))}catch(e){}});
 /* v20 fixed the double model load behind the live-camera crashes: give live view another chance once */
 try{if(localStorage.getItem("fm_live_fix")!=="2"){localStorage.setItem("fm_live_fix","2");LS.set("fm_live_off",0)}}catch(e){}
-function wire(){$("#card").addEventListener("click",ev=>{const t=ev.target;const cp=t.closest(".camph");if(cp&&cp.id!=="mPh"){const m=/url\(["']?(.*?)["']?\)/.exec(cp.style.backgroundImage||"");if(m)viewPhoto(m[1],"Your photo");return}if(t.closest("button,a,input,label"))return;const ch=t.closest(".ch[data-id] .ph,.ch[data-id] h3,.ch[data-id] i,li[data-id]");if(!ch)return;const el=ch.closest("[data-id]");if(el&&+el.dataset.id)openInfo(+el.dataset.id)});$("#goGps").onclick=()=>{startCompass(true);startGps()};startCompass(false);try{if(localStorage.getItem("fm_gps")==="1")setTimeout(()=>{if(S.la==null&&!S.demo)startGps(true)},300)}catch(e){}$("#goDemo").onclick=startDemo;
+function wire(){$("#card").addEventListener("input",drField);$("#card").addEventListener("change",drField);setTimeout(drResume,0);$("#card").addEventListener("click",ev=>{const t=ev.target;const cp=t.closest(".camph");if(cp&&cp.id!=="mPh"){const m=/url\(["']?(.*?)["']?\)/.exec(cp.style.backgroundImage||"");if(m)viewPhoto(m[1],"Your photo");return}if(t.closest("button,a,input,label"))return;const ch=t.closest(".ch[data-id] .ph,.ch[data-id] h3,.ch[data-id] i,li[data-id]");if(!ch)return;const el=ch.closest("[data-id]");if(el&&+el.dataset.id)openInfo(+el.dataset.id)});$("#goGps").onclick=()=>{startCompass(true);startGps()};startCompass(false);try{if(localStorage.getItem("fm_gps")==="1")setTimeout(()=>{if(S.la==null&&!S.demo)startGps(true)},300)}catch(e){}$("#goDemo").onclick=startDemo;
   $("#btnPanel").onclick=openPanel;$("#panelX").onclick=closePanel;$("#scrim").onclick=closePanel;
   $("#btnCam").onclick=openLive;$("#btnMe").onclick=()=>{startCompass(true);if(S.scout){S.scout=null;recalc(true);scoutBtn()}S.follow=true;$("#btnMe").classList.add("on");if(S.la!=null)map.easeTo({center:[S.lo,S.la],zoom:Math.max(map.getZoom(),15.5)})};
   $("#btn3d").onclick=()=>{S.pitch=!S.pitch;LS.set("fm_pitch",S.pitch);set3D()};$("#btn3d").textContent=S.pitch?"3D":"2D";
@@ -1337,8 +1370,8 @@ async function savePhoto(key,blob){try{const c=await caches.open(PHC);await c.pu
 async function photoURL(key){try{const c=await caches.open(PHC);const r=await c.match(new Request(key));if(r)return URL.createObjectURL(await r.blob())}catch(e){}return null}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const m=1024,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok({canvas:c,blob:b,url:c.toDataURL("image/jpeg",.8)}),"image/jpeg",.85)};im.onerror=no;im.src=u})}
 function openCam(){let inp=$("#camIn");if(!inp){inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");inp.id="camIn";inp.style.display="none";document.body.appendChild(inp)}
-  inp.value="";inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;let P;try{P=await shrink(f)}catch(e){toast("Couldn't read that photo");return}
-    P.ft=f.lastModified||0;P.old=!!(P.ft&&P.ft<tnow()-30*60e3);const bf=bestFix();const la=bf[0],lo=bf[1];camResult(P,la,lo)};inp.click()}
+  inp.value="";camPend=Date.now();inp.oncancel=()=>{camPend=0};inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f){camPend=0;return}let P;try{P=await shrink(f)}catch(e){camPend=0;toast("Couldn't read that photo");return}
+    P.ft=f.lastModified||0;P.old=!!(P.ft&&P.ft<tnow()-30*60e3);const bf=bestFix();const la=bf[0],lo=bf[1];camResult(P,la,lo);camPend=0};inp.click()}
 function ladderHTML(raw,ranked,doubt){// Seek-style ladder: how sure the picture is at each rank, summed over every species in the list
   const lv=[["Group",id=>{const g=GROUPS[sG(id)];return g?g[1]+" "+g[0]:""}],["Order",sOrd],["Family",sFam],["Genus",sGen],["Species",sN]];const top=ranked[0];const rows=[];let deep=-1;
   lv.forEach(([k,f],i)=>{const want=f(top.id);if(!want)return;let p=0;for(const x of raw)if(f(x.id)===want)p+=x.score;rows.push([k,want,p]);if(p>=.5)deep=rows.length-1});
@@ -1359,16 +1392,16 @@ let CFX=LS.get("fm_camfix",{pairs:{},ok:{}});
 function camLearn(top,id){if(!top)return;CFX=LS.get("fm_camfix",CFX);if(top===id)CFX.ok[id]=(CFX.ok[id]||0)+1;else{const k=top+">"+id;CFX.pairs[k]=(CFX.pairs[k]||0)+1}LS.set("fm_camfix",CFX)}
 function camAdj(get,set,ids){const has=new Set(ids.map(Number));const used=[];for(const [k,n0] of Object.entries(CFX.pairs||{})){const [a,b]=k.split(">").map(Number);if(!has.has(a)||!has.has(b))continue;
     const n=Math.max(0,n0-(CFX.pairs[b+">"+a]||0)-.5*((CFX.ok||{})[a]||0));if(n<=0)continue;set(a,get(a)*Math.max(.4,Math.pow(.78,n)));set(b,get(b)*Math.min(1.6,Math.pow(1.15,n)));used.push([a,b,n0])}return used}
-async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&la!=null&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
+async function camResult(P,la,lo){drBegin("camres",la,lo,null,P);const card=$("#card");const near=S.lastCalc&&la!=null&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph" style="background-image:url('${P.url}')"></div><p class="fine" id="camSt">Identifying…</p><div id="camBody"></div>`;card.classList.remove("hidden");$("#cX").onclick=closeCard;
   let ranked=null,engine=false,raw=null,camErr=null;
-  if(window.FM_CAM&&window.FM_CAM.ready){$("#camSt").textContent="Identifying on your phone…";try{const r=await window.FM_ID(P.canvas);if(r&&r.length){engine=true;raw=r.filter(x=>SP[x.id]).sort((a,b)=>b.score-a.score);
+  if(!P.noid&&window.FM_CAM&&window.FM_CAM.ready){$("#camSt").textContent="Identifying on your phone…";try{const r=await window.FM_ID(P.canvas);if(r&&r.length){engine=true;raw=r.filter(x=>SP[x.id]).sort((a,b)=>b.score-a.score);
       // weigh the picture by what is likely at this spot (and season), the way Seek leans on location
       ranked=raw.slice(0,80).map(x=>{const o=near&&near.by.get(+x.id);/* a match that doesn’t fit the season, time of day or habitat ranks lower */const pm=Math.pow(plaus(+x.id,null,P.old?P.ft:null).mx*(near&&o&&o.hf<.45?.75:1),.6);return {id:+x.id,s:x.score*(o?(.55+.9*o.p):.6)*(stageCapped(+x.id,x.stage)?.5:1)*pm,v:x.score,stage:x.stage||null}});const byI=new Map(ranked.map(x=>[x.id,x]));P.camFix=camAdj(i=>byI.get(i).s,(i,v)=>{byI.get(i).s=v},ranked.map(x=>x.id));const z=ranked.reduce((a,b)=>a+b.s,0)||1;ranked.forEach(x=>x.s/=z);ranked.sort((a,b)=>b.s-a.s);ranked=ranked.slice(0,12);P.camTop=ranked[0]&&ranked[0].id}}catch(e){camErr=e}}
   if(!ranked)ranked=near?near.res.slice(0,60).map(r=>({id:r.id,s:r.p})):[];
   if(LS.get("fm_live_off",0)&&engine){const nb=document.createElement("p");nb.className="fine";nb.innerHTML='Live view is off on this phone because it ran out of memory last time, so the camera uses photos. <button class="ft" id="liveRetry" style="display:inline-flex">Try live view again</button>';$("#camSt").before(nb);$("#liveRetry").onclick=()=>{LS.set("fm_live_off",0);closeCard();openLive()}}
   if(engine&&P.camFix&&P.camFix.length){const u=P.camFix[0];const nb=document.createElement("p");nb.className="fine";nb.textContent=`🧠 Adjusted from your past corrections: you said ${sN(u[0])} was really ${sN(u[1])}${u[2]>1?" "+u[2]+" times":""}.`;$("#camSt").after(nb)}
-  $("#camSt").textContent=engine?"":camErr?"The camera model couldn't run on this phone, so here are the map's best guesses:":near?"Camera ID isn't set up yet, so these are the map's best guesses for this spot. Tap a group, then what you see:":"Search for what you found:";
+  $("#camSt").textContent=engine?"":P.noid?"The page kept reloading during the camera ID, so here are the map's best guesses. Your photo is safe:":camErr?"The camera model couldn't run on this phone, so here are the map's best guesses:":near?"Camera ID isn't set up yet, so these are the map's best guesses for this spot. Tap a group, then what you see:":"Search for what you found:";
   if(!engine&&window.FM_CAM&&!window.FM_CAM.ready){const sb=document.createElement("div");sb.className="camsetup";sb.innerHTML=`<b>Turn on camera ID</b><p class="fine">One-time download of about 300 MB (use Wi-Fi). Your phone then learns all your species and identifies photos offline, like Seek.</p><button class="btn" id="camGo">Set up now</button><div class="camprog hidden" id="camPr"><div></div></div><p class="fine" id="camPt"></p>`;$("#camSt").after(sb);
     $("#camGo").onclick=async()=>{$("#camGo").disabled=true;$("#camPr").classList.remove("hidden");try{await window.FM_CAM.setup((l,f)=>{$("#camPt").textContent=l+" · "+Math.round(f*100)+"%";$("#camPr").firstChild.style.width=Math.round(f*100)+"%"});toast("Camera ID is ready");camResult(P,la,lo)}catch(e){$("#camPt").textContent="Setup stopped: "+(e&&e.message||"error")+". Try again on Wi-Fi.";$("#camGo").disabled=false}}}
   const LA=engine?lookAlike(raw,ranked,P.old?null:near,P):null;
@@ -1384,7 +1417,7 @@ async function camResult(P,la,lo){const card=$("#card");const near=S.lastCalc&&l
     list(ranked.filter(r=>!grp||sG(r.id)===grp).slice(0,engine?8:30).map(r=>r.id));
     $("#camQ").oninput=e=>{const q=e.target.value;if(!q.trim()){draw();return}list(taxSearch(q,null,30).filter(x=>x.t==="sp").map(x=>+x.v))}};
   draw()}
-function camConfirm(P,id,la,lo,near,engine){const card=$("#card");const r=near&&near.by.get(id);const ak=la!=null?areaFor(la,lo):null;const t=tnow();const hab=la!=null?(HAB[habAt(la,lo)]||HAB.res)[0]:"";
+function camConfirm(P,id,la,lo,near,engine){drBegin("cam",la,lo,{id,engine:!!engine},P);const card=$("#card");const r=near&&near.by.get(id);const ak=la!=null?areaFor(la,lo):null;const t=P.t;const hab=la!=null?(HAB[habAt(la,lo)]||HAB.res)[0]:"";
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="camph sm" style="background-image:url('${P.url}')"></div>
    <div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i>${P.stage?`<div><span class="pill" style="background:#7a5532;color:#fff">Matched by its ${esc(stageTxt(id,P.stage))}${stageCapped(id,P.stage)?": genus only, you picked the species":""}</span></div>`:""}${P.lk?`<div><span class="pill" style="background:#364fc7;color:#fff">🔒 Locked in after a look-alike check</span></div>`:""}${r?`<div><span class="pill blue">Map odds here: ${Math.round(r.p*100)}%</span></div>`:""}</div></div>
    <p class="fine">${LADDER(id).map(x=>esc(x[1])).join(" › ")}</p>${hasInfo()&&inJ(id)?`<button class="btn ghost" style="width:100%;margin:4px 0" id="cmInfo">📖 Compare with the info card</button>`:""}
@@ -1530,6 +1563,7 @@ function addNoteBtn(o,def){const card=$("#card");if(!card||!o||!o.key||card.quer
   show();ch.after(box)}
 const ZMAP=[["comm","Plant community","Pick 3 or more plants and the map works out the habitat","p"],["plant","Plant or fungus patch","Shows as a 3D plant marker in the normal map modes","p"],["nest","Nest or gathering spot","Shows as a nest marker in the normal map modes","a"]];
 function zoneSheet(la,lo,u,only){const card=$("#card");const micro=["yard",...Object.keys(MZT).filter(k=>k!=="yard")];const pre=!u&&ZPRE;ZPRE=null;let ty=u?u.type:pre?pre.type:"yard";let sp=u&&u.sp?u.sp.slice():pre?pre.sp.slice():[];
+  if(!u)drBegin("zone",la,lo,{ty,sp:sp.slice()});const drz=()=>{if(!u&&DR&&DR.k==="zone"){DR.ty=ty;DR.sp=sp.slice();drSave()}};
   const icon=t=>t==="comm"?window.FM3D.icon("shrub"):t==="plant"?window.FM3D.icon("flower"):t==="nest"?"data:image/svg+xml,"+encodeURIComponent(NESTSVG("🪺")):window.FM3D.icon("mz_"+t);
   const btn=(t,l)=>`<button type="button" class="zt${t===ty?" on":""}" data-t="${t}"><img src="${icon(t)}" alt=""><span>${esc(l)}</span></button>`;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><h3 style="margin:0 0 2px">${u?"Edit your spot":"Mark a spot here"}</h3><p class="fine">Pick what kind of spot it is. It uses the same odds as the map's own markers, and every find or "Not here" inside it teaches the map.</p>
@@ -1546,7 +1580,7 @@ function zoneSheet(la,lo,u,only){const card=$("#card");const micro=["yard",...Ob
     for(const k in sec)if(k!==only&&!(only==="kind"&&k==="sp"))sec[k].forEach(e=>e.classList.add("edhide"));card.querySelector("p.fine").classList.add("edhide");
     $("#card h3").textContent={kind:"Change the kind",sp:"Change the species",name:"Rename",note:"Edit the note",size:"Change the size"}[only]||"Edit";$("#zBk").onclick=()=>zoneMenu(u);if(only==="name")$("#zN").focus();if(only==="note")$("#zT").focus()}
   const kinds=()=>ty==="comm"?{p:1}:ty==="plant"?{p:1,f:1}:ty==="nest"?{a:1}:{a:1,p:1,f:1};const need=()=>ty==="plant"||ty==="nest";
-  const spDraw=()=>{$("#zSpH").innerHTML=ty==="comm"?"Plants it's mostly made of <small>(3 or more, up to 12)</small>":ty==="plant"?"Which plant or fungus? <small>(required)</small>":ty==="nest"?"Which bug nests or gathers here? <small>(required)</small>":"Main species here <small>(optional, up to 10)</small>";
+  const spDraw=()=>{drz();$("#zSpH").innerHTML=ty==="comm"?"Plants it's mostly made of <small>(3 or more, up to 12)</small>":ty==="plant"?"Which plant or fungus? <small>(required)</small>":ty==="nest"?"Which bug nests or gathers here? <small>(required)</small>":"Main species here <small>(optional, up to 10)</small>";
     $("#zSp").innerHTML=sp.map((id,i)=>`<button type="button" class="ft on" data-i="${i}">${esc(sN(id))} ✕</button>`).join("");$("#zSp").querySelectorAll(".ft").forEach(b=>b.onclick=()=>{sp.splice(+b.dataset.i,1);spDraw()});$("#zRw").style.display=ty==="plant"?"none":"";commPrev($("#zHab"),ty==="comm"?sp:null)};
   const run=()=>{const q=$("#zQ").value;const K=kinds();const ids=q.trim()?taxSearch(q,K,20).filter(x=>x.t==="sp").map(x=>+x.v).filter(id=>SP[id]&&K[sK(id)==="a"?"a":sK(id)]):[];
     $("#zRes").innerHTML=ids.map(id=>`<button type="button" class="trow2" data-id="${id}"><span class="th" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</span><b>${esc(sN(id))}</b><small>${esc(sS(id))}</small></button>`).join("");
@@ -1955,7 +1989,7 @@ function lsUpdate(st,fps,binHz){const X=sndFeat(st.B,fps,binHz);const nowEl=$("#
     return `<div class="lscard${i===0?" best":""}"><div class="lsh"><span class="lse">${P.e}</span><b>${esc(P.n)}</b><em>${pct}%</em></div><p class="fine">${esc(P.how)}</p>${dol}
      ${P.nb?"":sp.length?`<div class="lssp">${sp.map(q=>`<button type="button" class="trow2" data-id="${q.id}"><span class="th" style="${thumbCss(q.id)||""}">${thumbCss(q.id)?"":gEm(q.id)}</span><b>${esc(sN(q.id))}</b><small>${esc(sS(q.id))} · ${Math.max(1,Math.round(q.p*100))}% here · tap to log as heard</small></button>`).join("")}</div>`:""}</div>`}).join("");
   res.querySelectorAll(".trow2").forEach(b=>b.onclick=()=>heardSave(+b.dataset.id))}
-function heardSave(id){const card=$("#card");const bf=bestFix();const la=bf[0],lo=bf[1];const t=tnow();const r=S.lastCalc&&S.lastCalc.by.get(id);const ak=la!=null?areaFor(la,lo):null;
+function heardSave(id,at){const card=$("#card");const bf=at||bestFix();const la=bf[0],lo=bf[1];drBegin("heard",la,lo,{id});const t=drTime();const r=S.lastCalc&&S.lastCalc.by.get(id);const ak=la!=null?areaFor(la,lo):null;
   card.innerHTML=`<button class="x cx" id="cX">✕</button><div class="ch" data-id="${id}"><div class="ph" style="${thumbCss(id)||""}">${thumbCss(id)?"":gEm(id)}</div><div class="nm"><h3>${esc(sN(id))}</h3><i>${esc(sS(id))}</i><div><span class="pill" style="background:#5f3dc4;color:#fff">👂 Heard, not seen</span></div></div></div>
    <p class="fine">A sound alone is a good clue, not a sure ID. Save it as heard, and try to see or photograph it to confirm.</p>
    <label class="rrow" style="margin:6px 0">Note <input id="hdN" type="text" maxlength="200" placeholder="how many calling, from where..."></label>

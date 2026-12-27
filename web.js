@@ -114,6 +114,11 @@ window.fjSugg=function(id){const s=D.sp[id];if(!s)return [];
   if(s.k==="a")return [...ia,"What does it eat?","Which plants should I check?","When is it active here?","Where should I look?","Look-alikes in the app?","Does it bite or sting?","Is it native?","How rare is it here?"];
   if(s.k==="p")return [...ia,"What bugs use it?","When does it bloom here?","Where does it grow here?","Look-alikes in the app?","Is it native?","Is it toxic?","How rare is it here?"];
   return [...ia,"What does it grow on?","Which bugs use it?","When does it come up here?","Where should I look?","Look-alikes in the app?","Is it safe to touch or eat?"]};
+/* ---------- typing doesn't zoom the page (iPhones zoom in on text boxes under 16px), and the open map has no pull-to-refresh ---------- */
+{const st=document.createElement("style");st.textContent="@media (pointer:coarse){input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select{font-size:16px!important}}html:has(body.mapon),body.mapon{overscroll-behavior:none}";document.head.appendChild(st);
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)){const v=document.querySelector("meta[name=viewport]");if(v&&!/maximum-scale/.test(v.content))v.content+=",maximum-scale=1"}}
+/* a find was in progress when the page reloaded: go straight back to the map, which reopens it */
+function findBack(){try{const d=JSON.parse(localStorage.getItem("ng-fdraft")||"null");return !!d&&Date.now()-(d.u||0)<30*60e3&&(d.n||0)<4}catch(e){return false}}
 /* ---------- Field Map as its own screen ---------- */
 function mapScreen(bg){let ov=document.getElementById("mapOv");if(!ov){ov=document.createElement("div");ov.id="mapOv";
     ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation; camera; microphone; web-share"></iframe>`;
@@ -316,7 +321,7 @@ window.fjWalkPos=function(c){const F=window.__FJ,W=F&&F.WALK;if(!W||habQ.busy)re
 
 /* ---------- wiring after the app has built its page ---------- */
 function wire(){if(!document.getElementById("vMap")){const b=document.createElement("button");b.id="vMap";b.className="mapfab";b.setAttribute("aria-label","Open the Field Map");b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span>';b.onclick=mapScreen;document.body.appendChild(b)}
-  backupUI();fjKeep();setTimeout(snapTake,8000);setTimeout(()=>bkBanner(true),5000);if(location.hash==="#map")mapScreen();
+  backupUI();fjKeep();setTimeout(snapTake,8000);setTimeout(()=>bkBanner(true),5000);if(location.hash==="#map"||findBack())mapScreen();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
