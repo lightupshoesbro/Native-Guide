@@ -1,7 +1,8 @@
 /* Capture pop-up for the Competition game: the capturing species rises out of its card, performs, and sinks back.
-   window.CMP3D = { has(id), preload(ids), stage(id, { board, cell }), pop(id, { rect, ms }), cancel() }
+   window.CMP3D = { has(id), preload(ids), ready(id), stage(id, { board, cell }), pop(id, { rect, ms }), cancel() }
    stage() gives the board's transform for that species' camera. ms is only used by the first models; the others end when their action does.
-   Nothing loads until preload() or pop() is called. three.js and the models are fetched from this folder. */
+   ready(id) moves one species to the front of the line and resolves once it can play without a pause.
+   Nothing loads until preload(), ready() or pop() is called. three.js and the models are fetched from this folder. */
 (function () {
   const DIR = (document.currentScript && document.currentScript.src || 'm3d/').replace(/[^/]*$/, '');
   // The species whose cameras are locked in the 3D viewer: turn, height, zoom, size, sideways, up and down.
@@ -18,8 +19,8 @@
   // these two still have their first models (kit.js) and the first camera: size on the card, and turn
   const FIRST = { 57665: [0.95, 0.95], 51314: [0.86, 0.3] };
   const TILT = 1.12, UNIT = 58, CELL = 85.3; // the starting camera height, and pixels per model unit on a square this wide
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), scripts = {}, models = new Map();
-  let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false, zoomed = 1;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), scripts = {}, models = new Map(), warm = new Set(), KEEP = 12;
+  let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false, zoomed = 1, line = [], busy = null;
 
   const script = f => f === 'three.min.js' && window.THREE ? Promise.resolve() : scripts[f] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = DIR + f; s.onload = ok; s.onerror = () => { delete scripts[f]; s.remove(); no(new Error(f)); }; document.head.append(s); });
   async function setup() {
@@ -41,6 +42,7 @@
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 8, 64, 64, 64);
     g.addColorStop(0, 'rgba(255,250,225,.95)'); g.addColorStop(0.45, 'rgba(255,236,170,.55)'); g.addColorStop(1, 'rgba(255,230,150,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     glow = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.005; scene.add(glow);
+    size(); gl.render(scene, cam); // settles the lights and shadows, so the first model's shaders are made only once
     return true;
   }
   const rest = () => new Promise(r => setTimeout(r, 30));
@@ -62,13 +64,39 @@
   function drop(o) { o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); }
   const has = id => !dead && !calm.matches && !!(CAM[id] || FIRST[id]);
 
-  // Loads and builds the models for a match, one at a time so that the page stays smooth. Never throws.
-  async function preload(ids) {
-    try {
-      const want = [...new Set(ids.map(Number))].filter(has); if (!want.length || !await setup()) return;
-      for (const [id, m] of models) if (!want.includes(id) && !(run && run.m === m)) { drop(m.group); models.delete(id); }
-      for (const id of want) { const m = await model(id); if (!run) { size(); view(id, { left: 0, top: 0, width: 80, height: 80 }); scene.add(m.group); m.update(0, 0.016); m.group.traverse(o => { for (const x of [].concat(o.material || [])) if (x.map) gl.initTexture(x.map); }); gl.compile(scene, cam); scene.remove(m.group); } await rest(); }
-    } catch (e) { console.warn('3D models did not load', e); }
+  // Gets the models of a match ready, one at a time and never while a creature is performing, so that the page stays smooth. Never throws.
+  function preload(ids) {
+    const want = [...new Set(ids.map(Number))].filter(has);
+    // models from earlier matches stay ready, up to a limit
+    for (const [id, m] of models) if (models.size + want.filter(x => !models.has(x)).length > KEEP && !want.includes(id) && !(run && run.m === m) && busy !== id) { drop(m.group); models.delete(id); warm.delete(id); }
+    line = want.filter(id => !warm.has(id));
+    return work();
+  }
+  let worker = null;
+  const work = () => worker ||= (async () => {
+    await null; // so that worker is set before this can finish and clear it
+    try { while (line.length) { if (run && run.m) { await rest(); continue; } const id = busy = line.shift(); if (!warm.has(id)) await prepare(id); busy = null; await rest(); } }
+    catch (e) { console.warn('3D models did not load', e); }
+    busy = null; worker = null;
+  })();
+  async function ready(id) {
+    id = Number(id); if (!has(id)) return;
+    while (!warm.has(id) && !dead) { if (busy !== id && line[0] !== id) line = [id, ...line.filter(x => x !== id)]; const w = work(); await Promise.race([w, rest()]); if (!worker && !warm.has(id)) return; }
+  }
+  // Builds a model, then draws it once out of sight with every part showing. The first drawing is the slow one: that is when
+  // the graphics card receives its shapes, pictures and shaders. The shaders are made in the background first where the browser can.
+  async function prepare(id) {
+    if (!await setup()) return; const m = await model(id); if (dead) return;
+    const off = [], cull = [];
+    const all = on => { if (on) m.group.traverse(o => { if (!o.visible) { off.push(o); o.visible = true; } if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } }); else { for (const o of off.splice(0)) o.visible = false; for (const o of cull.splice(0)) o.frustumCulled = true; } };
+    const show = f => { size(); view(id, { left: innerWidth / 2 - 40, top: innerHeight / 2 - 40, width: 80, height: 80 }); scene.add(m.group); if (m.capture) m.capture(true); all(true); try { return f(); } finally { all(false); if (m.capture) m.capture(false); scene.remove(m.group); } };
+    if (!run) { m.update(0, 0.016); await Promise.race([show(() => { if (gl.extensions.get('KHR_parallel_shader_compile')) return gl.compileAsync(scene, cam); gl.compile(scene, cam); }), new Promise(r => setTimeout(r, 8000))]); }
+    while (run && run.m) await rest(); if (dead) return;
+    show(() => { gl.setViewport(0, 0, Math.min(innerWidth, 96), Math.min(innerHeight, 160)); gl.render(scene, cam); });
+    // hand the work over now, and wait until the graphics card says it is done
+    const x = gl.getContext(), f = x.fenceSync && x.fenceSync(x.SYNC_GPU_COMMANDS_COMPLETE, 0); x.flush();
+    if (f) { for (let i = 0; i < 300 && !dead && x.getSyncParameter(f, x.SYNC_STATUS) !== x.SIGNALED; i++) await rest(); x.deleteSync(f); }
+    warm.add(id);
   }
   function size() { gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(innerWidth, innerHeight, false); }
   // put the model's feet at the middle of the card, at the card's size on screen
@@ -102,7 +130,7 @@
     job.end = () => { if (job.over) return; job.over = true; cancelAnimationFrame(job.raf); if (job.m) { scene.remove(job.m.group); if (job.m.capture) job.m.capture(false); } if (job.shake) job.shake(0); if (canvas) { canvas.style.display = 'none'; } if (run === job) run = null; done(); };
     (async () => {
       if (!await setup() || job.over) return job.end();
-      const m = await model(id); if (job.over) return; job.m = m;
+      await ready(id); if (job.over) return; const m = await model(id); if (job.over) return; job.m = m; warm.add(id);
       if (CAM[id]) return perform(id, m, job, o);
       const ms = Math.max(1400, o.ms || 2600), rect = o.rect || { left: innerWidth / 2 - 50, top: innerHeight / 2 - 50, width: 100, height: 100 }, turn = FIRST[id][1];
       size(); view(id, rect); scene.add(m.group); if (m.ready) m.ready(); canvas.style.display = 'block';
@@ -139,5 +167,5 @@
     job.raf = requestAnimationFrame(step);
   }
   function cancel() { if (run) run.end(); }
-  window.CMP3D = { has, preload, stage, pop, cancel, ids: [...Object.keys(CAM), ...Object.keys(FIRST)].map(Number) };
+  window.CMP3D = { has, preload, ready, stage, pop, cancel, ids: [...Object.keys(CAM), ...Object.keys(FIRST)].map(Number) };
 })();

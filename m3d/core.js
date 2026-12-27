@@ -85,7 +85,7 @@
       uRim: { value: C(o.rim || '#fff4d8') }, uRimK: { value: o.rimK === undefined ? 0.28 : o.rimK },
       uSheen: { value: C(o.sheen || '#000000') }, uSheenK: { value: o.sheenK || 0 }, uGlow: { value: o.glow || 0 },
     };
-    if (tx) Object.assign(u, { uTex: { value: tx }, uTs: { value: o.ts || 1 }, uTk: { value: o.tk === undefined ? 1 : o.tk }, uAx: { value: V(...(o.ax || [1, 1, 1])) } });
+    if (tx) Object.assign(u, { uTex: { value: tx }, uTs: { value: o.ts || 1 }, uTk: { value: o.tk === undefined ? 1 : o.tk }, uAx: { value: V(...(o.ax || [1, 1, 1])) }, uBump: { value: +(o.bump === undefined ? 0.02 : o.bump).toFixed(4) } });
     m.userData.u = u;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
@@ -101,19 +101,21 @@
           #include <opaque_fragment>`);
       if (tx) {
         s.vertexShader = 'varying vec3 vO;varying vec2 vT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position; vT = uv;');
-        s.fragmentShader = s.fragmentShader.replace('void main() {', TEXSRC + 'void main() {').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = max(vec3(0.), detail(diffuseColor.rgb));').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = bumped(normal, -vViewPosition, grain * ${(o.bump === undefined ? 0.02 : o.bump).toFixed(4)}, 1.);`);
+        s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uBump;\n' + TEXSRC + 'void main() {').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = max(vec3(0.), detail(diffuseColor.rgb));').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = bumped(normal, -vViewPosition, grain * uBump, 1.);`);
       }
     };
-    m.customProgramCacheKey = () => tx ? 'tex' + (o.bump === undefined ? 0.02 : o.bump).toFixed(4) : 'plain';
+    m.customProgramCacheKey = () => tx ? 'tex' : 'plain'; // the bump height is a uniform, so every texture shares one shader
     mats.push(m);
     return m;
   }
   function inkMat(hex, w) {
     const m = new THREE.MeshBasicMaterial({ color: hex, side: THREE.BackSide });
+    const ink = { value: +w.toFixed(4) };
     m.onBeforeCompile = s => {
-      s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${w.toFixed(4)};`);
+      s.uniforms.uInk = ink;
+      s.vertexShader = 'uniform float uInk;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * uInk;');
     };
-    m.customProgramCacheKey = () => 'ink' + w.toFixed(4);
+    m.customProgramCacheKey = () => 'ink';
     inks.push(m);
     return m;
   }
@@ -1185,10 +1187,10 @@ CardLib3D.CAPTURE = {
   121823: { still: 1, end: 4.45 }, // Alfalfa looper: sinks with its wings still open
   317913: { end: 3.5 }, // Somber carpet moth: from its hover, before it lands
   121716: { end: 3.95 }, // Genista broom moth: idles first, and sinks as it lowers itself
-  123713: { still: 1, hide: ['grass'] }, // Western spotted orbweaver: steady slanted red eyes
+  123713: { still: 1, hide: ['grass'], end: 4.25 }, // Western spotted orbweaver: sinks while its red eyes still burn, before it lowers itself
   124420: { end: 5.4 }, // California bumble bee: right after its flowers are gone
   1594041: {}, // Pruinose squash bee: comes up already flying
   54573: { end: 2.1 }, // Splitgill: the first time its sway comes back to the middle
-  557774: { still: 1, end: 4.35 }, // Darkling stink beetle: at the end of its headstand
+  557774: { still: 1, end: 3.35 }, // Darkling stink beetle: a second before its headstand ends
   58331: { end: 4.35 }, // Sacred datura: when the last of its scent is gone
 };
