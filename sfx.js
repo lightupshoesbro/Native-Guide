@@ -14,7 +14,7 @@ const mtof=m=>440*Math.pow(2,(m-69)/12);
 
 /* ---------- audio graph */
 function init(){if(A)return A;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
-  A=new C();MASTER=A.createGain();MASTER.gain.value=1;
+  A=new C({latencyHint:"balanced"});MASTER=A.createGain();MASTER.gain.value=1;
   const comp=A.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;MASTER.connect(comp);comp.connect(A.destination);
   MUS=A.createGain();MUS.gain.value=S.music?S.mv*1.5:0;FX=A.createGain();FX.gain.value=S.sfx?S.sv*1.6:0;
   // small room reverb shared by music and effects
@@ -171,17 +171,19 @@ const TR={
    if(!half&&s%4===2)I.pluck(d,c[(s>>2)%3]+24,t,sd,.07,.3);if(!half&&s===0&&bar%2===0)I.bell(d,c[1]+24,t,.06,2,.5)}}
 };
 
-/* ---------- sequencer: lookahead scheduling, crossfades between tracks */
+/* ---------- sequencer: lookahead scheduling, crossfades between tracks.
+   Notes are written AHEAD seconds early, so the music plays on when the page is busy (building a 3D model takes up to 1.5 s). */
+const AHEAD=1.8;
 const SEQ={timer:null,cur:null,gains:{},state:{},want:null,menuIdx:0,menuSince:0,
  start(){if(this.timer||!A)return;this.timer=setInterval(()=>this.tick(),60);this.pick()},
  gainFor(k){if(!this.gains[k]){const g=A.createGain();g.gain.value=0;g.connect(MUS);this.gains[k]=g}return this.gains[k]},
- play(k){if(this.cur===k)return;const t=A.currentTime;if(this.cur){const og=this.gains[this.cur];og.gain.cancelScheduledValues(t);og.gain.setValueAtTime(og.gain.value,t);og.gain.linearRampToValueAtTime(0,t+1.4);const old=this.cur;setTimeout(()=>{if(this.cur!==old)delete this.state[old]},1600)}
+ play(k){if(this.cur===k)return;const t=A.currentTime;if(this.cur){const og=this.gains[this.cur];og.gain.cancelScheduledValues(t);og.gain.setValueAtTime(og.gain.value,t);og.gain.linearRampToValueAtTime(0,t+1.4);const old=this.cur;setTimeout(()=>{if(this.cur!==old)delete this.state[old]},2200)}
   this.cur=k;if(!k)return;const g=this.gainFor(k);g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(1,t+1.6);
   if(!this.state[k])this.state[k]={next:t+.12,i:0,loop:0}},
  tick(){if(!A||A.state!=="running")return;this.pick();const t=A.currentTime;
   for(const k of Object.keys(this.state)){const st=this.state[k],tr=TR[k],d=this.gainFor(k);const sd=60/tr.bpm/4,N=tr.bars*16;
-   while(st.next<t+.25){const s=st.i%16,bar=Math.floor(st.i/16)%tr.bars;tr.loop=st.loop;let tt=st.next;if(tr.swing&&s%2===1)tt+=sd*tr.swing;
-    if(k===this.cur||this.gains[k].gain.value>.02){try{tr.step(d,bar,s,tt,sd);if(tr.amb&&s===0&&bar%2===0)tr.amb(d,tt,sd*32)}catch(e){}}
+   const until=t+(k===this.cur?AHEAD:.25);while(st.next<until){const late=st.next<t-.03;const s=st.i%16,bar=Math.floor(st.i/16)%tr.bars;tr.loop=st.loop;let tt=st.next;if(tr.swing&&s%2===1)tt+=sd*tr.swing;
+    if(!late&&(k===this.cur||this.gains[k].gain.value>.02)){try{tr.step(d,bar,s,tt,sd);if(tr.amb&&s===0&&bar%2===0)tr.amb(d,tt,sd*32)}catch(e){}}
     st.i++;if(st.i>=N){st.i=0;st.loop++;if(k===this.cur&&this.isMenu(k))this.menuLoops=(this.menuLoops||0)+1}st.next+=sd}}},
  isMenu:k=>k==="wood"||k==="up"||k==="calm",
  ctx(){if(IS_MAP)return "map";const vis=sel=>{const e=document.querySelector(sel);return e&&e.offsetParent!==null};if(document.body&&document.body.classList.contains("mapon"))return "map";
@@ -280,6 +282,6 @@ async function render(k,secs){const keep=[A,MASTER,MUS,FX,NOISE,REV];const sr=44
    else FXD[k](.05)}finally{}
   const buf=await O.startRendering();[A,MASTER,MUS,FX,NOISE,REV]=keep;return buf}
 /* a capture's own sound turns the music down while it plays */
-function duck(on){if(A)MUS.gain.setTargetAtTime(S.music?S.mv*1.5*(on?.22:1):0,A.currentTime,on?.12:.5)}
+function duck(on){if(A)MUS.gain.setTargetAtTime(S.music?S.mv*1.5*(on?.5:1):0,A.currentTime,on?.25:.5)}
 window.NGS={fx,duck,get _fxlog(){return fx.log||[]},_render:render,haptic,get settings(){return Object.assign({},S)},set(o){Object.assign(S,o);save();apply()},tracks:Object.keys(TR),_seq:SEQ,_ctx:()=>A};
 })();

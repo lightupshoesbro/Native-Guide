@@ -17,15 +17,15 @@
     at(id, e) {
       id = Number(id); if (!ids.has(id)) return; const b = clips.get(id), o = S.out(); if (!b) { S.load(id); return; }
       if (!o || !(o.vol > 0) || o.ctx.state !== 'running') return stop(0.05);
-      if (now && now.id === id && Math.abs(o.ctx.currentTime - now.t0 - e) < 0.25) return; stop(0.04); if (e >= b.duration - 0.1) return;
+      if (now && now.id === id && Math.abs(o.ctx.currentTime - now.t0 - e) < 0.25) return; const again = now && now.id === id; stop(0.04, again); if (e >= b.duration - 0.1) return;
       const node = o.ctx.createBufferSource(), gain = o.ctx.createGain(), t = o.ctx.currentTime; node.buffer = b; gain.gain.setValueAtTime(e > 0.05 ? 0 : o.vol, t); gain.gain.linearRampToValueAtTime(o.vol, t + 0.04);
-      node.connect(gain); gain.connect(o.to); node.start(t, Math.max(0, e)); const me = now = { id, node, gain, t0: t - e, ctx: o.ctx }; if (S.onplay) S.onplay(true);
+      node.connect(gain); gain.connect(o.to); node.start(t, Math.max(0, e)); const me = now = { id, node, gain, t0: t - e, ctx: o.ctx }; if (S.onplay && !again) S.onplay(true);
       node.onended = () => { if (now === me) { now = null; if (S.onplay) S.onplay(false); } };
     },
     stop, get playing() { return now && now.id; }, get time() { return now ? now.ctx.currentTime - now.t0 : -1; },
   };
-  function stop(fade = 0.12) {
+  function stop(fade = 0.12, again = false) {
     if (!now) return; const { node, gain, ctx } = now, t = ctx.currentTime; now = null; gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(0, t + fade);
-    try { node.stop(t + fade + 0.02); } catch (e) { /* already over */ } if (S.onplay) S.onplay(false);
+    try { node.stop(t + fade + 0.02); } catch (e) { /* already over */ } if (S.onplay && !again) S.onplay(false);
   }
 })();

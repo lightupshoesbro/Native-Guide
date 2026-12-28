@@ -1,6 +1,7 @@
 /* Capture pop-up for the Competition game: the capturing species rises out of its card, performs, and sinks back.
-   window.CMP3D = { has(id), preload(ids), ready(id), stage(id, { board, cell }), pop(id, { rect, el, board, ms }), cancel() }
+   window.CMP3D = { has(id), preload(ids), left(ids), ready(id), stage(id, { board, cell }), pop(id, { rect, el, board, ms }), cancel() }
    stage() gives the board's transform for that species' camera. pop() keeps the creature on el, the card, if the page moves while it plays. ms is only used by the first models; the others end when their action does.
+   left(ids) counts the species that still have to be built.
    ready(id) moves one species to the front of the line and resolves once it can play without a pause.
    Nothing loads until preload(), ready() or pop() is called. three.js and the models are fetched from this folder. */
 (function () {
@@ -20,7 +21,7 @@
   const FIRST = { 57665: [0.95, 0.95], 51314: [0.86, 0.3] };
   const TILT = 1.12, UNIT = 58, CELL = 85.3; // the starting camera height, and pixels per model unit on a square this wide
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), scripts = {}, models = new Map(), warm = new Set(), KEEP = 12;
-  let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false, zoomed = 1, line = [], busy = null, VW = innerWidth, VH = innerHeight;
+  let gl, scene, cam, sun, canvas, card, glow, run = null, dead = false, zoomed = 1, line = [], busy = null, sharp = 1, VW = innerWidth, VH = innerHeight;
 
   const script = f => f === 'three.min.js' && window.THREE ? Promise.resolve() : scripts[f] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = DIR + f; s.onload = ok; s.onerror = () => { delete scripts[f]; s.remove(); no(new Error(f)); }; document.head.append(s); });
   async function setup() {
@@ -107,7 +108,7 @@
   }
   // the canvas's own size on the page, which on a phone isn't always the window's
   const fits = () => !canvas.clientWidth || (canvas.clientWidth === VW && canvas.clientHeight === VH);
-  function size() { VW = canvas.clientWidth || innerWidth; VH = canvas.clientHeight || innerHeight; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(VW, VH, false); }
+  function size() { VW = canvas.clientWidth || innerWidth; VH = canvas.clientHeight || innerHeight; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * sharp); gl.setSize(VW, VH, false); }
   // while a creature plays, it stays on its card even if the page scrolls, shifts or changes size
   function follow(id, o) {
     if (!o.el || !o.el.isConnected || (o.board && o.board.style.translate)) return; const r = o.el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, resized = !fits();
@@ -165,15 +166,21 @@
     })().catch(e => { console.warn('3D pop-up failed', e); job.end(); });
     return p;
   }
+  // draws a little less sharply on a device that can't keep up, and remembers it for the next creature
+  function watch() {
+    let n = 0, sum = 0;
+    return dt => { if (!dt) return; n++; sum += dt; if (n < 24) return; const slow = sum / n > 1 / 38, px = Math.min(devicePixelRatio || 1, 2) * sharp; n = sum = 0; if (slow && px > 1) { sharp *= Math.max(0.75, 1 / px); size(); } };
+  }
   // the order the viewer's In game view plays: rise, act, and sink when the action (or its capture note) says so
   function perform(id, m, job, o) {
+    const pace = watch();
     const plan = m.lib.CAPTURE[id] || {}, UP = 0.48, DOWN = 0.38, clock0 = 5 + (id % 7), th = -CAM[id][0], rect = o.rect || { left: innerWidth / 2 - 50, top: innerHeight / 2 - 50, width: 100, height: 100 };
     canvas.style.display = 'block'; size(); view(id, rect); scene.add(m.group); m.group.visible = false; if (m.capture) m.capture(true); if (m.ready) m.ready();
     // a heavy landing shakes the board and the creature together
     job.shake = j => { const v = j ? `${(Math.sin(e * 47 + 1) * j * 0.6).toFixed(1)}px ${(Math.sin(e * 61) * j).toFixed(1)}px` : ''; for (const x of [canvas, o.board]) if (x && x.style.translate !== v) x.style.translate = v; };
     let e = 0, last = 0, acted = 0, sink = 0;
     const step = now => {
-      if (job.over) return; const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; e += dt; if (snd()) snd().at(id, e);
+      if (job.over) return; const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; e += dt; pace(dt); if (snd()) snd().at(id, e);
       if (!acted && e > UP * 0.7) { acted = e; const was = m.acting; m.act(); if (was && !m.acting && !m.ready) m.act(); }
       if (acted && !sink && (plan.end ? e - acted > plan.end : (e > 2.6 && !m.acting) || (m.leave && e > 0.34 + m.leave) || e > 20)) sink = e;
       if (sink && e - sink > DOWN) return job.end();
@@ -184,5 +191,6 @@
     job.raf = requestAnimationFrame(step);
   }
   function cancel() { if (run) { if (snd()) snd().stop(); run.end(); } }
-  window.CMP3D = { has, preload, ready, stage, pop, cancel, ids: [...Object.keys(CAM), ...Object.keys(FIRST)].map(Number) };
+  const left = ids => new Set(ids.map(Number).filter(id => has(id) && !warm.has(id))).size;
+  window.CMP3D = { has, preload, left, ready, stage, pop, cancel, ids: [...Object.keys(CAM), ...Object.keys(FIRST)].map(Number) };
 })();
