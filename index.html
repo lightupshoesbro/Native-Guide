@@ -1366,6 +1366,17 @@ html.aero-calm .pxline{animation:none;stroke-dashoffset:0}html.aero-calm .pxring
 @keyframes cmpspark{0%{opacity:1;transform:translateY(0) scale(.8)}100%{opacity:0;transform:translateY(-30px) scale(1.3)}}
 /* camera drops low over the capturing card; its face goes blank and glowing while the creature performs */
 .cmpboard.cam{transform:perspective(700px) rotateX(55deg) scale(1.25)}
+/* a match has no map button, and starts behind a short "getting ready" screen */
+body:has(#huntView:not([hidden]) .cmpboard) #vMap{display:none}
+.gmstage>.cmpready.cmpready{position:absolute;inset:50px 0 0;z-index:6;display:flex;justify-content:center;align-items:flex-start;padding-top:min(30vh,240px);border-radius:0 0 20px 20px;background:rgba(240,248,244,.62);transition:opacity .3s}
+.cmpready.off{opacity:0;pointer-events:none}
+.cmpready>div{display:grid;gap:10px;justify-items:center;padding:16px 24px;border-radius:18px;background:#fffdf7;color:#1f2a22;box-shadow:0 8px 24px rgba(20,50,40,.22);font-size:15px}
+.cmpready span{display:block;width:180px;height:8px;border-radius:5px;overflow:hidden;background:#dfe8e2}
+.cmpready i{display:block;height:100%;border-radius:5px;background:#3fa37c;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gmstage>.cmpready.cmpready{background:rgba(10,24,20,.6)}}:root[data-theme="dark"] .gmstage>.cmpready.cmpready{background:rgba(10,24,20,.6)}
+/* while a creature performs, the scenery and the sky behind it hold still, so every frame goes to the creature */
+.cmpst:has(.cmpboard.cam) .cmpworld *,body:has(.cmpboard.cam) #aeroSky *,body:has(.cmpboard.cam) .aerotabs *::after{animation-play-state:paused!important}
+.cmpworld .gtsh{animation-timing-function:steps(60)}
 .cmpcell.hero .cc .ccart,.cmpcell.hero .cc .ccn,.cmpcell.hero .cc .ccel,.cmpcell.hero .cc .ccmod{opacity:0;transition:opacity .3s}
 .cmpcell.hero .cc{background:radial-gradient(circle at 50% 45%,#fffbe0,#ffd86b 55%,#f2b437);box-shadow:0 0 22px 6px rgba(255,220,110,.85)}
 .cmpskip{position:fixed;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:9600;border:0;border-radius:999px;padding:9px 16px;font:700 14px/1 inherit;font-family:inherit;color:#fff;background:rgba(20,30,28,.75);box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer}
@@ -4746,7 +4757,15 @@ function cmpRival(w,s){const W=CMP_W[w];const B=W.board(s);const N=B.w*B.h-B.blk
 function cmpStart(s){const w=GMX.w||0;const R=cmpRival(w,s);const B=R.B;const cells=Array(B.w*B.h).fill(null);for(const i of B.blk)cells[i]={blk:1};
   const deck=cmpDeck().map(id=>CMP_BY[id]);const N=B.w*B.h-B.blk.length;
   GMX.v="cmp";GMX.s=s;GMX.cmp={B,cells,hand:[deck,R.hand],need:[Math.ceil(N/2),Math.floor(N/2)],placed:[0,0],turn:N%2?0:1,ai:CMP_W[w].ai[s],rival:R.name,log:[],last:-1,fl:[]};
-  gmFx("open");renderHunt();window.scrollTo(0,0);if(CMP_VO.on)cmpVoPre([...deck,...R.hand].map(c=>c.id));cmp3dLoad().then(M=>{try{M&&M.preload&&M.preload(deck.flatMap((c,i)=>[c,R.hand[i]]).concat(R.hand.slice(deck.length)).filter(Boolean).map(c=>c.id).filter(id=>CMP_3D_ON.has(id)))}catch(e){}});if(GMX.cmp.turn)setTimeout(cmpAITurn,2000)}
+  gmFx("open");renderHunt();window.scrollTo(0,0);if(CMP_VO.on)cmpVoPre([...deck,...R.hand].map(c=>c.id));
+  cmpReady(GMX.cmp,deck.flatMap((c,i)=>[c,R.hand[i]]).concat(R.hand.slice(deck.length)).filter(Boolean).map(c=>c.id).filter(id=>CMP_3D_ON.has(id)))}
+/* Building a 3D creature holds up the page for a moment, so the ones in both hands are built before the first card, behind a short
+   "getting ready" screen (10 s at most; the rest then follow during the match). Creatures from the last matches are still there. */
+async function cmpReady(G,ids){const calm=matchMedia("(prefers-reduced-motion: reduce)").matches,left=()=>window.CMP3D?(CMP3D.left?CMP3D.left(ids):0):ids.length;let wait=2000;
+  if(!calm&&left()){G.prep=left();G.busy=1;renderHunt();await cmpWait(80);const t0=Date.now();const say=setInterval(()=>{const b=document.querySelector(".cmpready i");if(b)b.style.transform="scaleX("+(1-left()/G.prep)+")"},120);
+    try{const M=await cmp3dLoad();if(GMX.cmp===G&&M&&M.preload)await Promise.race([M.preload(ids),cmpWait(10000)])}catch(e){}
+    clearInterval(say);if(GMX.cmp!==G)return;G.prep=0;G.busy=0;const el=document.querySelector(".cmpready");if(el){el.classList.add("off");setTimeout(()=>el.remove(),350)}wait=Math.max(900,2000-(Date.now()-t0))}
+  if(G.turn)setTimeout(()=>{if(GMX.cmp===G)cmpAITurn()},wait)}
 /* 3D creatures (m3d/pop.js defines window.CMP3D); loaded once, only when a match starts, and optional */
 let _cmp3d=null;function cmp3dLoad(){if(window.CMP3D)return Promise.resolve(window.CMP3D);if(_cmp3d)return _cmp3d;return _cmp3d=new Promise(res=>{const sc=document.createElement("script");sc.src="m3d/pop.js";sc.onload=()=>res(window.CMP3D||null);sc.onerror=()=>res(null);document.head.appendChild(sc)})}
 function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const an=G.anim;G.anim=null;const H=G.hold||[];const VC=G.cells.map((x,i)=>x&&!x.blk&&H.includes(i)?{c:x.c,o:1-x.o}:x);const me=cmpScore(VC,0),them=cmpScore(VC,1);
@@ -4759,7 +4778,7 @@ function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const an=G.anim;G.anim
      return `<div class="cmpcell${el?" el-"+el:""}" data-z="${i}" tabindex="0" role="button" aria-label="Empty square${el?", "+CMP_EL[el][0]+" habitat":""}">${el?`<span class="cmpel">${CMP_EL[el][1]}<small>${CMP_EL[el][0]}</small></span>`:""}</div>`}).join("")}</div>`;
   const mine=`<div class="cmphand mine">${G.hand[0].map((c,h)=>cmpCard(c,{own:0,key:"h"+h})).join("")}</div>`;
   const legend=`<p class="cap cmpleg">${Object.entries(CMP_EL).map(([k,v])=>`${v[1]} ${v[0]}`).join(" · ")}${Object.keys(B.el).length?" · habitat squares: +1 on its own habitat, −1 on another":""}</p>`;
-  B0.innerHTML=`<div class="gmwrap">${gmStage(head+score+opp+board+mine+legend+`<div class="gmfb" id="gmFb" aria-live="polite"></div>`,gmGame())}</div>`;
+  B0.innerHTML=`<div class="gmwrap">${gmStage(head+score+opp+board+mine+legend+`<div class="gmfb" id="gmFb" aria-live="polite"></div>${G.prep?`<div class="cmpready" role="status"><div><b>Getting the match ready</b><span><i></i></span></div></div>`:""}`,gmGame())}</div>`;
   $("gmQuit").onclick=()=>{try{window.CMP3D&&CMP3D.cancel()}catch(e){}try{speechSynthesis.cancel();Object.values(CMP_VOA).forEach(a=>a.pause())}catch(e){}GMX.v="map";GMX.cmp=null;gmFx("back");renderHunt()};
   const root=B0.querySelector(".gmstage");
   if(!G.turn&&!done)gmDrag(root,(b,z)=>cmpMove(+b.dataset.b.slice(1),+z.dataset.z));else root.querySelectorAll(".cmphand.mine .cc").forEach(x=>x.classList.add("wait"));
