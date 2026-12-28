@@ -317,7 +317,7 @@ window.fjHabitatAt=habitatAt;
 let habQ={at:0,ll:null,busy:false};
 window.fjWalkPos=function(c){const F=window.__FJ,W=F&&F.WALK;if(!W||habQ.busy)return;const now=Date.now();
   if(habQ.ll&&now-habQ.at<20000){const dy=(c[0]-habQ.ll[0])*111000,dx=(c[1]-habQ.ll[1])*92000;if(dx*dx+dy*dy<35*35)return}
-  habQ.busy=true;habQ.at=now;habQ.ll=c;habitatAt(c[0],c[1]).then(h=>{const W2=F.WALK;if(!W2)return;if(W2.hab!==h.bg||W2.habL!==h.lab){W2.hab=h.bg;W2.habL=h.lab;W2.habs=W2.habs||{};W2.habs[h.lab]=(W2.habs[h.lab]||0)+1;try{F.renderHunt()}catch(e){}}}).catch(()=>{}).finally(()=>{habQ.busy=false})};
+  habQ.busy=true;habQ.at=now;habQ.ll=c;habitatAt(c[0],c[1]).then(h=>{const W2=F.WALK;if(!W2)return;W2.hcl=h.cl;if(W2.hab!==h.bg||W2.habL!==h.lab){W2.hab=h.bg;W2.habL=h.lab;W2.habs=W2.habs||{};W2.habs[h.lab]=(W2.habs[h.lab]||0)+1;try{F.renderHunt()}catch(e){}}}).catch(()=>{}).finally(()=>{habQ.busy=false})};
 
 /* ---------- wiring after the app has built its page ---------- */
 function wire(){if(!document.getElementById("vMap")){const b=document.createElement("button");b.id="vMap";b.className="mapfab";b.setAttribute("aria-label","Open the Field Map");b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span>';b.onclick=mapScreen;document.body.appendChild(b)}
