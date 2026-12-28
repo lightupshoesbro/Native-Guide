@@ -2,7 +2,7 @@
    the moment the creature starts out of its card. The same file runs in the 3D viewer and in the game.
    CardSound.src(id) gives a clip's data, CardSound.out() the audio context, where to connect, and how loud. */
 (function () {
-  const ids = new Set([557774, 123713, 48225, 58331, 54573, 244216, 154298, 124420, 1594041, 121716, 317913, 121823, 121612]), clips = new Map(), loading = new Map();
+  const ids = new Set([49348, 48548, 48662, 557774, 123713, 48225, 58331, 54573, 244216, 154298, 124420, 1594041, 121716, 317913, 121823, 121612]), clips = new Map(), loading = new Map();
   let now = null; // the clip that is playing: { id, node, gain, t0, ctx }
   const S = window.CardSound = {
     ids, has: id => ids.has(Number(id)), src: null, out: () => null, onplay: null,
