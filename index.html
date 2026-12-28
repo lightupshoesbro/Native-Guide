@@ -527,33 +527,50 @@ html,body{overflow-x:clip}ul.list{grid-template-columns:minmax(0,1fr)}
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<div class="sheet" id="help" role="dialog" aria-label="How to use">
-  <h3>How to use this</h3>
-  <ul>
-    <li>Bugs also include isopods, land snails, slugs, land flatworms and earthworms (all filed under Bugs, even though they aren't insects).</li>
-    <li>Pick an area, Bugs, Plants or Fungi (mushrooms, molds, rusts and lichens), and a list: Confirmed (research-grade), Unconfirmed (only "Needs ID" records), Introduced (non-native species not treated as invasive) or Invasive watch.</li><li> Species are grouped by rarity tier, then by habitat. Tap a tier heading to fold it.</li>
-    <li>Tap the box to mark a species found in that area. Tap the name to open its card: photos, what it is, where and when to look, and your notes.</li>
-    <li>Filters narrow by tier, habitat, the month it's active, order or family, found status, and night species. "Active now" shows what has been recorded in the current month.</li>
-    <li>On a species card, add a note and a photo of your own. Everything you add is also listed under Journal.</li><li>Sessions: Journal › + New session. Note the weather and habitat, pick a timer (minutes to a month) and start. While a session is running, the boxes (dashed) log what you see this visit, even species you found before. Tap a checked box again to uncheck it; that also clears the checkmark for that area. Pause, adjust or end from the green bar; the results page shows everything you ticked and noted. Sort sessions into folders and continue them later.</li>
-    <li>Goals: badges are one-time achievements (firsts, collections, combos like Monarch + Narrowleaf Milkweed + Large Milkweed Bug, rare and endemic finds, habitats, areas, weather and streaks). Challenges are 3 daily and 3 weekly tasks that reset on a timer, plus milestone chains with no time limit. Claim finished challenges for XP; XP raises your rank. You get one reroll per day and per week.</li>
-    <li>Hunt › Today: pick your area and spot (or tap "Where am I?") to get 3 or 5 random targets recorded there this month, and tick them off on that screen. You can swap up to 2 targets a day. "Out now" below lists what's active at that area this month, likeliest first. Steps tracks walking (GPS while the screen is open, or add steps from the Health app). Mastery gives every species a 6-tier ladder that ends in a species mastery quiz. Your history (everything you've done, one line each) is under Journal › History.</li>
-    <li>Hunt › Quiz: photo ID quizzes by area, habitat or group, plus specials (Latin names, families, native or introduced). Pick a question type, or build your own quiz from any species and your own photos. Your first 3 quizzes each day are ranked: they earn XP, feed your buddy and count for challenges and badges. After that you can keep practicing.</li>
-    <li>Pets: your bay of eggs and seeds (Common, Uncommon, Rare and Exotic), earned now and then from challenges, Daily Hunts, quizzes, rank-ups and pet level-ups. Hatch one by walking, plus species tasks for rarer ones, then raise your buddy through its real life stages to level 10 by walking, finding species, quizzing, journaling and earning badges. Maxed pets can be recycled for a new egg or seed.</li>
-    <li>Rare hatches: any egg or seed has about a 1 in 40 chance to hatch with a mutation (Albino, Melanistic, Golden or Rainbow) that recolors it and boosts its XP a little. During seasonal events (Christmas, Winter Frost, Valentine's, Spring Bloom, Summer Sun, Autumn Harvest, Halloween, Thankful), eggs and seeds you receive can also hatch in that event's colors, and bugs can hatch wearing the event's hat. These all stack and stay forever. See Pets › the event tab for what's live and when it ends.</li>
-    <li>iNaturalist: on a species card, "Post your sighting to iNaturalist" copies the scientific name and opens iNaturalist's upload page, so you can add your photo as a real observation.</li>
-    <li>Journal › Review: highlights for this month, last month, this year or all time, and "Export field data", which saves every find as a spreadsheet (CSV).</li>
-    <li>Boosted right now: each session lists the 8 likeliest finds for its area, habitat, weather and month. Change Weather, Habitat or Wind &amp; temp with the tabs on the session page; each change is written into the session's notes.</li>
-    <li>Weather: the Species, Journal and Goals screens and running sessions show live AccuWeather conditions for the area you're viewing or your session's area (Northridge when "All areas" is selected), with tips for what to look for. Every find is stamped with the weather at that moment, which counts toward weather badges. New sessions fill in the weather for you; if live weather can't load, the sky you pick is used instead.</li>
-    <li>Profile icon: tap the round icon at the top left to pick a park-poster portrait. New ones unlock as you earn the badge shown under each.</li>
-    <li>Hunt › Steps: start a trail walk and keep the screen open. The app counts steps from your GPS track while the screen is open, or estimates from walking time if location is off (pause when you stop), and you can swap in your Health app count at the end. Your buddy walks along with you, trail clues point you to a likely species every 200 steps (spot it for +15 XP), markers every 500 steps feed your buddy, caches every 1,000 steps can hold XP or an egg, and your route draws on a mini map. You get a summary when you finish.</li>
-    <li>Hunt › Study: a short daily lesson (+10 XP), a behavior-watch task with a built-in timer (+25 XP for your first note each day) and concept quizzes on behavior, morphology, physiology, taxonomy, symbiosis, ecology and fungi biology, with their own 3 ranked quizzes a day.</li>
-    <li>Fungi: every species card links fungi to bugs and plants. Fungus cards show the bugs that eat, breed in or spread them and the native plants they partner with, rot or infect. The Quiz tab has fungi ID, lichen, fungi biology and fungi relationship quizzes. Never eat a wild mushroom from an app ID.</li>
-    <li>Long link rows: tap "Show all" under a row to see every linked species, not just the first 18.</li>
-    <li>Plants and bugs together: near the bottom of a bug card, swipe through native plants from your list that it lives on, feeds on, raises young on or visits. Plant cards show the bugs and spiders to look for on them. Tap any of them to open its card.</li>
-    <li>Ask about a species: at the bottom of every species card, ask anything ("how do I tell males from females?", "what does it hunt?"). Answers come from the app's own species notes and work offline, and linked names open their cards.</li>
-    <li>To use it like an app: open this page on your phone, then use Share › Add to Home Screen (iPhone) or ⋮ › Add to Home screen (Android).</li>
-  </ul>
-  <p>Data: research-grade iNaturalist records pulled Dec 3, 2026. Species photos are from iNaturalist users under Creative Commons licenses (credited on each photo). Species write-ups are Wikipedia summaries (CC BY-SA) where a species article exists; otherwise a group-level note.</p>
+<div class="sheet" id="help" role="dialog" aria-label="Help">
+  <h3>Help</h3>
+  <details class="hlp" open><summary>Species lists</summary><ul>
+    <li>Pick an area, then Bugs, Plants or Fungi, then a list: Confirmed (research-grade records), Unconfirmed (only "Needs ID" records), Introduced or Invasive watch.</li>
+    <li>Bugs also covers isopods, land snails, slugs, land flatworms and earthworms.</li>
+    <li>Species are grouped by rarity tier, then habitat. Tap a tier heading to fold it.</li>
+    <li>Tap the box to mark a species found in that area. Tap the name to open its card.</li>
+    <li>Filters narrow by tier, habitat, month, order or family, found status and night species. "Active now" shows what has been recorded this month.</li>
+  </ul></details>
+  <details class="hlp"><summary>Species cards</summary><ul>
+    <li>Each card has photos, a summary, where and when to look, and the records for each area.</li>
+    <li>Linked rows show the native plants a bug uses, the bugs to look for on a plant, the fungi it's tied to and any invasives that affect it. Tap "Show all" to see every link.</li>
+    <li>Add your own notes and photos. They're also listed under Journal › Notes.</li>
+    <li>"Post a sighting" copies the scientific name and opens iNaturalist's upload page.</li>
+    <li>"Ask about this species" answers from the app's own species notes and works offline.</li>
+  </ul></details>
+  <details class="hlp"><summary>Hunt</summary><ul>
+    <li>Today: pick your area and spot (or tap Locate) to get 3 or 5 targets recorded there this month. You can swap 2 targets a day. "Out now" lists what's active, likeliest first.</li>
+    <li>Quiz: photo ID quizzes by area, habitat or group, plus specials, or build your own. The first 3 each day are ranked and earn XP.</li>
+    <li>Study: a daily lesson (+10 XP), a behavior watch (+25 XP), concept quizzes and the Games: Connections, Food web, Who's Where? and Competition.</li>
+    <li>Steps: start a trail walk and keep the screen open. Steps are counted from GPS. Trail clues come every 200 steps, markers every 500 and caches every 1,000. You can add steps from your Health app.</li>
+    <li>Mastery: every species has a six-tier ladder that ends in a 12-question mastery quiz.</li>
+  </ul></details>
+  <details class="hlp"><summary>Journal and sessions</summary><ul>
+    <li>Start a session before you head out. Note the weather and habitat, pick a timer and start. Boxes turn dashed while it runs and log everything you see on this visit.</li>
+    <li>Pause, adjust or end from the green bar. The results page shows everything you ticked and noted. Sort sessions into folders and continue them later.</li>
+    <li>Each session suggests the 8 likeliest finds for its area, habitat, weather and month.</li>
+    <li>Review shows your highlights and exports every find as a spreadsheet (CSV). Surveys track one place month after month. History lists everything you've done.</li>
+  </ul></details>
+  <details class="hlp"><summary>Goals and pets</summary><ul>
+    <li>Badges are one-time achievements. Challenges are 3 daily and 3 weekly tasks, plus milestones with no time limit. Claim them for XP to raise your rank. You get one reroll per day and per week.</li>
+    <li>Eggs and seeds come from challenges, hunts, quizzes and rank-ups. Hatch them by walking, then raise your buddy through its real life stages.</li>
+    <li>Any hatch has about a 1 in 40 chance of a rare color. During seasonal events, eggs and seeds you receive can hatch in event colors, and bugs can wear the event's hat.</li>
+    <li>Tap the round icon at the top left to pick a profile portrait. More unlock with badges.</li>
+  </ul></details>
+  <details class="hlp"><summary>Weather</summary><ul>
+    <li>Live weather comes from Open-Meteo for the area you're viewing (Northridge for All areas), with tips for what to look for.</li>
+    <li>Every find is stamped with the weather at that moment, which counts toward weather badges.</li>
+  </ul></details>
+  <details class="hlp"><summary>Install and data</summary><ul>
+    <li>To use it like an app, open this page on your phone and choose Share › Add to Home Screen (iPhone) or ⋮ › Add to Home screen (Android).</li>
+    <li>Records are research-grade iNaturalist observations. Photos are by iNaturalist users under Creative Commons licenses and credited on each photo. Summaries are from Wikipedia (CC BY-SA) where an article exists.</li>
+    <li>Never eat a wild mushroom based on an app ID.</li>
+  </ul></details>
   <details class="about" style="margin:12px 0"><summary>Reset progress</summary><p class="cap" style="font-size:13px">Clears every checkmark, session, badge, XP and challenge claim on all your devices, and restarts the daily and weekly challenge timers from now (same challenges). Your species notes and photos stay.</p><button class="ghost" id="resetBtn">Reset my progress</button></details>
   <button class="primary" id="helpClose">Got it</button>
 </div>
@@ -1389,12 +1406,26 @@ body:has(#huntView:not([hidden]) .cmpboard) #vMap{display:none}
 :root[data-theme="dark"] .ngi .f{fill-opacity:.3}
 /* icons sitting on solid colored buttons/pills follow the text color */
 .primary .ngi,button.primary .ngi,.pill.on .ngi,[aria-pressed="true"].chip .ngi,.toast .ngi{color:currentColor}
+.ft .ngi,.chip.on .ngi{color:currentColor}
 /* App-wide polish pass (Dec 28) */
 .status:empty{display:none}
 .inatrow{flex-direction:row!important;gap:8px!important}
 .inatrow .inatb{flex:1;font-size:14px;padding:10px 8px}
 .inatrow .inato{flex:0 0 auto;font-weight:500;color:var(--muted)}
 .photo figcaption{padding:0 12px}
+/* Journal header row: tabs get the full width, the new-session button sits under them on the right */
+#journalView .row2{flex-wrap:wrap;row-gap:8px}
+#journalView #jSeg{flex:1 1 100%}
+#journalView .row2>span{display:none}
+#journalView #newSess{margin-left:auto}
+/* Help sections */
+#help details.hlp{border-top:1px solid var(--line);padding:2px 0}
+#help details.hlp summary{font-weight:700;font-size:15px;padding:10px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+#help details.hlp summary::-webkit-details-marker{display:none}
+#help details.hlp summary::after{content:"›";transform:rotate(90deg);opacity:.5;transition:transform .2s}
+#help details.hlp[open] summary::after{transform:rotate(-90deg)}
+#help details.hlp ul{margin:0 0 10px;padding-left:18px}
+#help details.hlp li{margin:0 0 6px;line-height:1.45}
 </style><script>
 (()=>{
 "use strict";
@@ -1622,13 +1653,13 @@ function renderJournal(){
   ui.jtab=ui.jtab||"sess";$("newSess").hidden=ui.jtab!=="sess";$("jSeg").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.j===ui.jtab);b.onclick=()=>{ui.jtab=b.dataset.j;renderJournal()}});
   if(ui.jtab==="sess"){const J=$("jlist");J.innerHTML="";renderSessions(J);return}
   if(ui.jtab==="surv"){$("folderTabs").hidden=true;const J=$("jlist");J.innerHTML="";pxSurveys(J);return}
-  if(ui.jtab==="log"){$("folderTabs").hidden=true;$("jsub").textContent="Everything you've done, one line each, newest first.";const J=$("jlist");J.innerHTML="";renderLog(J);return}
-  if(ui.jtab==="rev"){$("folderTabs").hidden=true;$("jsub").textContent="Your highlights, plus a spreadsheet export of every find.";renderReview($("jlist"));try{pxPortfolioCard($("jlist"))}catch(e){}return}
+  if(ui.jtab==="log"){$("folderTabs").hidden=true;$("jsub").textContent="Everything you've done, newest first.";const J=$("jlist");J.innerHTML="";renderLog(J);return}
+  if(ui.jtab==="rev"){$("folderTabs").hidden=true;$("jsub").textContent="Your highlights and a spreadsheet of every find.";renderReview($("jlist"));try{pxPortfolioCard($("jlist"))}catch(e){}return}
   $("folderTabs").hidden=true;
   const all=[];for(const [k,v] of Object.entries(ST)){if(k[0]!=="s")continue;const id=+k.slice(1);if(!D.sp[id])continue;for(const n of v.notes||[])all.push({id,n})}
   all.sort((a,b)=>b.n.ts-a.n.ts);const J=$("jlist");J.innerHTML="";
   const found=Object.entries(ST).filter(([k,v])=>v.f&&Object.keys(v.f).length).length;
-  $("jsub").textContent=`${found} species found · ${all.length} note${all.length===1?"":"s"}. Notes and photos you add on species cards appear here, newest first.`;
+  $("jsub").textContent=`${found} species found · ${all.length} note${all.length===1?"":"s"}`;
   if(!all.length){J.innerHTML='<p class="empty">No notes yet. Open any species and add one.</p>';return}
   for(const {id,n} of all){const s=D.sp[id];const d=document.createElement("div");d.className="jcard";
     d.innerHTML=`${n.img?`<img alt="" loading="lazy" src="_blob/${encodeURIComponent(n.img)}">`:`<div class="thumb" style="width:72px;height:72px"></div>`}<button class="open"><b>${esc(s.n||s.s)}</b><i>${esc(new Date(n.ts).toLocaleDateString([], {dateStyle:"medium"}))} · ${esc(n.area==="other"?"Elsewhere":AREA[n.area]?.short||"")}</i><span style="display:block;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(n.text.length>220?n.text.slice(0,220)+"…":n.text)}</span></button>`;
@@ -1853,8 +1884,8 @@ function renderSessions(J){
   [["*","All"]].concat(fs.map(f=>[f,f]),[["","No folder"]]).forEach(([k,l])=>{if(k===""&&!all.some(s=>!s.folder))return;const b=document.createElement("button");b.className="pill";b.textContent=l;b.setAttribute("aria-pressed",(ui.jfolder||"*")===k);b.onclick=()=>{ui.jfolder=k;renderJournal()};ft.appendChild(b)});
   const nf=document.createElement("button");nf.className="pill";nf.textContent="+ Folder";nf.onclick=()=>{const w=document.createElement("span");w.className="inl";w.innerHTML='<input placeholder="Folder name" maxlength="40"><button class="primary sm">Add</button>';nf.replaceWith(w);const i=w.querySelector("input");i.focus();w.querySelector("button").onclick=()=>{const v=i.value.trim();if(v){const l=JSON.parse(LS.get("fj-folders")||"[]");if(!l.includes(v))l.push(v);LS.set("fj-folders",JSON.stringify(l));ui.jfolder=v}renderJournal()}};ft.appendChild(nf);
   const sel=ui.jfolder||"*";const list=all.filter(s=>sel==="*"||(s.folder||"")===sel);
-  $("jsub").textContent=`${all.length} session${all.length===1?"":"s"} · ${fs.length} folder${fs.length===1?"":"s"}. Start one before you head out; it times the visit and logs every species you tick.`;
-  if(!list.length){J.innerHTML=`<p class="empty">${all.length?"No sessions in this folder yet.":"No sessions yet. Tap “+ New session” to start one."}</p>`;return}
+  $("jsub").textContent=`${all.length} session${all.length===1?"":"s"} · ${fs.length} folder${fs.length===1?"":"s"}`;
+  if(!list.length){J.innerHTML=`<p class="empty">${all.length?"No sessions in this folder yet.":"No sessions yet. Tap “+ Session” to start one."}</p>`;return}
   const groups=new Map();for(const s of list){const g=sel==="*"?(s.folder||"No folder"):new Date(s.start||s.created).toLocaleDateString([], {month:"long",year:"numeric"});if(!groups.has(g))groups.set(g,[]);groups.get(g).push(s)}
   for(const [g,ss] of groups){const h=document.createElement("div");h.className="fhead";h.innerHTML=`<h3 class="hab">${esc(g)} <span>· ${ss.length}</span></h3>`;
     if(sel!=="*"&&sel){const rb=document.createElement("button");rb.className="clear";rb.textContent="Rename folder";rb.onclick=()=>{h.innerHTML='<span class="inl"><input maxlength="40"><button class="primary sm">Save</button></span>';const i=h.querySelector("input");i.value=sel;i.focus();h.querySelector("button").onclick=()=>{const v=i.value.trim();if(v&&v!==sel){Object.values(SESS).forEach(s=>{if(s.folder===sel){s.folder=v;persistSess(s.id)}});const l=JSON.parse(LS.get("fj-folders")||"[]").map(x=>x===sel?v:x);LS.set("fj-folders",JSON.stringify(l));ui.jfolder=v}renderJournal()}};if(groups.size===1||[...groups.keys()][0]===g)h.appendChild(rb)}
@@ -3195,14 +3226,14 @@ function renderReview(J){ui.rp=ui.rp||"m";const now=new Date();
   let months="";if(ui.rp==="y"||ui.rp==="all"){const y=now.getFullYear(),cnt=Array(12).fill(0);for(const id of newIds){const d=new Date(firstFind[id]);if(ui.rp==="all"||d.getFullYear()===y)cnt[d.getMonth()]++}const mx=Math.max(1,...cnt);
     months=`<div class="card"><h3>New species by month${ui.rp==="all"?" (all years)":""}</h3><div class="mbars">${cnt.map((c,i)=>`<div><i style="height:${Math.round(100*c/mx)}%"></i><b>${c||""}</b><small>${MON[i][0]}</small></div>`).join("")}</div></div>`}
   J.innerHTML=`<div class="scroller" id="rvP">${[["m","This month"],["lm","Last month"],["y","This year"],["all","All time"]].map(([k,l])=>`<button class="pill" data-p="${k}" aria-pressed="${ui.rp===k}">${l}</button>`).join("")}</div>
-   <div class="card rvhero"><small>${esc(lab)}</small><div class="rvbig">${newIds.length}</div><b>new species found</b><p class="cap" style="margin:4px 0 0">${logged.size} species logged in total during this time.</p></div>
+   <div class="card rvhero"><small>${esc(lab)}</small><div class="rvbig">${newIds.length}</div><b>new species found</b><p class="cap" style="margin:4px 0 0">${logged.size} species logged in all</p></div>
    <div class="stats rvstats"><div><b>${steps.toLocaleString()}</b><small>steps</small></div><div><b>${ss.length}</b><small>sessions</small></div><div><b>${sessMin>=120?Math.round(sessMin/60)+" h":sessMin+" min"}</b><small>in the field</small></div><div><b>${bd}</b><small>badges</small></div><div><b>${notes}</b><small>notes</small></div><div><b>${photos}</b><small>photos</small></div><div><b>${qn?Math.round(100*qc/qn)+"%":"–"}</b><small>quiz accuracy</small></div><div><b>${hatched}</b><small>pets hatched</small></div></div>
    ${months}
    ${newIds.length?`<div class="card"><h3>Newest finds</h3><div class="onlist">${newIds.slice(0,12).map(id=>{const s=D.sp[id],tp=s.ph?thumbPos(s.ph.t):null;return `<button class="onrow" data-id="${id}"><div class="thumb" style="${tp?`background-image:${tp[0]};background-position:${tp[1]}`:""}"></div><span><b>${esc(s.n||s.s)}</b><small>${esc(new Date(firstFind[id]).toLocaleDateString([], {month:"short",day:"numeric"}))} · ${esc(s.l||s.s)}</small></span><span class="chev">›</span></button>`}).join("")}</div></div>`:""}
    ${topF.length?`<div class="card"><h3>Top families</h3>${topF.map(([f,n])=>`<div class="hprog"><span style="width:120px">${esc(f)}</span><div class="bar"><i style="width:${Math.round(100*n/topF[0][1])}%"></i></div><b>${n}</b></div>`).join("")}</div>`:""}
    ${Object.keys(byA).length?`<div class="card"><h3>Steps by area</h3>${D.areas.filter(a=>byA[a.key]).map(a=>`<div class="hprog"><span style="width:92px">${esc(a.short)}</span><div class="bar"><i style="width:${Math.round(100*byA[a.key]/Math.max(...Object.values(byA)))}%"></i></div><b>${byA[a.key].toLocaleString()}</b></div>`).join("")}</div>`:""}
    ${best&&(best.sights||[]).length?`<div class="card"><h3>Best session</h3><p><b>${esc(best.title||"Field session")}</b><br><span class="cap">${(best.sights||[]).length} species logged${best.area&&AREA[best.area]?" at "+esc(AREA[best.area].short):""}</span></p></div>`:""}
-   <div class="card"><h3>Your field data</h3><p class="cap">Download every find as a spreadsheet (CSV): date, time, area, session, habitat, weather, species, family and native status. Good for a portfolio, a class project or a job application.</p><div class="jrow"><button class="primary" id="rvCsv">Export field data (CSV)</button><button class="ghost" id="rvCopy">Copy summary</button></div></div>`;
+   <div class="card"><h3>Your field data</h3><p class="cap">Every find with its date, place, habitat, weather and species, as a CSV spreadsheet.</p><div class="jrow"><button class="primary" id="rvCsv">Export field data (CSV)</button><button class="ghost" id="rvCopy">Copy summary</button></div></div>`;
   J.querySelectorAll("#rvP button").forEach(b=>b.onclick=()=>{ui.rp=b.dataset.p;renderJournal()});
   J.querySelectorAll(".onrow").forEach(b=>b.onclick=()=>openDetail(+b.dataset.id));
   $("rvCsv").onclick=e=>exportCSV(e.target);
@@ -4399,7 +4430,7 @@ function pxSurvEvents(){const out=[];for(const [id,E] of msEvents())for(const e 
 function pxSessHours(a,t0,t1){let h=0,n=0;for(const s of Object.values(SESS)){const ts=s.start||s.created;if(s.area!==a||ts<t0||ts>=t1)continue;n++;h+=(elapsed(s)||0)/36e5}return {h,n}}
 function pxMonths(n){const now=new Date();const out=[];for(let i=n-1;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);out.push({y:d.getFullYear(),m:d.getMonth(),t0:d.getTime(),t1:new Date(d.getFullYear(),d.getMonth()+1,1).getTime()})}return out}
 function pxSurveys(J){const R=pxGet("fj-surv",{routes:[]});R.routes=R.routes||[];const EV=pxSurvEvents();
-  $("jsub").textContent="Visit the same place every month and watch what changes with the seasons. This is how real monitoring works.";
+  $("jsub").textContent="Revisit one place each month to see how it changes.";
   if(ui.svr&&!R.routes.some(r=>r.id===ui.svr))ui.svr=null;
   if(ui.svr)return pxRoute(J,R,R.routes.find(r=>r.id===ui.svr),EV);
   const cnt={};for(const e of EV)cnt[e.a]=(cnt[e.a]||0)+1;
@@ -4443,7 +4474,7 @@ function pxCount(root){const els=root.querySelectorAll("[data-count]");const cal
     const step=t=>{const k=Math.min(1,(t-t0)/D0),v=to*(1-Math.pow(1-k,3));el.textContent=v.toLocaleString(undefined,{maximumFractionDigits:dec,minimumFractionDigits:0});if(k<1)requestAnimationFrame(step);else el.textContent=to.toLocaleString(undefined,{maximumFractionDigits:dec})};requestAnimationFrame(step)})}
 
 /* ---------- field portfolio: a print-ready summary of your field record (Save as PDF from the print sheet) */
-function pxPortfolioCard(J){const d=document.createElement("div");d.className="card pxpfc";d.innerHTML=`<div class="pxti">📄</div><div><b>Field portfolio</b><small>A polished PDF of your field record: hours, species, sites, notable finds and your photos. For professors, internships and job applications.</small></div><button class="primary sm" id="pxPfGo">Build</button>`;
+function pxPortfolioCard(J){const d=document.createElement("div");d.className="card pxpfc";d.innerHTML=`<div class="pxti">📄</div><div><b>Field portfolio</b><small>A PDF of your hours, species, sites and photos for classes, internships and job applications.</small></div><button class="primary sm" id="pxPfGo">Build</button>`;
   J.prepend(d);d.querySelector("#pxPfGo").onclick=pxPortfolio}
 function pxPortfolioData(){const E=pxSurvEvents();const all=msEvents();const ids=[...all.keys()];const first={};for(const [id,L] of all)first[id]=Math.min(...L.map(e=>e.ts));
   const kinds={a:0,p:0,f:0};const nat={a:0,p:0,f:0};const orders={};for(const id of ids){const s=D.sp[id];kinds[s.k]++;if(!isIntro(s))nat[s.k]++;if(s.k==="a"){const o=s.o||"Other";orders[o]=(orders[o]||0)+1}}

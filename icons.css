@@ -1,0 +1,11 @@
+/* Native-Guide icons (see icons.js) */
+.ngiw{display:inline-flex;align-items:center;justify-content:center;width:1.2em;height:1.2em;vertical-align:-.22em;line-height:1;flex:0 0 auto}
+.ngi{width:100%;height:100%;overflow:visible;color:var(--ic)}
+.ngi g{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ngi .f{fill:currentColor;fill-opacity:.2}
+.ngi .s{fill:currentColor;stroke:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ngi .f{fill-opacity:.3}}
+:root[data-theme="dark"] .ngi .f{fill-opacity:.3}
+/* icons sitting on solid colored buttons/pills follow the text color */
+.primary .ngi,button.primary .ngi,.pill.on .ngi,[aria-pressed="true"].chip .ngi,.toast .ngi{color:currentColor}
+.ft .ngi,.chip.on .ngi{color:currentColor}
