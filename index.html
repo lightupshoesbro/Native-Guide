@@ -1426,6 +1426,22 @@ body:has(#huntView:not([hidden]) .cmpboard) #vMap{display:none}
 #help details.hlp[open] summary::after{transform:rotate(-90deg)}
 #help details.hlp ul{margin:0 0 10px;padding-left:18px}
 #help details.hlp li{margin:0 0 6px;line-height:1.45}
+
+/* walk recap */
+.wrbg{position:fixed;inset:0;z-index:9000;background:rgba(10,30,20,.45);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;animation:wrIn .25s ease}
+@keyframes wrIn{from{opacity:0}}
+.wrcard{background:var(--surface,#fff);color:var(--ink,inherit);width:min(460px,100%);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);animation:wrUp .35s cubic-bezier(.2,.9,.3,1.2)}
+@media(min-width:600px){.wrbg{align-items:center}.wrcard{border-radius:22px}}
+@keyframes wrUp{from{transform:translateY(40px);opacity:.4}}
+.wrhead{display:flex;align-items:flex-start;justify-content:space-between}.wrhead h3{margin:0;font-size:22px}.wrhead small{opacity:.7}
+.wrmap{width:100%;height:auto;display:block;margin:10px 0}
+.wrse{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}.wrse>div{display:flex;gap:8px;align-items:flex-start}.wrse small{display:block;opacity:.7;font-size:12px}.wrse b{font-size:14px}
+.wrdot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:3px}.wrdot.s{background:#fff;border:3px solid #3d7a4f}.wrdot.e{background:#c0392b}
+.wrsub{margin:8px 0}
+.wrlist{list-style:none;padding:0;margin:6px 0 12px;display:grid;gap:6px}.wrlist li{display:flex;gap:10px;align-items:center}.wrlist small{display:block;opacity:.7}
+.wrn{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center;background:#e0a91b}.wrn.mark{background:#2f6fd0}
+.wract{display:flex;gap:8px}.wract button{flex:1}
+:root[data-theme="dark"] .wrmap{--wrbg:#1f3328}
 </style><script>
 (()=>{
 "use strict";
@@ -2922,11 +2938,61 @@ function wPlaceUpd(c,force){if(!WALK||!c)return;const now=Date.now();if(!force&&
   const ns=wNearSpot(c);if(!ns)return;let z,a=ns.a,sp="",zn="";
   if(ns.d<=ZONE_M){z="area";sp=ns.s}else{const m=wMyZone(c);if(m){z="mine";zn=m.n}else z="hab"}
   const same=WALK.zone===z&&WALK.area===a&&WALK.spot===sp&&WALK.zn===zn;WALK.nearD=ns.d;if(same)return;
-  const first=!WALK.zone;if(!first)wBank();WALK.zone=z;WALK.area=a;WALK.spot=sp;WALK.zn=zn;
+  const first=!WALK.zone;if(!first)wBank();WALK.zone=z;WALK.area=a;WALK.spot=sp;WALK.zn=zn;if(first)WALK.pl0=wPlaceLab();
   if(!first){try{toast("📍","Now walking in "+wPlaceLab(),z==="area"?"Steps count toward this area.":"Outside your areas, so steps count toward your total only.")}catch(e){}}
   try{renderHunt()}catch(e){}}
-function walkStop(silent){if(!WALK)return;try{navigator.geolocation.clearWatch(WALK.wid)}catch(e){}const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>0)addSteps(st,wZoneA(),wZoneS(),"gps");
-  const tot=Math.floor(WALK.m/0.762);wLock(false);if(!silent&&tot>0){wInit();WSUM={est:WALK.mode==="time",area:wZoneA(),spot:wZoneS(),steps:tot,m:WALK.m,ms:Date.now()-WALK.start,xp:WALK.xp,clues:WALK.clues,marks:WALK.marks,caches:WALK.caches,eggs:WALK.eggs,path:WALK.path.slice()};metaInit();META.wbest=Math.max(META.wbest||0,tot)}if(!silent&&tot>0)hist("👟",`Walked about ${tot.toLocaleString()} steps (${(WALK.m/1000).toFixed(2)} km) at ${wPlaceLab()}`);WALK=null;saveMeta();renderHunt()}
+
+const RECAP_MS=20*60000;
+function wrLS(k){try{return JSON.parse(localStorage.getItem(k)||"[]")||[]}catch(e){return []}}
+function wrFinds(t0,t1){const out=[],seen={};const nm=id=>{const s=D.sp[id];return s?(s.n||s.s):null};
+  for(const e of wrLS("fm_log"))if(!e.miss&&!e.dup&&e.t>=t0&&e.t<=t1&&e.la!=null){const n=nm(e.id);if(!n)continue;const k=e.id+"@"+Math.round(e.t/6e4);if(seen[k])continue;seen[k]=1;out.push({k:"find",id:e.id,n,la:e.la,lo:e.lo,t:e.t})}
+  for(const e of wrLS("fj-geo-finds"))if(e.t>=t0&&e.t<=t1&&e.la!=null){const n=nm(e.id);if(!n)continue;const k=e.id+"@"+Math.round(e.t/6e4);if(seen[k])continue;seen[k]=1;out.push({k:"find",id:e.id,n,la:e.la,lo:e.lo,t:e.t})}
+  for(const u of wrLS("fm_zones"))if(u.t>=t0&&u.t<=t1&&u.la!=null)out.push({k:"mark",n:(u.name||"").trim()||"New marker",la:u.la,lo:u.lo,t:u.t});
+  return out.sort((a,b)=>a.t-b.t)}
+function wrProj(path,pts,w,h,pad){const all=path.concat(pts.map(p=>[p.la,p.lo]));if(!all.length)return null;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [la,lo] of all){a=Math.min(a,la);b=Math.max(b,la);c=Math.min(c,lo);d=Math.max(d,lo)}
+  const k=Math.cos(a*Math.PI/180),sx=Math.max((d-c)*k,2e-4),sy=Math.max(b-a,2e-4),sc=Math.min((w-2*pad)/sx,(h-2*pad)/sy);const ox=(w-sx*sc)/2-((d-c)*k<2e-4?(2e-4-(d-c)*k)*sc/2*0:0),oy=(h-sy*sc)/2;
+  const cx=(c+d)/2,cy=(a+b)/2;return ([la,lo])=>[w/2+(lo-cx)*k*sc,h/2-(la-cy)*sc]}
+function wrSVG(R,w=320,h=200){const P=wrProj(R.path,R.pts,w,h,22);if(!P||R.path.length<2&&!R.pts.length)return "";const L=R.path.map(P);const s=L[0],e=L[L.length-1];
+  let g=`<svg viewBox="0 0 ${w} ${h}" class="wrmap"><defs><pattern id="wrg" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#3d7a4f" stroke-opacity=".1"/></pattern></defs><rect width="${w}" height="${h}" rx="14" fill="var(--wrbg,#e9f2e4)"/><rect width="${w}" height="${h}" rx="14" fill="url(#wrg)"/><text x="${w-14}" y="20" text-anchor="end" font-size="11" font-weight="700" fill="#3d7a4f" opacity=".7">N ↑</text>`;
+  if(L.length>1)g+=`<polyline points="${L.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${L.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" fill="none" stroke="#3d7a4f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  R.pts.forEach((p,i)=>{const [x,y]=P([p.la,p.lo]);g+=`<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${p.k==="mark"?"#2f6fd0":"#e0a91b"}" stroke="#fff" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">${i+1}</text></g>`});
+  if(s){g+=`<circle cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="6.5" fill="#fff" stroke="#3d7a4f" stroke-width="3"/>`;g+=`<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="7" fill="#c0392b" stroke="#fff" stroke-width="2.5"/>`}
+  return g+`</svg>`}
+function wrTime(t){return new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
+function wrDur(ms){const m=Math.round(ms/60000),h=Math.floor(m/60);return h?`${h} h ${m%60} min`:`${m} min`}
+function wrOpen(R){wrClose();const got=R.clues.filter(x=>x.st==="got");const d=document.createElement("div");d.id="wrBg";d.className="wrbg";
+  const rows=R.pts.map((p,i)=>`<li><span class="wrn ${p.k}">${i+1}</span><span><b>${esc(p.n)}</b><small>${p.k==="mark"?"Marker":"Find"} · ${wrTime(p.t)}</small></span></li>`).join("");
+  d.innerHTML=`<div class="wrcard" role="dialog" aria-label="Walk recap"><div class="wrhead"><div><small>${new Date(R.t0).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})}</small><h3>Walk recap</h3></div><button class="ghost sm" id="wrX" aria-label="Close">✕</button></div>
+   ${wrSVG(R)}
+   <div class="wrse"><div><i class="wrdot s"></i><span><small>Start · ${wrTime(R.t0)}</small><b>${esc(R.pl0)}</b></span></div><div><i class="wrdot e"></i><span><small>End · ${wrTime(R.t1)}</small><b>${esc(R.pl1)}</b></span></div></div>
+   <div class="wstats"><span><b>${(R.m/1000).toFixed(2)}</b>km</span><span><b>${R.steps.toLocaleString()}</b>steps</span><span><b>${wrDur(R.t1-R.t0)}</b>time</span><span><b>+${R.xp}</b>XP</span></div>
+   <p class="cap wrsub">${R.pts.length?`${R.pts.filter(p=>p.k==="find").length} find${R.pts.filter(p=>p.k==="find").length===1?"":"s"} and ${R.pts.filter(p=>p.k==="mark").length} marker${R.pts.filter(p=>p.k==="mark").length===1?"":"s"} on the way`:"No finds or markers on this walk"}${R.clues.length?` · ${got.length} of ${R.clues.length} trail clue${R.clues.length===1?"":"s"} spotted`:""}${R.marks?` · ${R.marks} trail marker${R.marks===1?"":"s"} passed`:""}.</p>
+   ${rows?`<ol class="wrlist">${rows}</ol>`:""}
+   <div class="wract"><button class="primary" id="wrSnap">Save snapshot</button><button class="ghost" id="wrDone">Done</button></div></div>`;
+  document.body.appendChild(d);$("wrX").onclick=wrClose;$("wrDone").onclick=wrClose;d.addEventListener("click",ev=>{if(ev.target===d)wrClose()});$("wrSnap").onclick=()=>wrSnap(R)}
+function wrClose(){const d=$("wrBg");if(d)d.remove()}
+function wrSnap(R){const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+  const gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,"#dff0e3");gr.addColorStop(1,"#bfe0cf");x.fillStyle=gr;x.fillRect(0,0,W,H);
+  const F=(s,wt)=>`${wt||600} ${s}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
+  x.fillStyle="#24523a";x.font=F(34,500);x.fillText(new Date(R.t0).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:"numeric"}),70,100);x.font=F(72,800);x.fillText("Walk recap",70,180);
+  const mx=70,my=220,mw=940,mh=560;x.fillStyle="#f4faf2";x.beginPath();x.roundRect(mx,my,mw,mh,36);x.fill();x.save();x.clip();x.strokeStyle="rgba(61,122,79,.1)";x.lineWidth=2;for(let gx=mx;gx<mx+mw;gx+=60){x.beginPath();x.moveTo(gx,my);x.lineTo(gx,my+mh);x.stroke()}for(let gy=my;gy<my+mh;gy+=60){x.beginPath();x.moveTo(mx,gy);x.lineTo(mx+mw,gy);x.stroke()}x.restore();x.fillStyle="#3d7a4f";x.font=F(30,800);x.textAlign="right";x.fillText("N ↑",mx+mw-30,my+50);x.textAlign="left";
+  const P=wrProj(R.path,R.pts,mw,mh,60);if(P){const L=R.path.map(p=>{const q=P(p);return [q[0]+mx,q[1]+my]});
+    if(L.length>1){x.lineCap="round";x.lineJoin="round";for(const [c,wd] of [["#fff",22],["#3d7a4f",11]]){x.strokeStyle=c;x.lineWidth=wd;x.beginPath();L.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()}}
+    R.pts.forEach((p,i)=>{const q=P([p.la,p.lo]);const X=q[0]+mx,Y=q[1]+my;x.fillStyle=p.k==="mark"?"#2f6fd0":"#e0a91b";x.strokeStyle="#fff";x.lineWidth=6;x.beginPath();x.arc(X,Y,24,0,7);x.fill();x.stroke();x.fillStyle="#fff";x.font=F(26,800);x.textAlign="center";x.fillText(String(i+1),X,Y+9);x.textAlign="left"});
+    if(L.length){const s=L[0],e=L[L.length-1];x.lineWidth=9;x.fillStyle="#fff";x.strokeStyle="#3d7a4f";x.beginPath();x.arc(s[0],s[1],18,0,7);x.fill();x.stroke();x.fillStyle="#c0392b";x.strokeStyle="#fff";x.lineWidth=7;x.beginPath();x.arc(e[0],e[1],20,0,7);x.fill();x.stroke()}}
+  const fit=(t,mw2)=>{let s=t;while(x.measureText(s).width>mw2&&s.length>3)s=s.slice(0,-2);return s===t?t:s+"…"};
+  let y=850;x.font=F(30,500);x.fillStyle="#3d6b52";x.fillText("Start · "+wrTime(R.t0),70,y);x.fillText("End · "+wrTime(R.t1),560,y);x.font=F(34,700);x.fillStyle="#1f3b2c";const wrap=(t,X)=>{const ws=t.split(" ");let l1="";while(ws.length&&x.measureText(l1+ws[0]).width<450)l1+=ws.shift()+" ";if(!l1)l1=ws.shift()+" ";x.fillText(l1.trim(),X,y+46);if(ws.length)x.fillText(fit(ws.join(" "),450),X,y+88)};wrap(R.pl0,70);wrap(R.pl1,560);
+  y=1000;const st=[[(R.m/1000).toFixed(2),"km"],[R.steps.toLocaleString(),"steps"],[wrDur(R.t1-R.t0),"time"],[String(R.pts.filter(p=>p.k==="find").length),"finds"]];
+  st.forEach((s,i)=>{const X=70+i*240;x.fillStyle="rgba(255,255,255,.7)";x.beginPath();x.roundRect(X,y,220,140,28);x.fill();x.fillStyle="#1f3b2c";x.font=F(48,800);x.fillText(fit(s[0],190),X+22,y+68);x.font=F(28,500);x.fillStyle="#3d6b52";x.fillText(s[1],X+22,y+112)});
+  const fn=R.pts.filter(p=>p.k==="find").map(p=>p.n);x.font=F(30,500);x.fillStyle="#24523a";if(fn.length)x.fillText(fit("Found: "+fn.join(", "),940),70,1210);
+  x.font=F(26,600);x.fillStyle="#3d6b52";x.fillText("Native Guide",70,1290);
+  cv.toBlob(async b=>{if(!b)return;const name=`walk-${new Date(R.t0).toISOString().slice(0,10)}.png`;const file=new File([b],name,{type:"image/png"});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Walk recap"});return}}catch(e){if(e&&e.name==="AbortError")return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("📷","Snapshot saved",name)},"image/png")}
+function wrMake(){if(!WALK)return null;const t1=Date.now(),t0=WALK.start;if(t1-t0<RECAP_MS)return null;const path=WALK.path.slice();
+  return {t0,t1,path,pts:wrFinds(t0,t1),pl0:WALK.pl0||wPlaceLab()||"Start",pl1:wPlaceLab()||"End",m:WALK.m,steps:Math.floor(WALK.m/0.762),xp:WALK.xp||0,clues:WALK.clues||[],marks:WALK.marks||0}}
+function walkStop(silent){if(!WALK)return;const wrR=silent?null:wrMake();try{navigator.geolocation.clearWatch(WALK.wid)}catch(e){}const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>0)addSteps(st,wZoneA(),wZoneS(),"gps");
+  const tot=Math.floor(WALK.m/0.762);wLock(false);if(!silent&&tot>0){wInit();WSUM={est:WALK.mode==="time",area:wZoneA(),spot:wZoneS(),steps:tot,m:WALK.m,ms:Date.now()-WALK.start,xp:WALK.xp,clues:WALK.clues,marks:WALK.marks,caches:WALK.caches,eggs:WALK.eggs,path:WALK.path.slice()};metaInit();META.wbest=Math.max(META.wbest||0,tot)}if(!silent&&tot>0)hist("👟",`Walked about ${tot.toLocaleString()} steps (${(WALK.m/1000).toFixed(2)} km) at ${wPlaceLab()}`);WALK=null;saveMeta();renderHunt();if(wrR)setTimeout(()=>wrOpen(wrR),350)}
 function updWalk(){wUpd();const el=$("walkLive");if(el&&WALK)el.textContent=`${(WALK.m/1000).toFixed(2)} km · about ${Math.floor(WALK.m/0.762).toLocaleString()} steps · ${fmt(Date.now()-WALK.start)}`}
 setInterval(()=>{if(WALK&&!document.hidden)updWalk()},1000);
 function nearestSpot(c){let best=null;for(const [a,list] of Object.entries(SPOTS))for(const s of list){const d=hav(c,[s[2],s[3]]);if(!best||d<best.d)best={a,s:s[0],d}}return best&&best.d<2500?best:null}
