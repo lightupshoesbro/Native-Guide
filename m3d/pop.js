@@ -70,6 +70,8 @@
     m.base.traverse(c => { if (c.userData.cap) c.visible = !hide.includes(c.userData.cap); }); m.rise = g[id] ? 0.06 : 0;
   }
   function drop(o) { o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); }
+  // an empty picture; the canvas is put on the page while the board leans in, and taken off once it is back, so neither falls on a busy frame
+  function blank() { if (gl) { gl.setViewport(0, 0, VW, VH); gl.clear(); } }
   const has = id => !dead && !calm.matches && !!(CAM[id] || FIRST[id]);
 
   // Gets the models of a match ready, one at a time and never while a creature is performing, so that the page stays smooth. Never throws.
@@ -108,7 +110,10 @@
   }
   // the canvas's own size on the page, which on a phone isn't always the window's
   const fits = () => !canvas.clientWidth || (canvas.clientWidth === VW && canvas.clientHeight === VH);
-  function size() { VW = canvas.clientWidth || innerWidth; VH = canvas.clientHeight || innerHeight; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * sharp); gl.setSize(VW, VH, false); }
+  function size() {
+    VW = canvas.clientWidth || document.documentElement.clientWidth || innerWidth; VH = canvas.clientHeight || innerHeight; const px = Math.min(devicePixelRatio || 1, 2) * sharp;
+    if (canvas.width !== Math.floor(VW * px) || canvas.height !== Math.floor(VH * px) || gl.getPixelRatio() !== px) { gl.setPixelRatio(px); gl.setSize(VW, VH, false); } else gl.setViewport(0, 0, VW, VH);
+  }
   // while a creature plays, it stays on its card even if the page scrolls, shifts or changes size
   function follow(id, o) {
     if (!o.el || !o.el.isConnected || (o.board && o.board.style.translate)) return; const r = o.el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, resized = !fits();
@@ -136,6 +141,7 @@
   const across = (r, k) => { const W = innerWidth, x = r.left + r.width / 2, room = W < 600 ? W / 2 : Math.min(W / 2, Math.max(200, 230 * k)); return Math.min(W - room, Math.max(room, x)) - x; };
   // the board leans, zooms and slides with the species' camera, and moves its square to where the whole creature shows
   function stage(id, o) {
+    if (gl && !dead && !run) { canvas.style.display = 'block'; size(); blank(); }
     const c = CAM[Number(id)], r = o.cell.getBoundingClientRect(), k = zoomed = Math.max(0.66, r.width / CELL), dx = across(r, k), y0 = r.top + r.height / 2, dy0 = Math.min(Math.max(180, innerHeight - 170), Math.max(180, y0)) - y0; if (!c) return `translate(${dx.toFixed(1)}px,${dy0.toFixed(1)}px) perspective(700px) rotateX(55deg) scale(1.25)`; const y = r.top + r.height / 2, H = innerHeight;
     const low = Math.min(232 * k, H * 0.6), high = Math.max(low, H - 170 * k), dy = Math.min(high, Math.max(low, y)) - y;
     return `translate(${(c[4] * k + dx).toFixed(1)}px,${(c[5] * k + dy).toFixed(1)}px) perspective(${(700 * k).toFixed(0)}px) rotateX(${(c[1] / TILT * 55).toFixed(2)}deg) scale(${(1.25 * c[2]).toFixed(3)})`;
@@ -145,7 +151,7 @@
   function pop(id, o = {}) {
     id = Number(id); cancel(); if (!has(id)) return Promise.resolve();
     const job = run = {}; let done; const p = new Promise(r => { done = r; });
-    job.end = () => { if (job.over) return; job.over = true; cancelAnimationFrame(job.raf); if (job.m) { scene.remove(job.m.group); if (job.m.capture) job.m.capture(false); } if (job.shake) job.shake(0); if (canvas) { canvas.style.display = 'none'; } if (run === job) run = null; done(); };
+    job.end = () => { if (job.over) return; job.over = true; cancelAnimationFrame(job.raf); if (job.m) { scene.remove(job.m.group); if (job.m.capture) job.m.capture(false); } if (job.shake) job.shake(0); if (run === job) run = null; if (canvas) { blank(); setTimeout(() => { if (!run) canvas.style.display = 'none'; }, 700); } done(); };
     (async () => {
       if (!await setup() || job.over) return job.end();
       await ready(id); if (job.over) return; const m = await model(id); if (job.over) return; job.m = m; warm.add(id);

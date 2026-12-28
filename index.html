@@ -1374,8 +1374,6 @@ body:has(#huntView:not([hidden]) .cmpboard) #vMap{display:none}
 .cmpready span{display:block;width:180px;height:8px;border-radius:5px;overflow:hidden;background:#dfe8e2}
 .cmpready i{display:block;height:100%;border-radius:5px;background:#3fa37c;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gmstage>.cmpready.cmpready{background:rgba(10,24,20,.6)}}:root[data-theme="dark"] .gmstage>.cmpready.cmpready{background:rgba(10,24,20,.6)}
-/* while a creature performs, the scenery and the sky behind it hold still, so every frame goes to the creature */
-.cmpst:has(.cmpboard.cam) .cmpworld *,body:has(.cmpboard.cam) #aeroSky *,body:has(.cmpboard.cam) .aerotabs *::after{animation-play-state:paused!important}
 .cmpworld .gtsh{animation-timing-function:steps(60)}
 .cmpcell.hero .cc .ccart,.cmpcell.hero .cc .ccn,.cmpcell.hero .cc .ccel,.cmpcell.hero .cc .ccmod{opacity:0;transition:opacity .3s}
 .cmpcell.hero .cc{background:radial-gradient(circle at 50% 45%,#fffbe0,#ffd86b 55%,#f2b437);box-shadow:0 0 22px 6px rgba(255,220,110,.85)}
@@ -4712,7 +4710,14 @@ function cmpSave(){LS.set(CMP_LS,JSON.stringify(CMPS))}
 function cmpDeck(){let d=(CMPS.deck||[]).filter(id=>CMPS.own[id]&&CMP_BY[id]);if(d.length<6){for(const id of Object.keys(CMPS.own).map(Number))if(d.length<6&&!d.includes(id)&&CMP_BY[id])d.push(id)}return d.slice(0,6)}
 const cmpPow=c=>c.s[0]+c.s[1]+c.s[2]+c.s[3];
 /* card art: the species' own photo, chosen by sharpness and checked by eye */
-function cmpArt(c){const s=Math.floor(c.b/16),j=c.b%16;return `background-image:url(img/b${s}.jpg);background-position:${(j%4)*100/3}% ${Math.floor(j/4)*100/3}%;background-size:400% 400%`}
+/* The photos come 16 to a sheet. A match redraws its cards often, and unpacking ten whole sheets each time held up the page,
+   so cmpCut() cuts the photos of both hands out once, and cmpArt() uses the small ones it has. */
+const CMP_PIC=new Map();
+async function cmpCut(cards){const by={};for(const c of cards)if(!CMP_PIC.has(c.id))(by[Math.floor(c.b/16)]=by[Math.floor(c.b/16)]||[]).push(c);
+  for(const s in by)try{const b=await (await fetch("img/b"+s+".jpg")).blob();for(const c of by[s]){const j=c.b%16,m=await createImageBitmap(b,(j%4)*320,Math.floor(j/4)*320,320,320),v=document.createElement("canvas");v.width=v.height=320;v.getContext("2d").drawImage(m,0,0);m.close();
+    const o=await new Promise(r=>v.toBlob(r,"image/jpeg",.93));if(!o)continue;const im=new Image();im.src=URL.createObjectURL(o);await im.decode();CMP_PIC.set(c.id,im)}}catch(e){}
+  document.querySelectorAll(".gmstage .cc[data-cid] .ccart").forEach(e=>{const c=CMP_BY[e.parentNode.dataset.cid];if(c&&CMP_PIC.has(c.id))e.style.cssText=cmpArt(c)})}
+function cmpArt(c){const im=CMP_PIC.get(c.id);if(im)return `background-image:url(${im.src});background-size:100% 100%`;const s=Math.floor(c.b/16),j=c.b%16;return `background-image:url(img/b${s}.jpg);background-position:${(j%4)*100/3}% ${Math.floor(j/4)*100/3}%;background-size:400% 400%`}
 function cmpSpk(n,side,k){return `<span class="csp ${side} sk-${k}">${Array.from({length:n},()=>"<i></i>").join("")}</span>`}
 function cmpCard(c,opt={}){const s=D.sp[c.id];const mod=opt.mod||0;const vals=c.s.map(v=>Math.max(0,v+mod));
   return `<div class="cc t${c.t} k-${c.k}${opt.own!=null?" own"+opt.own:""}${opt.cls?" "+opt.cls:""}" data-cid="${c.id}"${opt.key?` data-b="${opt.key}" data-id="${c.id}" role="button" tabindex="0"`:""} aria-label="${esc(s.n||s.s)}, spikes ${vals.join(" ")}, ${CMP_EL[c.e][0]}">
@@ -4761,13 +4766,15 @@ function cmpStart(s){const w=GMX.w||0;const R=cmpRival(w,s);const B=R.B;const ce
   cmpReady(GMX.cmp,deck.flatMap((c,i)=>[c,R.hand[i]]).concat(R.hand.slice(deck.length)).filter(Boolean).map(c=>c.id).filter(id=>CMP_3D_ON.has(id)))}
 /* Building a 3D creature holds up the page for a moment, so the ones in both hands are built before the first card, behind a short
    "getting ready" screen (10 s at most; the rest then follow during the match). Creatures from the last matches are still there. */
-async function cmpReady(G,ids){const calm=matchMedia("(prefers-reduced-motion: reduce)").matches,left=()=>window.CMP3D?(CMP3D.left?CMP3D.left(ids):0):ids.length;let wait=2000;
+async function cmpReady(G,ids){const cut=cmpCut([...G.hand[0],...G.hand[1]]);const calm=matchMedia("(prefers-reduced-motion: reduce)").matches,left=()=>window.CMP3D?(CMP3D.left?CMP3D.left(ids):0):ids.length;let wait=2000;
   if(!calm&&left()){G.prep=left();G.busy=1;renderHunt();await cmpWait(80);const t0=Date.now();const say=setInterval(()=>{const b=document.querySelector(".cmpready i");if(b)b.style.transform="scaleX("+(1-left()/G.prep)+")"},120);
-    try{const M=await cmp3dLoad();if(GMX.cmp===G&&M&&M.preload)await Promise.race([M.preload(ids),cmpWait(10000)])}catch(e){}
+    try{const M=await cmp3dLoad();if(GMX.cmp===G&&M&&M.preload)await Promise.race([Promise.all([M.preload(ids),cut]),cmpWait(10000)])}catch(e){}
     clearInterval(say);if(GMX.cmp!==G)return;G.prep=0;G.busy=0;const el=document.querySelector(".cmpready");if(el){el.classList.add("off");setTimeout(()=>el.remove(),350)}wait=Math.max(900,2000-(Date.now()-t0))}
   if(G.turn)setTimeout(()=>{if(GMX.cmp===G)cmpAITurn()},wait)}
 /* 3D creatures (m3d/pop.js defines window.CMP3D); loaded once, only when a match starts, and optional */
 let _cmp3d=null;function cmp3dLoad(){if(window.CMP3D)return Promise.resolve(window.CMP3D);if(_cmp3d)return _cmp3d;return _cmp3d=new Promise(res=>{const sc=document.createElement("script");sc.src="m3d/pop.js";sc.onload=()=>res(window.CMP3D||null);sc.onerror=()=>res(null);document.head.appendChild(sc)})}
+let CMP_BOX=null;
+function cmpRedraw(){if(CMP_BOX&&CMP_BOX.g===GMX.cmp&&CMP_BOX.b.isConnected&&ui.view==="hunt"&&ui.htab==="study"&&GMX.v==="cmp"&&CMP_BOX.b.querySelector(".cmpboard"))cmpView(CMP_BOX.b);else renderHunt()}
 function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const an=G.anim;G.anim=null;const H=G.hold||[];const VC=G.cells.map((x,i)=>x&&!x.blk&&H.includes(i)?{c:x.c,o:1-x.o}:x);const me=cmpScore(VC,0),them=cmpScore(VC,1);
   const done=G.placed[0]>=G.need[0]&&G.placed[1]>=G.need[1];
   const head=`<div class="gmtop"><button class="ghost sm" id="gmQuit" aria-label="Leave match">✕</button><b>${esc(W.t)} · ${GMX.s===7?"Boss":"Match "+(GMX.s+1)}</b><span class="gmprog">${esc(G.rival)}</span></div>`;
@@ -4778,7 +4785,9 @@ function cmpView(B0){const G=GMX.cmp,W=CMP_W[GMX.w],B=G.B;const an=G.anim;G.anim
      return `<div class="cmpcell${el?" el-"+el:""}" data-z="${i}" tabindex="0" role="button" aria-label="Empty square${el?", "+CMP_EL[el][0]+" habitat":""}">${el?`<span class="cmpel">${CMP_EL[el][1]}<small>${CMP_EL[el][0]}</small></span>`:""}</div>`}).join("")}</div>`;
   const mine=`<div class="cmphand mine">${G.hand[0].map((c,h)=>cmpCard(c,{own:0,key:"h"+h})).join("")}</div>`;
   const legend=`<p class="cap cmpleg">${Object.entries(CMP_EL).map(([k,v])=>`${v[1]} ${v[0]}`).join(" · ")}${Object.keys(B.el).length?" · habitat squares: +1 on its own habitat, −1 on another":""}</p>`;
-  B0.innerHTML=`<div class="gmwrap">${gmStage(head+score+opp+board+mine+legend+`<div class="gmfb" id="gmFb" aria-live="polite"></div>${G.prep?`<div class="cmpready" role="status"><div><b>Getting the match ready</b><span><i></i></span></div></div>`:""}`,gmGame())}</div>`;
+  const html=`<div class="gmwrap">${gmStage(head+score+opp+board+mine+legend+`<div class="gmfb" id="gmFb" aria-live="polite"></div>${G.prep?`<div class="cmpready" role="status"><div><b>Getting the match ready</b><span><i></i></span></div></div>`:""}`,gmGame())}</div>`;
+  /* during a match only the cards and the board are replaced; the scenery behind them stays as it is */
+  const keep=CMP_BOX&&CMP_BOX.g===G&&CMP_BOX.b===B0?B0.querySelector(".gmstage"):null;if(keep){const t=document.createElement("div");t.innerHTML=html;keep.classList.remove("picking");for(const x of [...keep.children])if(!x.classList.contains("gmbg"))x.remove();keep.append(...[...t.querySelector(".gmstage").children].filter(x=>!x.classList.contains("gmbg")))}else B0.innerHTML=html;CMP_BOX={g:G,b:B0};
   $("gmQuit").onclick=()=>{try{window.CMP3D&&CMP3D.cancel()}catch(e){}try{speechSynthesis.cancel();Object.values(CMP_VOA).forEach(a=>a.pause())}catch(e){}GMX.v="map";GMX.cmp=null;gmFx("back");renderHunt()};
   const root=B0.querySelector(".gmstage");
   if(!G.turn&&!done)gmDrag(root,(b,z)=>cmpMove(+b.dataset.b.slice(1),+z.dataset.z));else root.querySelectorAll(".cmphand.mine .cc").forEach(x=>x.classList.add("wait"));
@@ -4805,28 +4814,28 @@ function cmpFeel(c,fl,mine){const W=cmpWeight(c,fl.length);W.q=Math.min(W.q,c.t>
 const cmpWait=ms=>new Promise(r=>setTimeout(r,ms));
 /* Skystones order for a capture with a 3D model: the card lands and its name shows, the board settles, the camera drops low over the capturing card,
    the creature performs on its blank glowing card (Skip button), the camera returns, and only then do the captured cards flip */
-async function cmpShow(G,c,i,fl,mine,held){const M=window.CMP3D,rd=held&&M&&M.ready?Promise.race([M.ready(c.id).then(()=>1,()=>0),cmpWait(8000)]):1;await cmpWait(held?1300:CMP_T0.end+(fl.length?350:0));
+async function cmpShow(G,c,i,fl,mine,held){const M=window.CMP3D,rd=held&&M&&M.ready?Promise.race([M.ready(c.id).then(()=>1,()=>0),cmpWait(8000)]):1;await cmpWait(held?1120:CMP_T0.end+(fl.length?350:0));
   if(!held||GMX.cmp!==G)return;const go=await rd;if(GMX.cmp!==G)return;
   const board=document.querySelector(".cmpboard"),cell=board&&board.children[[...board.children].findIndex(x=>x.classList.contains("cmpban"))>=0?i+1:i];
   if(board&&cell&&M&&go){const br=board.getBoundingClientRect(),cr=cell.getBoundingClientRect();board.style.setProperty("--cx",(cr.left+cr.width/2-br.left)+"px");board.style.setProperty("--cy",(cr.top+cr.height/2-br.top)+"px");
     const tf=M.stage?M.stage(c.id,{board,cell}):"";board.classList.add("cam");if(tf)board.style.transform=tf;cell.classList.add("hero");const sk=document.createElement("button");sk.className="cmpskip";sk.textContent="Skip ›";sk.onclick=()=>{try{M.cancel()}catch(e){}};document.body.appendChild(sk);
-    await cmpWait(560);if(GMX.cmp===G){try{const el=cell.querySelector(".cc");await M.pop(c.id,{rect:el.getBoundingClientRect(),el,board,ms:3600})}catch(e){}}
-    sk.remove();board.style.transform="";board.classList.remove("cam");cell.classList.remove("hero");await cmpWait(520)}
-  if(GMX.cmp!==G)return;G.hold=null;G.fl=fl;G.anim={q:fl.length>=2?2:1,fo:1};gmFx("capture");setTimeout(()=>gmFx(mine?"right":"wrong"),260);renderHunt();await cmpWait(1000)}
+    await cmpWait(470);if(GMX.cmp===G){try{const el=cell.querySelector(".cc");await M.pop(c.id,{rect:el.getBoundingClientRect(),el,board,ms:3600})}catch(e){}}
+    sk.remove();board.style.transform="";board.classList.remove("cam");cell.classList.remove("hero");await cmpWait(470)}
+  if(GMX.cmp!==G)return;G.hold=null;G.fl=fl;G.anim={q:fl.length>=2?2:1,fo:1};gmFx("capture");setTimeout(()=>gmFx(mine?"right":"wrong"),260);cmpRedraw();await cmpWait(1000)}
 /* the 3D models that play in matches: the figeater and amanita, then the species whose cameras are locked in the 3D viewer. The rest wait for review */
 const CMP_3D_ON=new Set([57665,51314,154298,244216,48225,48662,47226,48548,59152,50340,61505,49348,121612,121823,317913,121716,123713,124420,1594041,557774,58331,54573]);
 function cmpHeld(c,fl){const M=window.CMP3D;try{return !!(fl.length&&CMP_3D_ON.has(c.id)&&M&&M.has&&M.has(c.id)&&!matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}}
 async function cmpMove(h,i){const G=GMX.cmp;if(G.turn||G.busy||G.cells[i])return;const c=G.hand[0][h];const r=cmpPlace(G.B,G.cells,i,c,0);G.cells=r.cells;G.hand[0].splice(h,1);G.placed[0]++;G.last=i;G.fl=r.fl;
   const s=D.sp[c.id];G.say={ok:r.fl.length>0,h:r.fl.length?`<div class="gmfbh">${r.fl.length>1?"Double capture!":"Captured!"}</div><p><b>${esc(s.n||s.s)}</b> took ${r.fl.map(j=>"<b>"+esc(gmName(G.cells[j].c.id))+"</b>").join(" and ")}.</p>`:`<p class="cap">${esc(s.n||s.s)} is down. No captures this time.</p>`};
-  const held=cmpHeld(c,r.fl);if(held){G.hold=r.fl;G.fl=[]}G.anim=cmpFeel(c,held?[]:r.fl,1);G.turn=1;G.busy=1;renderHunt();await cmpShow(G,c,i,r.fl,1,held);if(GMX.cmp!==G)return;G.busy=0;
+  const held=cmpHeld(c,r.fl);if(held){G.hold=r.fl;G.fl=[]}G.anim=cmpFeel(c,held?[]:r.fl,1);G.turn=1;G.busy=1;cmpRedraw();await cmpShow(G,c,i,r.fl,1,held);if(GMX.cmp!==G)return;G.busy=0;
   if(G.placed[0]>=G.need[0]&&G.placed[1]>=G.need[1]){cmpEnd();return}setTimeout(cmpAITurn,1100)}
 async function cmpAITurn(){const G=GMX&&GMX.cmp;if(!G||GMX.v!=="cmp"||!G.turn||G.busy)return;if(G.placed[1]>=G.need[1]||!cmpEmpty(G.cells).length){G.turn=0;renderHunt();return}
   const mv=cmpAI({ai:G.ai,B:G.B,cells:G.cells,hand:G.hand,});if(!mv){G.turn=0;renderHunt();return}
   const [i,h]=mv;const c=G.hand[1][h];const r=cmpPlace(G.B,G.cells,i,c,1);G.cells=r.cells;G.hand[1].splice(h,1);G.placed[1]++;G.last=i;G.fl=r.fl;
   if(r.fl.length)G.say={ok:false,h:`<div class="gmfbh">Rival captured ${r.fl.length}</div><p>Their <b>${esc(gmName(c.id))}</b> took ${r.fl.map(j=>"<b>"+esc(gmName(G.cells[j].c.id))+"</b>").join(" and ")}. Watch which of your sides face open squares.</p>`};else G.say=null;
-  const held=cmpHeld(c,r.fl);if(held){G.hold=r.fl;G.fl=[]}G.anim=cmpFeel(c,held?[]:r.fl,0);G.busy=1;renderHunt();await cmpShow(G,c,i,r.fl,0,held);if(GMX.cmp!==G)return;G.busy=0;
+  const held=cmpHeld(c,r.fl);if(held){G.hold=r.fl;G.fl=[]}G.anim=cmpFeel(c,held?[]:r.fl,0);G.busy=1;cmpRedraw();await cmpShow(G,c,i,r.fl,0,held);if(GMX.cmp!==G)return;G.busy=0;
   if(G.placed[0]>=G.need[0]&&G.placed[1]>=G.need[1]){cmpEnd();return}
-  if(G.placed[0]<G.need[0]){G.turn=0;renderHunt();return}setTimeout(cmpAITurn,1100)}
+  if(G.placed[0]<G.need[0]){G.turn=0;cmpRedraw();return}setTimeout(cmpAITurn,1100)}
 function cmpCardReward(tier,why){const pool=CMP_CARDS.filter(c=>c.t===tier&&!CMPS.own[c.id]);const any=pool.length?pool:CMP_CARDS.filter(c=>c.t<=tier&&!CMPS.own[c.id]);if(!any.length)return null;
   /* keep the groups even: favor the group you own fewest of */
   const cnt={a:0,p:0,f:0};for(const id of Object.keys(CMPS.own))if(CMP_BY[id])cnt[CMP_BY[id].k]++;const tot={a:50,p:35,f:15};
