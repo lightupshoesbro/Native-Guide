@@ -334,3 +334,29 @@ html,body{overscroll-behavior:none}#card{overscroll-behavior:contain}
 #live .lvcand small{flex-basis:100%;text-align:center;font-size:12px;opacity:.9;text-shadow:0 1px 4px #000;color:#fff}
 #live .lvcand button{pointer-events:auto;display:flex;align-items:center;gap:6px;max-width:100%;border:1px solid rgba(255,255,255,.45);background:rgba(15,30,22,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:8px 12px;font:inherit;font-size:14px}
 #live .lvcand button b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#live .lvcand button i{font-style:normal;opacity:.75;font-size:12px}
+/* Dec 29: the species log sheets (log a find, confirm a find, camera ID) get a darker forest look */
+#card:has(.obform),#card:has(#lgQ){--ink:#f2ecd9;--ink2:#cfd8c3;--line:rgba(225,235,200,.16);color:#f2ecd9;
+  background:radial-gradient(120% 60% at 100% 0%,rgba(120,170,90,.22),transparent 60%),radial-gradient(90% 50% at 0% 100%,rgba(196,140,60,.16),transparent 60%),linear-gradient(170deg,#24392b 0%,#1b2c21 55%,#16241b 100%);
+  border:1px solid rgba(160,200,130,.25);box-shadow:0 12px 34px rgba(5,20,10,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+#card:has(.obform) h3,#card:has(#lgQ) h3{color:#fbf5e3}#card:has(.obform) i,#card:has(.obform) .fine,#card:has(#lgQ) .fine{color:#cbd6bd}
+#card:has(.obform) .cx,#card:has(#lgQ) .cx{background:rgba(255,255,255,.12);color:#f2ecd9}
+#card:has(.obform) .ph{box-shadow:0 0 0 2px rgba(200,225,160,.35)}
+#card:has(.obform) dl.obs dt{color:#b9c9a6}#card:has(.obform) dl.obs dd{color:#f2ecd9}
+#card:has(.obform) .trow{color:#e8e2cd}#card:has(.obform) .trow input{accent-color:#c9a14a}
+#card:has(.obform) .oblab{color:#f6efd9}#card:has(.obform) .oblab small{color:#b9c9a6}
+#card:has(.obform) .obc{background:rgba(255,255,255,.07);border-color:rgba(210,230,180,.22);color:#efe9d4}
+#card:has(.obform) .obc.on{background:linear-gradient(180deg,#d8b25a,#b48a32);border-color:transparent;color:#1d2a1f;box-shadow:0 2px 8px rgba(200,160,60,.35)}
+#card:has(.obform) .obmore{background:rgba(0,0,0,.18);border:1px solid rgba(200,225,160,.12)}
+#card:has(.obform) .obtog{color:#d8c27a}
+#card:has(.obform) .obnote,#card:has(.obform) .obo,#card:has(.obform) .obqi,#card:has(.obform) .obadd select,#card:has(#lgQ) input{background:rgba(8,18,12,.45);border-color:rgba(200,225,160,.22);color:#f2ecd9}
+#card:has(.obform) ::placeholder,#card:has(#lgQ) ::placeholder{color:rgba(230,230,210,.5)}
+#card:has(.obform) .obsug button{background:rgba(255,255,255,.08);color:#f2ecd9}#card:has(.obform) .obsug i{color:#c3cfb2}
+#card:has(.obform) .obrel{background:rgba(216,178,90,.2);color:#f2ecd9}#card:has(.obform) .obauto{color:#d6dcc6}
+#card:has(.obform) .btn{background:linear-gradient(180deg,#d8b25a,#b48a32);color:#1d2a1f}#card:has(.obform) .btn.ghost,#card:has(#lgQ) .btn.ghost{background:transparent;border-color:rgba(220,230,190,.35);color:#f2ecd9}
+#card:has(#lgQ) .trow2 b{color:#f6efd9}#card:has(#lgQ) .trow2 small{color:#c3cfb2}#card:has(#lgQ) .ft{color:#efe9d4;background:rgba(255,255,255,.07)}#card:has(#lgQ) .ft.on{background:#c9a14a;color:#1d2a1f}
+/* mode and tool buttons: bigger, bolder icons that read on their bubbles */
+.round .ngiw{width:25px;height:25px}.round .ngi g{stroke-width:2.2}.round .ngi{color:#1f4d3a}
+.round.on .ngi{color:#fff}.round.on .ngi g,.round.on .ngi g *{stroke:#fff!important}.round.on .ngi .s{fill:#fff!important}.round.on .ngi .f{fill:#fff!important;fill-opacity:.28!important}
+.round.on .ngiw{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+#card:has(.obform) textarea,#card:has(.obform) input[type=text],#card:has(.obform) input[type=search],#card:has(#lgQ) input[type=search]{background:rgba(8,18,12,.5)!important;color:#f2ecd9!important;-webkit-text-fill-color:#f2ecd9;caret-color:#f2ecd9;border:1.5px solid rgba(200,225,160,.28)}
+#card:has(.obform) textarea::placeholder,#card:has(.obform) input::placeholder,#card:has(#lgQ) input::placeholder{color:rgba(225,230,205,.55);-webkit-text-fill-color:rgba(225,230,205,.55)}
