@@ -68,16 +68,31 @@ function stickers(x){const out=[];const seen=new Set();const sid=x.sp[0]||null;
   const bh=[...new Set([...(ob.bh||[]),...p.bh])].find(k=>BHE[k]);if(bh)out.push(`<span class="fnstk bh"><i>${BHE[bh]}</i><b>${esc(N().bhL(sid,bh))}</b></span>`);
   if(ob.n>=3)out.push(`<span class="fnstk pop"><i>🪺</i><b>${ob.n>=4?"Big colony!":"A group!"}</b></span>`);
   return out.slice(0,3).join("")}
-const STC=["#e8f1d8","#f6e2c4","#dbe9f3","#f3dbe2","#e6e0f4"];
+const STC=["#dfe9cf","#efe0c4","#d5e3dc","#e9dcc8","#e3e6c8"];
 function stamp(x,p,i,a){const hab=(()=>{try{const f=FJ();const ar=a&&f.AREA[a];return ar&&ar.short}catch(e){return ""}})();const c=STC[(Math.abs(Math.round((p?p.la*1000+p.lo*1000:x.ts/864e5)))+i)%STC.length];
   const ic=x.sp[0]?(famSticker(x.sp[0])||{}).e||"📍":"📍";
   return `<button class="fnstamp" style="--sc:${c}" data-pin="${i}" aria-label="Show this place on a map"><span class="in"><i>${ic}</i><b>${esc(p&&p.l||hab||"Field spot")}</b><small>${p?p.la.toFixed(3)+", "+p.lo.toFixed(3):esc(hab||"")}</small><em>No. ${i+1}</em></span><span class="pm"><span>${new Date(x.ts).toLocaleDateString([],{month:"short",day:"numeric"}).toUpperCase()}</span></span></button>`}
+/* little decorations in the margins beside each note (never over its text) */
+const DECO=[
+ '<svg viewBox="0 0 40 40"><path d="M20 37V12M20 30c-6-1-11-5-12-9 4 0 7 1 9 3-3-3-5-7-4-11 3 1 6 4 7 8 1-5 4-9 7-11 1 4-1 9-4 12 3-1 6-2 9-1-2 4-6 7-12 9" fill="#7a9a4a" stroke="#4f6b2c" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+ '<svg viewBox="0 0 40 40"><path d="M20 34c-9-4-12-12-8-20 3 2 5 2 8-5 3 7 5 7 8 5 4 8 1 16-8 20z" fill="#9bb36b" stroke="#5c7336" stroke-width="1.4"/><path d="M20 34V12" stroke="#5c7336" stroke-width="1.3"/></svg>',
+ '<svg viewBox="0 0 40 40"><g stroke="#6b7f5a" stroke-width="1.3"><path d="M20 38V6"/></g><g fill="#a9b99a" stroke="#6b7f5a" stroke-width="1"><ellipse cx="14" cy="12" rx="6" ry="3" transform="rotate(-30 14 12)"/><ellipse cx="26" cy="17" rx="6" ry="3" transform="rotate(30 26 17)"/><ellipse cx="14" cy="23" rx="6" ry="3" transform="rotate(-30 14 23)"/><ellipse cx="26" cy="29" rx="6" ry="3" transform="rotate(30 26 29)"/></g></svg>',
+ '<svg viewBox="0 0 40 40"><path d="M20 36V22" stroke="#5c7336" stroke-width="1.6"/><g fill="#f29d38" stroke="#c46a17" stroke-width="1"><path d="M20 22c-8 0-11-7-9-12 4 0 7 4 9 8z"/><path d="M20 22c8 0 11-7 9-12-4 0-7 4-9 8z"/><path d="M20 21c-4-5-3-12 0-15 3 3 4 10 0 15z"/></g></svg>',
+ '<svg viewBox="0 0 40 40"><ellipse cx="20" cy="26" rx="8" ry="9" fill="#b07a3e" stroke="#7a4f22" stroke-width="1.3"/><path d="M11 20c1-6 17-6 18 0z" fill="#8a6a3e" stroke="#5e4523" stroke-width="1.3"/><path d="M20 14v-4" stroke="#5e4523" stroke-width="1.6"/></svg>',
+ '<svg viewBox="0 0 40 40"><ellipse cx="20" cy="22" rx="9" ry="10" fill="#c8402f" stroke="#7a2015" stroke-width="1.2"/><path d="M20 12v20" stroke="#3a1a12" stroke-width="1.2"/><circle cx="20" cy="11" r="4" fill="#2b2420"/><g fill="#2b2420"><circle cx="15" cy="19" r="1.8"/><circle cx="25" cy="19" r="1.8"/><circle cx="15" cy="26" r="1.6"/><circle cx="25" cy="26" r="1.6"/></g></svg>',
+ '<svg viewBox="0 0 40 40"><g fill="#e9d7a8" stroke="#8a6d3b" stroke-width="1"><ellipse cx="13" cy="15" rx="7" ry="5" transform="rotate(-25 13 15)"/><ellipse cx="27" cy="15" rx="7" ry="5" transform="rotate(25 27 15)"/></g><ellipse cx="20" cy="23" rx="5" ry="8" fill="#e1a82e" stroke="#6b4a14" stroke-width="1.2"/><path d="M15.5 21h9M15.5 25h9" stroke="#3a2a10" stroke-width="2"/></svg>',
+ '<svg viewBox="0 0 40 40"><path d="M20 22c-6-9-15-8-15-2 0 5 7 7 15 2zM20 22c6-9 15-8 15-2 0 5-7 7-15 2z" fill="#e7a5b8" stroke="#9a5470" stroke-width="1.1"/><path d="M20 22c-5 4-9 9-6 11 2 1 5-4 6-11zM20 22c5 4 9 9 6 11-2 1-5-4-6-11z" fill="#d48aa2" stroke="#9a5470" stroke-width="1.1"/><path d="M20 14v18" stroke="#3a2a30" stroke-width="2"/></svg>',
+ '<svg viewBox="0 0 40 40"><path d="M8 22c0-9 24-9 24 0z" fill="#b5523b" stroke="#7a2f1f" stroke-width="1.2"/><g fill="#f5ead8"><circle cx="15" cy="17" r="1.6"/><circle cx="23" cy="15" r="1.4"/><circle cx="27" cy="19" r="1.3"/></g><path d="M17 22h6l-1 12h-4z" fill="#efe5d0" stroke="#9a8a6a" stroke-width="1.1"/></svg>',
+ '<svg viewBox="0 0 40 40"><path d="M6 30c2-8 8-12 15-12 8 0 13 5 13 12z" fill="#a39a8a" stroke="#6b6355" stroke-width="1.3"/><path d="M14 24c3-2 7-3 10-1" stroke="#6b6355" stroke-width="1" fill="none"/><path d="M24 18c1-4 4-6 7-5-1 3-3 5-7 5z" fill="#8aa35a"/></svg>'];
+const hsh=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+function decos(x,k){const h=hsh(x.id+"|"+x.ts);const a=h%DECO.length,b=(h>>4)%DECO.length,bb=b===a?(b+3)%DECO.length:b;const left=k%2===0;
+  return `<span class="fndeco ${left?"fdl":"fdr"} fd1" aria-hidden="true">${DECO[a]}</span>`+(h%3?`<span class="fndeco ${left?"fdr":"fdl"} fd2" aria-hidden="true">${DECO[bb]}</span>`:"")}
 function card(x,k){const sid=x.sp[0]||null;const chips=N().chips(x.ob,x.text,sid);const a=x.area;
   const pol=(attr,j)=>`<button class="fnpol ${j%2?"tp":"pn"}" ${attr} aria-label="Photo"><span class="im"></span></button>`;
   const phs=x.ph.map((id,j)=>pol(`data-big="${esc(blobURL(id))}" style="--im:url('${esc(blobURL(id))}')"`,j+k)).join("")+(x.mph?pol(`data-mph="${esc(x.mph)}" data-bigm="1"`,k):"");
   const stamps=x.pins.length?x.pins.slice(0,6).map((p,i)=>stamp(x,p,i,i?N().areaNear(p.la,p.lo):a)).join(""):a&&a!=="other"?stamp(x,null,0,a).replace('data-pin="0"','data-pin="-1"'):"";
   const tag=x.k==="map"?'<span class="fnsrc">from the map</span>':x.k==="note"?'<span class="fnsrc">species card</span>':"";
-  return `<article class="fncard r${k%4}${x.ob&&x.ob.n>=3?" pop":""}" data-k="${x.k}" data-id="${esc(x.id)}"><span class="tape t${k%3}"></span><div class="fnstks">${stickers(x)}</div>
+  return `<article class="fncard r${k%4}${x.ob&&x.ob.n>=3?" pop":""}" data-k="${x.k}" data-id="${esc(x.id)}"><span class="tape t${k%3}"></span>${decos(x,k)}<div class="fnstks">${stickers(x)}</div>
     <div class="fnhd"><span class="hand">${tm(x.ts)}${areaName(a)?" · "+esc(areaName(a)):""}</span>${tag}</div>
     ${x.sp.length?`<div class="fnspl">${x.sp.map(i=>`<button class="fnspc" data-sp="${i}">${esc(spName(i))}</button>`).join("")}</div>`:""}
     ${x.text?`<p class="fntx">${esc(x.text)}</p>`:""}${chips}${phs?`<div class="fnphs">${phs}</div>`:""}${stamps?`<div class="fnstamps">${stamps}</div>`:""}
@@ -259,6 +274,26 @@ function prefill(root,ob){const tog=root.querySelector(".obtog"),more=root.query
 .fnpage .fnfil{background:rgba(255,255,255,.55);border-radius:12px;padding:8px}
 .fnpage .fnnew{border-radius:14px!important}
 html.dark .fnpage,[data-theme="dark"] .fnpage{filter:brightness(.9)}
+
+
+/* nature palette (Roman, Dec 29) */
+.fnpage{--paper:#fbf8ee;background:radial-gradient(rgba(70,90,40,.09) 1px,transparent 1.4px) 0 0/14px 14px,linear-gradient(170deg,#e3e8cf,#d3dcb8 60%,#cfd6b0);color:#28301f;padding:12px 26px 18px}
+.fnpage .cap,.fnpage .empty{color:#5d6a4a}
+.fnday span{background:repeating-linear-gradient(45deg,#7f9a5a 0 8px,#8aa564 8px 16px);color:#f8f4e3;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.fnpage .fncard{background-image:repeating-linear-gradient(transparent 0 25px,rgba(110,140,80,.16) 25px 26px);box-shadow:0 2px 0 rgba(0,0,0,.03),0 6px 14px rgba(50,60,30,.18)}
+.tape.t0{background:repeating-linear-gradient(90deg,#b9cf95 0 6px,#cfdcb2 6px 12px)}.tape.t1{background:repeating-linear-gradient(90deg,#d9b98a 0 6px,#e8d2ad 6px 12px)}.tape.t2{background:radial-gradient(#f3efe0 2px,transparent 2.5px) 0 0/10px 10px,#9fb7a2}
+.fncard.pop .tape{background:repeating-linear-gradient(90deg,#6f8f4e 0 6px,#5c7c3e 6px 12px)}
+.fnstk.fam{background:#f4ead0}.fnstk.hab{background:#dfe9cf}.fnstk.bh{background:#efe0cf}.fnstk.pop{background:#5c7c3e}
+.fnpage .fnhd{color:#6a7353}.fnpage .fnsrc{background:rgba(90,110,60,.14);color:#4f5a3c}.fnpage .fntx{color:#28301f}.fnpage .fnspc{color:#3e5a2a}
+.fnpage .fnsec{background:#efe4c2}.fnpage .fnsec.rv{background:#d8e4c6}.fnpage .fnsec h3{color:#3e4a2c}
+.fnpage .fnpick{border-color:rgba(92,124,62,.45);background:rgba(92,124,62,.1)}
+.fnpage .fnfil{background:rgba(251,248,238,.6)}
+.fnpage .fnchips .pill[aria-pressed="true"]{background:#5c7c3e!important;color:#fff!important;border-color:#5c7c3e!important}
+.fnpage .fnnew{background:linear-gradient(#7f9a5a,#5c7c3e)!important;border-color:#4f6b33!important;color:#fff!important}
+.fnstamp .pm{border-color:rgba(70,80,50,.55)}.fnstamp .pm span{color:rgba(70,80,50,.75)}.fnstamp .pm::before,.fnstamp .pm::after{border-color:rgba(70,80,50,.4)}
+.fndeco{position:absolute;width:38px;height:38px;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));z-index:2}
+.fndeco svg{width:100%;height:100%;display:block;background:#fbf8ee;border-radius:50%;box-shadow:0 0 0 2.5px #fbf8ee}
+.fndeco.fdl{left:-28px}.fndeco.fdr{right:-28px}.fndeco.fd1{top:34%;transform:rotate(-14deg)}.fndeco.fd2{top:72%;transform:rotate(12deg)}
 `;document.head.appendChild(st)})();
 window.NGF={render,editor,settle,viewPins,rerender};
 })();
