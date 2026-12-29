@@ -278,7 +278,13 @@ function walkNotes(t0,t1){const L=collect().filter(x=>x.ts>=t0&&x.ts<=t1+6e4&&(x
   for(const n of pg)rows.push(`<li><b>Field note</b>${n.text?`<small>“${esc(n.text.length>140?n.text.slice(0,140)+"…":n.text)}”</small>`:""}${chips(n.ob,n.text,null)}</li>`);
   const pops=L.filter(x=>x.ob&&x.ob.n>=3).length;
   return rows.length?`<div class="wrnotes"><div class="wrnh"><b>📝 Field notes</b><small>${rows.length} note${rows.length>1?"s":""}${pops?` · ${pops} population${pops>1?"s":""}`:""}</small></div><ul>${rows.join("")}</ul></div>`:""}
-const NGN=window.NGN={form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,COUNTW,MHALL,BHALL,host:null,_reset(){NIDX=null;BHC=null},fnAll,fnPut,rvList,rvMark,rvSnooze,rvStop,rvNear,RVW,bhSeen,bhCounts,walkNotes,searchSp,areaNear,nm,mhL,bhL,allText};
+/* put a saved note's details back into the form's chips (Field notes editor and the map's edit card) */
+function prefill(root,ob){if(!root||!ob)return;const tog=root.querySelector(".obtog"),more=root.querySelector(".obmore");if(more&&(ob.n||(ob.mh||[]).length||(ob.bh||[]).length||(ob.rel||[]).length||ob.mho||ob.bho)){more.hidden=false;if(tog)tog.hidden=true}
+  const set=(name,vals)=>{const row=root.querySelector(`.obchips[data-ob="${name}"]`);if(!row)return;for(const v of [].concat(vals)){const b=row.querySelector(`.obc[data-v="${v}"]`);if(b){b.classList.add("on");b.classList.remove("obx")}}};
+  if(ob.n)set("n",[ob.n]);set("mh",ob.mh||[]);set("bh",ob.bh||[]);
+  const o=(f,v)=>{if(!v)return;const i=root.querySelector(`.obo[data-for="${f}"]`);if(i){i.value=v;i.hidden=false;const c=root.querySelector(`.obchips[data-ob="${f}"] .oboc`);if(c)c.classList.add("on")}};o("mh",ob.mho);o("bh",ob.bho);
+  if((ob.rel||[]).length){root._obrel=ob.rel.slice();const list=root.querySelector(".obrl");if(list)list.innerHTML=ob.rel.map(r=>`<span class="obt rel">${esc(r.r)} ${esc(r.id?nm(r.id):r.tx)}</span>`).join("")}}
+const NGN=window.NGN={prefill,form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,COUNTW,MHALL,BHALL,host:null,_reset(){NIDX=null;BHC=null},fnAll,fnPut,rvList,rvMark,rvSnooze,rvStop,rvNear,RVW,bhSeen,bhCounts,walkNotes,searchSp,areaNear,nm,mhL,bhL,allText};
 /* the offline assistant on species cards also reads your notes */
 function hookAnswer(){if(!window.fjAnswer||window.fjAnswer._ngn)return false;const orig=window.fjAnswer;const f=function(id,q){if(/what have i noted/i.test(q)){let b="";try{b=answerAdd(id,"my notes")}catch(e){}if(b)return b}const a=orig(id,q);let b="";try{b=answerAdd(id,q)}catch(e){}return b?(/^I couldn't find/.test(a)?b:a+"\n\n"+b):a};f._ngn=1;window.fjAnswer=f;
   const os=window.fjSugg;if(os)window.fjSugg=function(id){const r=os(id);try{if(digest(id).n)r.unshift("What have I noted about it?")}catch(e){}return r};return true}

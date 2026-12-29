@@ -44,8 +44,8 @@ function where(){return new Promise((res,rej)=>{if(!navigator.geolocation)return
 /* ---------- the timeline ---------- */
 function items(){const out=[];const f=FJ();
   for(const n of N().fnAll())out.push({k:"fn",id:n.id,ts:n.ts,text:n.text||"",ob:n.ob||null,sp:n.sp||[],pins:n.pins||[],ph:n.ph||[],area:n.pins&&n.pins[0]?N().areaNear(n.pins[0].la,n.pins[0].lo):n.area||null,raw:n});
-  if(f&&f.notesAll)for(const x of f.notesAll()){const n=x.n;out.push({k:"note",id:n.id,ts:n.ts,text:n.text||"",ob:n.ob||null,sp:[x.id],pins:[],ph:n.img?[n.img]:[],area:n.area})}
-  for(const e of LS.get("fm_log",[])){if(e.miss||e.auto||!e.id||!(e.note||e.ob))continue;out.push({k:"map",id:"m"+e.t,ts:e.t,text:e.note||"",ob:e.ob||null,sp:[e.id],pins:e.la?[{la:e.la,lo:e.lo}]:[],mph:e.ph||null,ph:[],area:e.la?N().areaNear(e.la,e.lo):null})}
+  if(f&&f.notesAll)for(const x of f.notesAll()){const n=x.n;out.push({k:"note",id:n.id,ts:n.ts,text:n.text||"",ob:n.ob||null,sp:[x.id],pins:[],ph:[n.img,...(n.ph||[])].filter(Boolean),area:n.area,sid:x.id,raw:n})}
+  for(const e of LS.get("fm_log",[])){if(e.miss||e.auto||!e.id||!(e.note||e.ob))continue;out.push({k:"map",id:"m"+e.t,ts:e.t,text:e.note||"",ob:e.ob||null,sp:[e.id],pins:e.la?[{la:e.la,lo:e.lo}]:[],mph:e.ph||null,ph:(e.xph||[]).slice(),area:e.la?N().areaNear(e.la,e.lo):null,raw:e})}
   return out.sort((a,b)=>b.ts-a.ts)}
 const hasBh=x=>{const ob=x.ob||{};if((ob.bh||[]).length||(ob.rel||[]).length||ob.bho)return true;try{const p=N().parse(N().allText(x),x.sp[0]||null);return p.bh.length||p.rel.length}catch(e){return false}};
 const FILT=[["all","All"],["ph","📷 Photos"],["pin","📍 Pinned"],["pop","🪺 Populations"],["bh","🔬 Behavior"],["map","🗺 Map finds"]];
@@ -107,7 +107,7 @@ function card(x,k){const sid=x.sp[0]||null;const chips=N().chips(x.ob,x.text,sid
     <div class="fnhd"><span class="hand">${tm(x.ts)}${areaName(a)?" · "+esc(areaName(a)):""}</span>${tag}</div>
     ${x.sp.length?`<div class="fnspl">${x.sp.map(i=>`<button class="fnspc" data-sp="${i}">${esc(spName(i))}</button>`).join("")}</div>`:""}
     ${x.text?`<p class="fntx">${esc(x.text)}</p>`:""}${chips}${phs?`<div class="fnphs">${phs}</div>`:""}${stamps?`<div class="fnstamps">${stamps}</div>`:""}
-    ${x.k==="fn"?`<div class="fnft"><button class="fnlink fned">Edit</button></div>`:""}</article>`}
+    <div class="fnft"><button class="fnlink fned">Edit${x.k==="fn"?"":" note & photos"}</button></div></article>`}
 function book(L){let html="",last="",k=0;for(const x of L){const d=new Date(x.ts).toDateString();if(d!==last){last=d;html+=`<h4 class="fnday"><span>${new Date(x.ts).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:new Date(x.ts).getFullYear()===new Date().getFullYear()?undefined:"numeric"})}</span></h4>`}html+=card(x,k++)}return html}
 function unsureHTML(U){return U.map(u=>`<div class="fnun" data-t="${u.t}"><div class="fnunph" data-mph="${esc(u.ph||"")}"></div><div class="fnunb"><small>${day(u.t)} · ${tm(u.t)}${u.la!=null&&N().areaNear(u.la,u.lo)?" · "+esc(areaName(N().areaNear(u.la,u.lo))):u.hab?" · "+esc(u.hab):""}</small>
     <div class="fnung">${(u.g||[]).map(g=>`<button class="fnpick" data-id="${g[0]}">${esc(g[2]||spName(g[0]))}${g[1]!=null?` <i>${g[1]}%</i>`:""}</button>`).join("")}</div>
@@ -135,7 +135,7 @@ function wire(J,U,due){$("fnNew").onclick=()=>editor(null);
   J.querySelectorAll(".fnspc,.obsp").forEach(b=>b.onclick=()=>{const f=FJ();if(f&&f.openDetail&&f.D.sp[+b.dataset.sp])f.openDetail(+b.dataset.sp)});
   J.querySelectorAll(".fnpol").forEach(b=>b.onclick=()=>viewPhoto(b.dataset.bigm?b._u:b.dataset.big));
   const IT=items();J.querySelectorAll(".fncard").forEach(c=>{const x=IT.find(y=>y.id===c.dataset.id&&y.k===c.dataset.k);if(!x)return;const t=x.sp.length?x.sp.map(spName).join(", "):"Field note";
-    c.querySelectorAll(".fnstamp").forEach(b=>b.onclick=()=>{const i=+b.dataset.pin;if(i<0){const ll=(FJ().AREA_LL||{})[x.area];if(ll)viewPins([{la:ll[0],lo:ll[1],l:areaName(x.area)}],t);return}viewPins(x.pins,t)});const eb=c.querySelector(".fned");if(eb)eb.onclick=()=>editor(x.raw)});
+    c.querySelectorAll(".fnstamp").forEach(b=>b.onclick=()=>{const i=+b.dataset.pin;if(i<0){const ll=(FJ().AREA_LL||{})[x.area];if(ll)viewPins([{la:ll[0],lo:ll[1],l:areaName(x.area)}],t);return}viewPins(x.pins,t)});const eb=c.querySelector(".fned");if(eb)eb.onclick=()=>x.k==="fn"?editor(x.raw):x.k==="note"?editNote(x.sid,x.id):editMap(x.raw.t,x.raw.id)});
   fillMapPhotos(J);
   /* not sure yet */
   J.querySelectorAll(".fnun").forEach(el=>{const u=U.find(y=>String(y.t)===el.dataset.t);if(!u)return;
@@ -170,38 +170,50 @@ async function viewPins(pins,title){const s=sheet(`<div class="fnsh"><h3>${esc(t
   s.querySelector(".fnx").onclick=close;const m=await miniMap(s.querySelector(".fnmap"),pins);if(m&&$("fnBg"))$("fnBg")._m=m.map}
 
 /* ---------- write or edit a field note ---------- */
-function editor(n){const isNew=!n;n=n?JSON.parse(JSON.stringify(n)):{id:UID(),ts:Date.now(),text:"",ob:null,sp:[],pins:[],ph:[]};
-  const s=sheet(`<div class="fnsh"><h3>${isNew?"New field note":"Edit field note"}</h3><button class="ghost sm fnx" aria-label="Close">✕</button></div>
-    <div class="fned">${N().form("a",{noteId:"fnText"})}
-    <div class="fnblk"><div class="oblab">📷 Photos <small>optional</small></div><div class="fnphs ed" id="fnPh"></div><label class="ghost sm fnaddph">+ Add photos<input type="file" id="fnFile" accept="image/*" multiple hidden></label><span class="cap" id="fnPhMsg"></span></div>
-    <div class="fnblk"><div class="oblab">📍 Places <small>optional, as many as you like</small></div><div id="fnPins" class="fnpl ed"></div><div class="fnrow"><button class="ghost sm" id="fnHere">📍 Pin where I am</button><button class="ghost sm" id="fnPick">🗺 Pick on the map</button></div><div class="fnmap" id="fnMap" hidden></div><p class="cap" id="fnPinMsg"></p></div>
-    <div class="fnblk"><div class="oblab">🏷 Species <small>optional</small></div><div class="fnspl" id="fnSp"></div><input type="search" id="fnSpQ" placeholder="Tag a species it's about" autocomplete="off"><div class="fnspr" id="fnSpR"></div></div>
-    <div class="fnact"><button class="primary" id="fnSave">Save note</button>${isNew?"":`<button class="ghost" id="fnDel">Delete</button>`}<button class="ghost" id="fnCancel">Cancel</button></div><p class="cap" id="fnMsg"></p></div>`,"ed");
+/* edit a note saved on a species card: the same editor, saved back to that card (its first photo stays n.img, more go in n.ph) */
+function editNote(sid,nid){const f=FJ();const x=f&&f.notesAll&&f.notesAll().find(o=>o.id===+sid&&o.n.id===nid);if(!x){toast("That note couldn't be found.");return}const n=x.n;
+  editor({id:n.id,ts:n.ts,text:n.text||"",ob:n.ob||null,sp:[+sid],pins:[],ph:[n.img,...(n.ph||[])].filter(Boolean)},{kind:"note",title:`Edit note · ${spName(+sid)}`,
+    save(e){const o=Object.assign({},n,{text:e.text,ob:e.ob||undefined,img:e.ph[0]||undefined,ph:e.ph.slice(1),u:Date.now()});if(!o.ob)delete o.ob;if(!o.img)delete o.img;if(!o.ph.length)delete o.ph;return f.saveNote(+sid,o)},
+    del(){return f.delNote(+sid,nid)}})}
+/* edit the note and add photos on a find logged on the map (the camera photo stays; added photos go in e.xph) */
+function mapLog(){try{const fr=document.getElementById("mapFr");const T=fr&&fr.contentWindow&&fr.contentWindow.__FMT;if(T&&T.LOG)return {L:T.LOG,save:()=>T.saveLog?T.saveLog():LS.set("fm_log",T.LOG)}}catch(e){}const L=LS.get("fm_log",[]);return {L,save:()=>LS.set("fm_log",L)}}
+function editMap(t,sid){const M=mapLog();const e=M.L.find(x=>x.t===t&&x.id===sid);if(!e){toast("That find couldn't be found.");return}
+  editor({id:"m"+t,ts:t,text:e.note||"",ob:e.ob||null,sp:[sid],pins:[],ph:(e.xph||[]).slice()},{kind:"map",title:`Edit find · ${spName(sid)}`,mph:e.ph||null,
+    save(x){const M2=mapLog();const e2=M2.L.find(y=>y.t===t&&y.id===sid);if(!e2)return false;if(x.text)e2.note=x.text;else delete e2.note;if(x.ob)e2.ob=x.ob;else delete e2.ob;if(x.ph.length)e2.xph=x.ph.slice();else delete e2.xph;e2.u=Date.now();M2.save();return true}})}
+function editor(n,mode){mode=mode||{kind:"fn"};const fn=mode.kind==="fn";const isNew=!n;n=n?JSON.parse(JSON.stringify(n)):{id:UID(),ts:Date.now(),text:"",ob:null,sp:[],pins:[],ph:[]};
+  const sk=(()=>{const r=!fn&&spRec(n.sp[0]);return r&&(r.k==="p"||r.k==="f")?r.k:"a"})();
+  const s=sheet(`<div class="fnsh"><h3>${mode.title?esc(mode.title):isNew?"New field note":"Edit field note"}</h3><button class="ghost sm fnx" aria-label="Close">✕</button></div>
+    <div class="fned">${N().form(sk,{noteId:"fnText"})}
+    <div class="fnblk"><div class="oblab">📷 Photos <small>optional</small></div><div class="fnphs ed" id="fnPh"></div><label class="ghost sm fnaddph">+ Add photos<input type="file" id="fnFile" accept="image/*" multiple hidden></label><span class="cap fnrollcap">Take one or pick from your camera roll.</span><span class="cap" id="fnPhMsg"></span></div>
+    ${fn?"":"<!--"}<div class="fnblk"><div class="oblab">📍 Places <small>optional, as many as you like</small></div><div id="fnPins" class="fnpl ed"></div><div class="fnrow"><button class="ghost sm" id="fnHere">📍 Pin where I am</button><button class="ghost sm" id="fnPick">🗺 Pick on the map</button></div><div class="fnmap" id="fnMap" hidden></div><p class="cap" id="fnPinMsg"></p></div>
+    <div class="fnblk"><div class="oblab">🏷 Species <small>optional</small></div><div class="fnspl" id="fnSp"></div><input type="search" id="fnSpQ" placeholder="Tag a species it's about" autocomplete="off"><div class="fnspr" id="fnSpR"></div></div>${fn?"":"-->"}
+    <div class="fnact"><button class="primary" id="fnSave">Save note</button>${isNew||(!fn&&!mode.del)?"":`<button class="ghost" id="fnDel">Delete</button>`}<button class="ghost" id="fnCancel">Cancel</button></div><p class="cap" id="fnMsg"></p></div>`,"ed");
   s.querySelector(".fnx").onclick=close;$("fnCancel").onclick=close;
   const ta=$("fnText");if(ta){ta.value=n.text||"";ta.placeholder="What did you see? Behavior, how many, where exactly, the weather…"}
   N().wire(s,n.sp[0]||null);if(n.ob)prefill(s,n.ob);
   /* photos */
-  const drawPh=()=>{$("fnPh").innerHTML=n.ph.map((id,i)=>`<span class="fnth" style="background-image:url('${esc(blobURL(id))}')"><button data-i="${i}" aria-label="Remove photo">✕</button></span>`).join("");$("fnPh").querySelectorAll("button").forEach(b=>b.onclick=()=>{n.ph.splice(+b.dataset.i,1);drawPh()})};drawPh();
+  const drawPh=()=>{$("fnPh").innerHTML=(mode.mph?`<span class="fnth fnfix" data-mph="${esc(mode.mph)}" title="Camera photo from the map"></span>`:"")+n.ph.map((id,i)=>`<span class="fnth" style="background-image:url('${esc(blobURL(id))}')"><button data-i="${i}" aria-label="Remove photo">✕</button></span>`).join("");$("fnPh").querySelectorAll("button").forEach(b=>b.onclick=()=>{n.ph.splice(+b.dataset.i,1);drawPh()});if(mode.mph)fillMapPhotos($("fnPh"))};drawPh();
   $("fnFile").onchange=async ev=>{const fs=[...ev.target.files];ev.target.value="";for(const f of fs){$("fnPhMsg").textContent="Adding photo…";try{n.ph.push(await upload(await shrink(f)));drawPh();$("fnPhMsg").textContent=""}catch(e){$("fnPhMsg").textContent=(e&&e.message)||"That photo couldn't be added."}}};
   /* pins */
-  let mm=null;const drawPins=()=>{$("fnPins").innerHTML=n.pins.map((p,i)=>`<span><i class="fnpin s">${i+1}</i><input value="${esc(p.l||"")}" data-i="${i}" maxlength="40" placeholder="${p.la.toFixed(4)}, ${p.lo.toFixed(4)}" aria-label="Name this spot"><button data-x="${i}" aria-label="Remove pin">✕</button></span>`).join("");
+  let mm=null;const drawPins=()=>{if(!$("fnPins"))return;$("fnPins").innerHTML=n.pins.map((p,i)=>`<span><i class="fnpin s">${i+1}</i><input value="${esc(p.l||"")}" data-i="${i}" maxlength="40" placeholder="${p.la.toFixed(4)}, ${p.lo.toFixed(4)}" aria-label="Name this spot"><button data-x="${i}" aria-label="Remove pin">✕</button></span>`).join("");
     $("fnPins").querySelectorAll("input").forEach(x=>x.oninput=()=>{n.pins[+x.dataset.i].l=x.value.trim()});$("fnPins").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{n.pins.splice(+b.dataset.x,1);drawPins()});if(mm)mm.draw()};drawPins();
   const addPin=(la,lo,acc)=>{if(n.pins.length>=20){$("fnPinMsg").textContent="That's the most pins for one note (20).";return}n.pins.push({la:+la.toFixed(6),lo:+lo.toFixed(6),t:Date.now()});drawPins();$("fnPinMsg").textContent=acc?`Pinned (±${Math.round(acc)} m).`:""};
-  $("fnHere").onclick=async()=>{$("fnPinMsg").textContent="Finding you…";try{const c=await where();addPin(c.latitude,c.longitude,c.accuracy)}catch(e){$("fnPinMsg").textContent=e.message}};
+  if(fn){$("fnHere").onclick=async()=>{$("fnPinMsg").textContent="Finding you…";try{const c=await where();addPin(c.latitude,c.longitude,c.accuracy)}catch(e){$("fnPinMsg").textContent=e.message}};
   $("fnPick").onclick=async()=>{const el=$("fnMap");if(!el.hidden&&mm){return}el.hidden=false;$("fnPinMsg").textContent="Tap the map to drop a pin.";let at=null;try{if(!n.pins.length){const c=await Promise.race([where(),new Promise((_,r)=>setTimeout(()=>r(0),4000))]);at=[c.latitude,c.longitude]}}catch(e){}
     mm=await miniMap(el,n.pins,{at,onTap:(la,lo)=>addPin(la,lo)});if(mm&&$("fnBg"))$("fnBg")._m=mm.map};
-  /* species tags */
-  const drawSp=()=>{$("fnSp").innerHTML=n.sp.map((id,i)=>`<span class="fnspc">${esc(spName(id))}<button data-i="${i}" aria-label="Remove">✕</button></span>`).join("");$("fnSp").querySelectorAll("button").forEach(b=>b.onclick=()=>{n.sp.splice(+b.dataset.i,1);drawSp()})};drawSp();
+  }/* species tags */
+  if(fn){const drawSp=()=>{$("fnSp").innerHTML=n.sp.map((id,i)=>`<span class="fnspc">${esc(spName(id))}<button data-i="${i}" aria-label="Remove">✕</button></span>`).join("");$("fnSp").querySelectorAll("button").forEach(b=>b.onclick=()=>{n.sp.splice(+b.dataset.i,1);drawSp()})};drawSp();
   $("fnSpQ").oninput=()=>{const v=$("fnSpQ").value.trim();const ids=v.length<2?[]:findSp(v).filter(i=>!n.sp.includes(i)).slice(0,6);$("fnSpR").innerHTML=ids.map(i=>`<button class="fnpick" data-id="${i}">${esc(spName(i))}</button>`).join("");
-    $("fnSpR").querySelectorAll("button").forEach(b=>b.onclick=()=>{n.sp.push(+b.dataset.id);$("fnSpQ").value="";$("fnSpR").innerHTML="";drawSp()})};
-  if($("fnDel"))$("fnDel").onclick=()=>{const b=$("fnDel");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to delete";return}N().fnPut(N().fnAll().filter(x=>x.id!==n.id));N()._reset();close();rerender()};
+    $("fnSpR").querySelectorAll("button").forEach(b=>b.onclick=()=>{n.sp.push(+b.dataset.id);$("fnSpQ").value="";$("fnSpR").innerHTML="";drawSp()})}}
+  if($("fnDel"))$("fnDel").onclick=()=>{const b=$("fnDel");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to delete";return}if(!fn){mode.del();N()._reset();close();rerender();if(mode.after)mode.after();return}N().fnPut(N().fnAll().filter(x=>x.id!==n.id));N()._reset();close();rerender()};
   $("fnSave").onclick=()=>{n.text=(ta&&ta.value||"").trim();let ob=null;try{ob=N().read(s)}catch(e){}n.ob=ob||null;
-    if(!n.text&&!n.ob&&!n.ph.length&&!n.pins.length){$("fnMsg").textContent="Write something, or add a photo or a pin.";return}
+    if(fn&&!n.text&&!n.ob&&!n.ph.length&&!n.pins.length){$("fnMsg").textContent="Write something, or add a photo or a pin.";return}
+    if(!fn){let ok=false;try{ok=mode.save(n)}catch(e){console.error(e)}if(ok===false){$("fnMsg").textContent="That couldn't be saved. Try again.";return}N()._reset();const f=FJ();if(f&&f.scheduleCheck)f.scheduleCheck();close();toast(mode.kind==="map"?"Find updated":"Note updated");rerender();if(mode.after)mode.after();return}
     if(!n.pins.length&&!n.area){try{const w=FJ().WALK;}catch(e){}}
     const L=N().fnAll();const i=L.findIndex(x=>x.id===n.id);n.u=Date.now();if(i>=0)L[i]=n;else L.push(n);N().fnPut(L);N()._reset();
     const f=FJ();if(isNew&&f&&f.fnXP)try{f.fnXP(n.ob,n.text)}catch(e){}if(f&&f.scheduleCheck)f.scheduleCheck();close();toast(isNew?"Field note saved":"Field note updated");rerender()}}
 /* put a saved note's details back into the form's chips */
-function prefill(root,ob){const tog=root.querySelector(".obtog"),more=root.querySelector(".obmore");if(more&&(ob.n||(ob.mh||[]).length||(ob.bh||[]).length||(ob.rel||[]).length||ob.mho||ob.bho)){more.hidden=false;if(tog)tog.hidden=true}
+function prefill(root,ob){if(N().prefill)return N().prefill(root,ob);const tog=root.querySelector(".obtog"),more=root.querySelector(".obmore");if(more&&(ob.n||(ob.mh||[]).length||(ob.bh||[]).length||(ob.rel||[]).length||ob.mho||ob.bho)){more.hidden=false;if(tog)tog.hidden=true}
   const set=(name,vals)=>{const row=root.querySelector(`.obchips[data-ob="${name}"]`);if(!row)return;for(const v of [].concat(vals)){const b=row.querySelector(`.obc[data-v="${v}"]`);if(b){b.classList.add("on");b.classList.remove("obx")}}};
   if(ob.n)set("n",[ob.n]);set("mh",ob.mh||[]);set("bh",ob.bh||[]);
   const o=(f,v)=>{if(!v)return;const i=root.querySelector(`.obo[data-for="${f}"]`);if(i){i.value=v;i.hidden=false;const c=root.querySelector(`.obchips[data-ob="${f}"] .oboc`);if(c)c.classList.add("on")}};o("mh",ob.mho);o("bh",ob.bho);
@@ -306,5 +318,7 @@ html.dark .fnpage,[data-theme="dark"] .fnpage{filter:brightness(.9)}
 .fndeco svg{width:100%;height:100%;display:block;overflow:visible}
 
 `;document.head.appendChild(st)})();
-window.NGF={render,editor,settle,viewPins,rerender};
+window.NGF={editNote,editMap,render,editor,settle,viewPins,rerender};
 })();
+
+(function(){const st=document.createElement("style");st.textContent=`.fnth.fnfix{cursor:default;outline:2px solid rgba(59,111,182,.55);outline-offset:-2px}.fnrollcap{display:block;margin-top:4px;font-size:12px;opacity:.7}`;document.head.appendChild(st)})();
