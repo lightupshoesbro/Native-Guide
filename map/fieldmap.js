@@ -1438,7 +1438,7 @@ function camConfirm(P,id,la,lo,near,engine){drBegin("cam",la,lo,{id,engine:!!eng
     if($("#cmJ").checked)queueJ({id,area:ak||"all",t});closeCard();toast(hit?`Saved: ${sN(id)}. Its bubble ${Math.round(hit.d)} m away is marked found`:"Saved: "+sN(id));habDirty=true;recalc(true);renderAcc()}}
 
 /* ---------- live camera: Seek-style ladder that climbs while the camera is open ---------- */
-let LIN=null;async function linLoad(){if(LIN)return LIN;try{const j=await (await fetch("cam/lin.json")).json();LIN=j}catch(e){LIN={n:[],r:{}}}return LIN}
+let LIN=null;async function linLoad(){if(LIN)return LIN;try{const j=await (await fetch("cam/lin.json?v=2")).json();LIN=j}catch(e){LIN={n:[],r:{}}}return LIN}
 const LRANK=["Kingdom","Phylum","Class","Order","Family","Genus","Species"];
 function linOf(id){const r=LIN&&LIN.r[id];const a=r?r.map(i=>LIN.n[i]):[];while(a.length<6)a.push("");return [...a,sN(id)]}
 let LV=null;
@@ -1453,7 +1453,7 @@ async function openLive(){
   const ov=document.createElement("div");ov.id="live";ov.innerHTML=`<video id="lvV" playsinline muted autoplay></video><div class="lvframe"><button type="button" class="lvzl" id="lvZ" aria-label="Zoom, tap to reset">1×</button></div>
    <div class="lvtop"><button class="lvb" id="lvX">✕</button><div class="lvst" id="lvSt">Starting camera…</div><button class="lvb hidden" id="lvTorch" title="Flashlight" aria-label="Flashlight">🔦</button><button class="lvb" id="lvPick" title="Pick a photo">🖼️</button></div>
    <div class="lvlad" id="lvLad">${LRANK.map((k,i)=>`<i data-i="${i}"></i>`).join("")}</div>
-   <div class="lvname" id="lvNm"><b>Point at a living thing</b><small>Hold steady, about a hand's length away</small></div>
+   <div class="lvname" id="lvNm"><b>Point at a living thing</b><small>Hold steady, about a hand's length away</small></div><div class="lvcand" id="lvCand"></div>
    <button class="lvshut" id="lvShut" aria-label="Take photo"></button><button class="lvupd hidden" id="lvUpd"></button>`;
   document.body.appendChild(ov);
   const st={on:true,n:0,ema:new Map(),top:null,steady:0,busy:false,best:null,stream:null};LV=st;
@@ -1486,35 +1486,49 @@ async function openLive(){
   {let d0=0,z0=1;const dd=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);ov.addEventListener("touchstart",e=>{if(e.touches.length===2){d0=dd(e.touches);z0=zt.z}},{passive:true});ov.addEventListener("touchmove",e=>{if(e.touches.length===2&&d0){e.preventDefault();setZ(z0*dd(e.touches)/d0)}},{passive:false});ov.addEventListener("touchend",e=>{if(e.touches.length<2)d0=0},{passive:true})}
   const grab=(m)=>{const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const dz=!zt.hw&&zt.z>1.01?zt.z:1;const sw=w/dz,sh=h/dz;const sc=m/Math.min(sw,sh);const c=document.createElement("canvas");c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);c.getContext("2d").drawImage(v,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);return c};
   const near=()=>S.lastCalc&&S.la!=null&&dist(S.la,S.lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;
+  const lvCands=(deep,L)=>{const box=$("#lvCand");if(!box)return;if(deep<3||deep>=6){if(box.dataset.k){box.innerHTML="";box.dataset.k=""}return}
+    const c=[];let tot=0;for(const [k,p] of st.ema){const l=linOf(k);if(l[deep]===L[deep]){c.push([k,p]);tot+=p}}c.sort((x,y)=>y[1]-x[1]);const top3=c.slice(0,3).filter(x=>x[1]/tot>=.12);
+    const key=top3.map(x=>x[0]+":"+Math.round(20*x[1]/tot)).join(",");if(box.dataset.k===key)return;box.dataset.k=key;
+    box.innerHTML=top3.length?`<small>Is it one of these? Tap to take the photo</small>`+top3.map(([k,p])=>`<button type="button" data-id="${k}"><b>${esc(sN(k))}</b><i>${Math.round(100*p/tot)}%</i></button>`).join(""):"";
+    box.querySelectorAll("button").forEach(b=>b.onclick=e=>{e.stopPropagation();shoot(+b.dataset.id)})};
   const tick=async()=>{if(!st.on)return;if(st.busy||st.paused||!v.videoWidth||document.hidden){setTimeout(tick,250);return}
-    st.busy=true;try{const c=grab(224);const r=c&&await window.FM_ID(c);if(r&&st.on){step(r);if(++st.n===5)checkNew()}}catch(e){$("#lvSt").textContent="The model stopped: "+(e&&e.message||"error")}
-    st.busy=false;if(st.on)setTimeout(tick,350)};
+    st.busy=true;try{const t0=performance.now();const c=grab(224);const r=c&&await window.FM_ID(c);st.ms=st.ms?st.ms*.7+(performance.now()-t0)*.3:performance.now()-t0;if(r&&st.on){step(r);if(++st.n===5)checkNew()}}catch(e){$("#lvSt").textContent="The model stopped: "+(e&&e.message||"error")}
+    st.busy=false;if(st.on)setTimeout(tick,60)};
   const step=(r)=>{const N=near();const now=new Map();let z=0;st.stg=st.stg||new Map();for(const x of r)st.stg.set(+x.id,x.stage||null);
     // picture odds, leaned on what's likely at this spot (like the photo flow)
-    for(const x of r){if(!SP[x.id])continue;const o=N&&N.by.get(+x.id);const s=x.score*(o?(.55+.9*o.p):.6);now.set(+x.id,s)}
+    for(const x of r){if(!SP[x.id])continue;const o=N&&N.by.get(+x.id);const s=x.score*(o?(.7+.6*o.p):.65);now.set(+x.id,s)}
     camAdj(i=>now.get(i),(i,v)=>now.set(i,v),[...now.keys()]);for(const v of now.values())z+=v;
-    const a=st.ema.size?.45:1;const keys=new Set([...now.keys(),...st.ema.keys()]);
+    const a=st.ema.size?.6:1;const keys=new Set([...now.keys(),...st.ema.keys()]);
     for(const k of keys){const nv=(now.get(k)||0)/(z||1);const ov2=st.ema.get(k)||0;const m=ov2*(1-a)+nv*a;if(m<1e-4)st.ema.delete(k);else st.ema.set(k,m)}
-    let top=null,tp=0;for(const [k,p] of st.ema)if(p>tp){tp=p;top=k}
+    let top=null,tp=0,p2=0;for(const [k,p] of st.ema)if(p>tp){p2=tp;tp=p;top=k}else if(p>p2)p2=p;let fTop=null,fp=0;for(const [k,v] of now)if(v>fp){fp=v;fTop=k}fp/=(z||1);
     if(top===st.top)st.steady++;else{st.top=top;st.steady=0}
     if(!top)return;const L=linOf(top);const sums=L.map(()=>0);
     for(const [k,p] of st.ema){const l=linOf(k);for(let i=0;i<7;i++){if(l[i]&&l[i]===L[i])sums[i]+=p;else break}}
     // a rank lights once it holds at least 60% and the frames agree
-    let deep=-1;for(let i=0;i<7;i++){if(L[i]&&sums[i]>=(i===6?.7:.6)&&(st.steady>=1||i<3))deep=i;else if(L[i])break}
+    const spOK=(sums[6]>=.7&&st.steady>=1)||(tp>=.5&&tp>=2.5*p2&&st.steady>=1)||(fTop===top&&fp>=.8&&tp>=.45);
+    const pL=st.prevL;st.prevL=L;
+    /* best rival branch at each rank (e.g. the next most likely genus): a rank also lights when it leads its rivals 3 to 1, even if the long tail of unlikely species keeps it under 60% */
+    const riv=[0,0,0,0,0,0,0];{const G=[new Map(),new Map(),new Map(),new Map(),new Map(),new Map()];for(const [k,p] of st.ema){const l=linOf(k);for(let i=0;i<6;i++){if(!l[i])break;G[i].set(l[i],(G[i].get(l[i])||0)+p)}}for(let i=0;i<6;i++)for(const [nm,p] of G[i])if(nm!==L[i]&&p>riv[i])riv[i]=p;riv[6]=p2}
+    const lead=i=>sums[i]>=.6||(sums[i]>=.3&&sums[i]>=3*riv[i]);
+    let deep=-1;for(let i=0;i<7;i++){if(L[i]&&(i===6?spOK:lead(i)&&(i<3||(pL&&pL[i]===L[i]))))deep=i;else if(L[i])break}
     const capS=st.stg&&stageCapped(top,st.stg.get(top));if(capS&&deep>5)deep=5;let dbt=null;if(deep===6){const q=plaus(top,N);if(q.m<.45){deep=5;dbt=q}}
-    st.best={id:top,deep,L,sums,stage:st.stg&&st.stg.get(top)||null};
+    if(deep===6)st.lock={id:top,t:Date.now(),stage:st.stg&&st.stg.get(top)||null,L};
+    else if(st.lock&&Date.now()-st.lock.t<4000&&st.lock.L[5]&&st.lock.L[5]===L[5]&&deep>=3){top=st.lock.id;deep=6;dbt=null}
+    st.best={id:top,deep,L:deep===6&&st.lock&&st.lock.id===top?st.lock.L:L,sums,stage:st.stg&&st.stg.get(top)||null};
+    lvCands(deep,L);
     $("#lvLad").querySelectorAll("i").forEach((d,i)=>{d.className=i<=deep?"on":"";d.title=LRANK[i]});
     const nm=$("#lvNm");
     if(deep===6){const sg=st.stg&&st.stg.get(top);nm.innerHTML=`<b>${esc(sN(top))}${sg?" · "+esc(stageTxt(top,sg)):""}</b><small>${esc(sS(top))} · Species found! Take the photo</small>`;$("#lvShut").classList.add("pulse");$("#lvSt").textContent="Species found"}
     else{$("#lvShut").classList.remove("pulse");
       if(deep<0){nm.innerHTML=`<b>Scanning…</b><small>Get closer and hold steady</small>`;$("#lvSt").textContent="Scanning…"}
       else{const k=LRANK[deep];const val=L[deep];nm.innerHTML=`<b>${esc(k)}: ${esc(val)}</b><small>${dbt&&deep===5?`Looks like ${esc(sN(top))}, but ${esc(dbt.flags.length?dbt.flags[0][1].toLowerCase():"it doesn’t fit here")}. Take the photo to compare look-alikes`:capS&&deep===5?`Looks like the ${esc(stageTxt(top,st.stg.get(top)))}: that alone can't confirm the species. Take the photo to pick it`:deep>=3?"Keep steady for a closer ID":"Move closer to see more"}</small>`;$("#lvSt").textContent=k+" found"}}};
-  $("#lvShut").onclick=async()=>{if(st.shot)return;st.shot=true;st.paused=true;const c=grab(1024);if(!c){st.shot=false;st.paused=false;return}const best=st.best;const bf=bestFix();const la=bf[0],lo=bf[1];
+  const shoot=async(force)=>{if(st.shot)return;st.shot=true;st.paused=true;const c=grab(1024);if(!c){st.shot=false;st.paused=false;return}const best=force?{id:force,deep:6,stage:st.stg&&st.stg.get(force)||null}:st.best;const bf=bestFix();const la=bf[0],lo=bf[1];
     /* stop the video first so the photo isn't encoded while the camera and model are both busy */
     if(st.stream)st.stream.getTracks().forEach(t=>t.stop());
     const P={canvas:c,url:c.toDataURL("image/jpeg",.8),blob:await new Promise(ok=>c.toBlob(ok,"image/jpeg",.85)),stage:best&&best.deep>=6?best.stage:null,camTop:best&&best.deep>=6?best.id:null};
     close();
     if(best&&best.deep>=6)camConfirm(P,best.id,la,lo,near(),true);else camResult(P,la,lo)};
+  $("#lvShut").onclick=()=>shoot();
   tick()}
 
 /* ---------- steadier GPS: drop poor fixes and blend each new fix by its accuracy (a small Kalman filter), so the dot stops jumping ---------- */
