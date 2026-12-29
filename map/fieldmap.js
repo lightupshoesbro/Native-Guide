@@ -429,6 +429,8 @@ function activity(id,why){const k=sK(id),g=sG(id),fl=SP[id][7],fam=SP[id][4];con
   /* the moon: a bright moon high in the sky draws night flyers away from lights; a dark sky helps */
   if(night&&((g==="lep"&&!BUTTER.has(fam))||(cat==="N"&&(isNight||both)))){const mo=moonNow();if(mo.up&&mo.ill>=.6){f*=1-.18*(mo.ill-.6)/.4;why.push(["🌕",`Bright moon up (${Math.round(mo.ill*100)}% lit): fewer come to lights; darker spots do better`])}else if(!mo.up||mo.ill<.12){f*=1.06;why.push(["🌑","No moon in the sky: lights pull in more night flyers"])}}
   else if(night&&/Vaejovidae|Lycosidae|Scolopendridae/.test(fam||"")){const mo=moonNow();if(mo.up&&mo.ill>=.8){f*=.9;why.push(["🌕","Bright moonlight: scorpions and wolf spiders stay closer to cover"])}}
+  /* after-rain timing (rain.js): a break between storms, just after rain, or the day after */
+  if(k==="a"&&window.NGR&&S.wx&&S.wx.rph){try{const b=NGR.boost(S.wx.rph,NGR.cat(fam,g),{T:w&&w.temperature_2m,day:!night,cloud:w&&w.cloud_cover,map:1});if(b){f*=b.f;why.push([b.ic,b.t])}}catch(e){}}
   return f}
 /* ---------- iNat live data ---------- */
 const ICON="Insecta,Arachnida,Plantae,Fungi,Mollusca,Chilopoda,Diplopoda,Malacostraca";
@@ -468,6 +470,7 @@ async function fetchWx(){const la=S.la,lo=S.lo;
     const ps=(j.daily&&j.daily.precipitation_sum)||[];const sr=(j.daily&&j.daily.sunrise)||[],ss=(j.daily&&j.daily.sunset)||[];const tz=v=>typeof v==="number"?v*1000:v?Date.parse(v):0;let ti=Math.max(0,ps.length-2);{const dt=(j.daily&&j.daily.time)||[];if(dt.length===ps.length){const nw=tnow();for(let i=0;i<dt.length;i++){const v=typeof dt[i]==="number"?dt[i]*1000:Date.parse(dt[i]);if(v<=nw)ti=i}}}S.wx={cur:j.current,rain7:ps.slice(Math.max(0,ti-7),ti).reduce((a,b)=>a+(b||0),0),t:tnow(),sun:{rise:tz(sr[ti]),set:tz(ss[ti])},sunT:{rise:tz(sr[ti+1]),set:tz(ss[ti+1])}};
     try{const H=j.hourly;const now=tnow()/1000;let hi=0;for(let i=0;i<H.time.length;i++)if(H.time[i]<=now)hi=i;
       const sm=(H.soil_moisture_0_to_1cm||[])[hi],sm2=(H.soil_moisture_1_to_3cm||[])[hi];if(sm!=null)S.wx.soil=sm2!=null?(sm+sm2)/2:sm;
+      try{if(window.NGR)S.wx.rph=NGR.phase({t:H.time.map(x=>x*1000),p:H.precipitation,pp:H.precipitation_probability},tnow(),j.current&&j.current.precipitation)}catch(e){}
       S.wx.hours=[];for(let i=hi;i<Math.min(H.time.length,hi+37);i++)S.wx.hours.push({t:H.time[i]*1000,temperature_2m:H.temperature_2m[i],precipitation:H.precipitation[i],pp:H.precipitation_probability[i],cloud_cover:H.cloud_cover[i],wind_speed_10m:H.wind_speed_10m[i],wind_gusts_10m:H.wind_gusts_10m[i],wind_direction_10m:H.wind_direction_10m[i],relative_humidity_2m:H.relative_humidity_2m[i],is_day:H.is_day[i],weather_code:H.weather_code[i]});
       S.wx.hx=[];for(let i=hi;i<H.time.length;i++)S.wx.hx.push({t:H.time[i]*1000,T:H.temperature_2m[i],pp:H.precipitation_probability[i],ws:H.wind_speed_10m[i],cc:H.cloud_cover[i],rh:H.relative_humidity_2m[i]})}catch(e){}
     try{const mx=j.daily.temperature_2m_max,mn=j.daily.temperature_2m_min,td=j.daily.time;let a=0,n=0;for(let i=Math.max(0,ti-30);i<ti;i++){if(mx[i]==null||mn[i]==null)continue;const d=new Date((typeof td[i]==="number"?td[i]*1000:Date.parse(td[i])));a+=(mx[i]+mn[i])/2-normalF(d);n++}if(n>=14)S.wx.anom=a/n}catch(e){}CACHE.wx=S.wx;saveCache()}
