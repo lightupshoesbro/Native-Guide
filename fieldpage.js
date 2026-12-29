@@ -1,0 +1,264 @@
+/* Journal › Field notes (Dec 29 2026): one page for every field note.
+   - write a note with photos, several map pins and optional species tags (saved in fj-fnotes, synced)
+   - "Not sure" finds saved quietly from the Field Map camera (fm_unsure) get sorted out here
+   - revisit reminders for populations you logged (notes.js rvList)
+   - every note in one timeline: these notes, species-card notes and map finds with notes */
+(function(){"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const FJ=()=>window.__FJ||null;const N=()=>window.NGN;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const day=t=>new Date(t).toLocaleDateString([],{month:"short",day:"numeric",year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:"numeric"});
+const tm=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+const spName=id=>{const f=FJ();const s=f&&f.D&&f.D.sp[id];return s?(s.n||s.s):(N()&&N().nm(id))||"Species"};
+const areaName=a=>{try{const f=FJ();return a&&a!=="other"&&f.AREA[a]?f.AREA[a].short:""}catch(e){return ""}};
+const findSp=q=>{try{return N().searchSp(q).filter(x=>x.id).map(x=>+x.id)}catch(e){return []}};
+const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let ui={f:"all",q:"",lim:40};
+
+/* ---------- photos ---------- */
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const M=1600;let w=img.naturalWidth,h=img.naturalHeight;const sc=Math.min(1,M/Math.max(w,h));w=Math.round(w*sc);h=Math.round(h*sc);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);c.toBlob(b=>b?res(b):rej(new Error("photo")),"image/jpeg",.84);URL.revokeObjectURL(img.src)};img.onerror=()=>rej(new Error("photo"));img.src=URL.createObjectURL(file)})}
+async function upload(blob){const a=window.claude&&await window.claude.use("assets");if(!a)throw new Error("Photos can't be saved in this browser");const r=await a.upload(blob,{type:"image/jpeg"});return r.id}
+const blobURL=id=>"_blob/"+encodeURIComponent(id);
+/* map camera photos live in the map's own cache */
+async function mapPhoto(key){try{const c=await caches.open("fm-photos");const r=await c.match(new URL("map/"+key,location.href).href);if(r)return URL.createObjectURL(await r.blob())}catch(e){}return null}
+function fillMapPhotos(root){root.querySelectorAll("[data-mph]").forEach(async el=>{if(!el.dataset.mph)return;const u=await mapPhoto(el.dataset.mph);if(u){el._u=u;if(el.classList.contains("fnpol"))el.style.setProperty("--im",`url('${u}')`);else el.style.backgroundImage=`url('${u}')`;el.classList.add("ok")}})}
+
+/* ---------- a small map (MapLibre from map/lib, OpenFreeMap tiles) ---------- */
+let mlP=null;
+function loadML(){if(window.maplibregl)return Promise.resolve(true);if(mlP)return mlP;
+  mlP=new Promise(res=>{if(!document.querySelector('link[href*="maplibre-gl.css"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="map/lib/maplibre-gl.css";document.head.appendChild(l)}
+    const sc=document.createElement("script");sc.src="map/lib/maplibre-gl.js";sc.onload=()=>res(!!window.maplibregl);sc.onerror=()=>{mlP=null;res(false)};document.head.appendChild(sc)});return mlP}
+function homeLL(){try{const L=FJ().AREA_LL;const v=L.urb||Object.values(L)[0];if(v)return v}catch(e){}return [34.24,-118.53]}
+function pinEl(i){const d=document.createElement("div");d.className="fnpin";d.textContent=i+1;return d}
+async function miniMap(el,pins,opt){opt=opt||{};el.innerHTML='<p class="fnmmsg">Loading the map…</p>';
+  if(!navigator.onLine||!(await loadML())){el.innerHTML='<p class="fnmmsg">The map needs a connection. You can still pin where you are.</p>';return null}
+  el.innerHTML="";const c=pins.length?[pins[pins.length-1].lo,pins[pins.length-1].la]:opt.at?[opt.at[1],opt.at[0]]:[homeLL()[1],homeLL()[0]];
+  let m;try{m=new maplibregl.Map({container:el,style:"https://tiles.openfreemap.org/styles/liberty",center:c,zoom:pins.length||opt.at?16:13,attributionControl:{compact:true}})}catch(e){el.innerHTML='<p class="fnmmsg">The map couldn’t start on this device.</p>';return null}
+  let mk=[];const draw=()=>{mk.forEach(x=>x.remove());mk=pins.map((p,i)=>new maplibregl.Marker({element:pinEl(i)}).setLngLat([p.lo,p.la]).addTo(m))};
+  m.on("load",()=>{draw();if(pins.length>1){const b=new maplibregl.LngLatBounds();pins.forEach(p=>b.extend([p.lo,p.la]));m.fitBounds(b,{padding:40,maxZoom:17,duration:0})}});
+  if(opt.onTap)m.on("click",ev=>opt.onTap(ev.lngLat.lat,ev.lngLat.lng));
+  return {map:m,draw}}
+function where(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error("No GPS on this device"));navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(new Error(e&&e.code===1?"Location is turned off for this app":"Couldn't get a GPS fix")),{enableHighAccuracy:true,timeout:15000,maximumAge:20000})})}
+
+/* ---------- the timeline ---------- */
+function items(){const out=[];const f=FJ();
+  for(const n of N().fnAll())out.push({k:"fn",id:n.id,ts:n.ts,text:n.text||"",ob:n.ob||null,sp:n.sp||[],pins:n.pins||[],ph:n.ph||[],area:n.pins&&n.pins[0]?N().areaNear(n.pins[0].la,n.pins[0].lo):n.area||null,raw:n});
+  if(f&&f.notesAll)for(const x of f.notesAll()){const n=x.n;out.push({k:"note",id:n.id,ts:n.ts,text:n.text||"",ob:n.ob||null,sp:[x.id],pins:[],ph:n.img?[n.img]:[],area:n.area})}
+  for(const e of LS.get("fm_log",[])){if(e.miss||e.auto||!e.id||!(e.note||e.ob))continue;out.push({k:"map",id:"m"+e.t,ts:e.t,text:e.note||"",ob:e.ob||null,sp:[e.id],pins:e.la?[{la:e.la,lo:e.lo}]:[],mph:e.ph||null,ph:[],area:e.la?N().areaNear(e.la,e.lo):null})}
+  return out.sort((a,b)=>b.ts-a.ts)}
+const hasBh=x=>{const ob=x.ob||{};if((ob.bh||[]).length||(ob.rel||[]).length||ob.bho)return true;try{const p=N().parse(N().allText(x),x.sp[0]||null);return p.bh.length||p.rel.length}catch(e){return false}};
+const FILT=[["all","All"],["ph","📷 Photos"],["pin","📍 Pinned"],["pop","🪺 Populations"],["bh","🔬 Behavior"],["map","🗺 Map finds"]];
+function pass(x){const f=ui.f;if(f==="ph"&&!(x.ph.length||x.mph))return false;if(f==="pin"&&!x.pins.length)return false;if(f==="pop"&&!(x.ob&&x.ob.n>=3))return false;if(f==="bh"&&!hasBh(x))return false;if(f==="map"&&x.k!=="map")return false;
+  if(ui.q){const q=ui.q.toLowerCase();const hay=[x.text,x.ob&&x.ob.mho,x.ob&&x.ob.bho,...x.sp.map(spName),areaName(x.area)].join(" ").toLowerCase();if(!hay.includes(q))return false}return true}
+/* ---------- scrapbook pieces: stickers for the family and the spot, postage stamps for places ---------- */
+const spRec=id=>{const f=FJ();return f&&f.D&&f.D.sp[id]||null};
+function famSticker(id){const s=spRec(id);if(!s)return null;const o=s.o||"",fm=s.f||"";let e="🐞";
+  if(s.k==="p")e=/Asteraceae|Rosaceae|Fabaceae|Lamiaceae|Onagraceae|Papaveraceae|Boraginaceae|Malvaceae|Polemoniaceae|Iridaceae|Liliaceae|Themidaceae/.test(fm)?"🌸":/Fagaceae|Pinaceae|Platanaceae|Salicaceae|Sapindaceae|Juglandaceae|Cupressaceae/.test(fm)?"🌳":/Poaceae|Cyperaceae|Juncaceae/.test(fm)?"🌾":/Cactaceae/.test(fm)?"🌵":"🌿";
+  else if(s.k==="f")e="🍄";else if(fm==="Formicidae")e="🐜";else if(/Apidae|Halictidae|Megachilidae|Andrenidae|Colletidae|Melittidae/.test(fm))e="🐝";else if(o==="Hymenoptera")e="🐝";
+  else if(o==="Coleoptera")e=/Coccinellidae/.test(fm)?"🐞":"🪲";else if(o==="Lepidoptera")e="🦋";else if(o==="Diptera")e="🪰";else if(o==="Orthoptera"||o==="Mantodea"||o==="Phasmida")e="🦗";
+  else if(o==="Araneae"||o==="Opiliones"||s.cl==="Arachnida"&&!/Scorp/.test(o))e="🕷️";else if(/Scorp/.test(o))e="🦂";else if(o==="Isopoda"||s.cl==="Malacostraca")e="🐚";else if(s.cl==="Diplopoda"||s.cl==="Chilopoda")e="🐛";else if(o==="Odonata")e="🪰";
+  const l=(s.l||s.f||o||"").replace(/\s*\(.*\)$/,"");return {e,l:l.length>22?(s.f||o):l}}
+const MHE={rock:"🪨",wood:"🪵",debris:"📦",litter:"🍂",soil:"🕳️",crack:"🧱",bark:"🌳",leaf:"🍃",flower:"🌼",stem:"🌱",web:"🕸️",wall:"🧱",indoor:"🏠",light:"💡",wet:"💧",ground:"🟫",fly:"🌬️",sun:"☀️",shade:"⛱️",dry:"🏜️",disturbed:"🚧",planted:"🪴",edge:"🥾",live:"🌳",lawn:"🌱",mulch:"🪵"};
+const BHE={feed:"🍽️",hunt:"🎯",mate:"💞",eggs:"🥚",guard:"🛡️",young:"🐣",molt:"✨",build:"🕸️",cluster:"👥",defend:"⚡",flower:"🌸",fruit:"🍒",new:"🌱",spore:"💨"};
+function stickers(x){const out=[];const seen=new Set();const sid=x.sp[0]||null;
+  for(const id of x.sp.slice(0,2)){const f=famSticker(id);if(f&&!seen.has(f.l)){seen.add(f.l);out.push(`<span class="fnstk fam"><i>${f.e}</i><b>${esc(f.l)}</b></span>`)}}
+  let p={mh:[],bh:[]};try{p=N().parse(N().allText(x),sid)}catch(e){}const ob=x.ob||{};
+  const mh=[...new Set([...(ob.mh||[]),...p.mh])][0];if(mh&&MHE[mh])out.push(`<span class="fnstk hab"><i>${MHE[mh]}</i><b>${esc(N().mhL(sid,mh))}</b></span>`);
+  const bh=[...new Set([...(ob.bh||[]),...p.bh])].find(k=>BHE[k]);if(bh)out.push(`<span class="fnstk bh"><i>${BHE[bh]}</i><b>${esc(N().bhL(sid,bh))}</b></span>`);
+  if(ob.n>=3)out.push(`<span class="fnstk pop"><i>🪺</i><b>${ob.n>=4?"Big colony!":"A group!"}</b></span>`);
+  return out.slice(0,3).join("")}
+const STC=["#e8f1d8","#f6e2c4","#dbe9f3","#f3dbe2","#e6e0f4"];
+function stamp(x,p,i,a){const hab=(()=>{try{const f=FJ();const ar=a&&f.AREA[a];return ar&&ar.short}catch(e){return ""}})();const c=STC[(Math.abs(Math.round((p?p.la*1000+p.lo*1000:x.ts/864e5)))+i)%STC.length];
+  const ic=x.sp[0]?(famSticker(x.sp[0])||{}).e||"📍":"📍";
+  return `<button class="fnstamp" style="--sc:${c}" data-pin="${i}" aria-label="Show this place on a map"><span class="in"><i>${ic}</i><b>${esc(p&&p.l||hab||"Field spot")}</b><small>${p?p.la.toFixed(3)+", "+p.lo.toFixed(3):esc(hab||"")}</small><em>No. ${i+1}</em></span><span class="pm"><span>${new Date(x.ts).toLocaleDateString([],{month:"short",day:"numeric"}).toUpperCase()}</span></span></button>`}
+function card(x,k){const sid=x.sp[0]||null;const chips=N().chips(x.ob,x.text,sid);const a=x.area;
+  const pol=(attr,j)=>`<button class="fnpol ${j%2?"tp":"pn"}" ${attr} aria-label="Photo"><span class="im"></span></button>`;
+  const phs=x.ph.map((id,j)=>pol(`data-big="${esc(blobURL(id))}" style="--im:url('${esc(blobURL(id))}')"`,j+k)).join("")+(x.mph?pol(`data-mph="${esc(x.mph)}" data-bigm="1"`,k):"");
+  const stamps=x.pins.length?x.pins.slice(0,6).map((p,i)=>stamp(x,p,i,i?N().areaNear(p.la,p.lo):a)).join(""):a&&a!=="other"?stamp(x,null,0,a).replace('data-pin="0"','data-pin="-1"'):"";
+  const tag=x.k==="map"?'<span class="fnsrc">from the map</span>':x.k==="note"?'<span class="fnsrc">species card</span>':"";
+  return `<article class="fncard r${k%4}${x.ob&&x.ob.n>=3?" pop":""}" data-k="${x.k}" data-id="${esc(x.id)}"><span class="tape t${k%3}"></span><div class="fnstks">${stickers(x)}</div>
+    <div class="fnhd"><span class="hand">${tm(x.ts)}${areaName(a)?" · "+esc(areaName(a)):""}</span>${tag}</div>
+    ${x.sp.length?`<div class="fnspl">${x.sp.map(i=>`<button class="fnspc" data-sp="${i}">${esc(spName(i))}</button>`).join("")}</div>`:""}
+    ${x.text?`<p class="fntx">${esc(x.text)}</p>`:""}${chips}${phs?`<div class="fnphs">${phs}</div>`:""}${stamps?`<div class="fnstamps">${stamps}</div>`:""}
+    ${x.k==="fn"?`<div class="fnft"><button class="fnlink fned">Edit</button></div>`:""}</article>`}
+function book(L){let html="",last="",k=0;for(const x of L){const d=new Date(x.ts).toDateString();if(d!==last){last=d;html+=`<h4 class="fnday"><span>${new Date(x.ts).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:new Date(x.ts).getFullYear()===new Date().getFullYear()?undefined:"numeric"})}</span></h4>`}html+=card(x,k++)}return html}
+function unsureHTML(U){return U.map(u=>`<div class="fnun" data-t="${u.t}"><div class="fnunph" data-mph="${esc(u.ph||"")}"></div><div class="fnunb"><small>${day(u.t)} · ${tm(u.t)}${u.la!=null&&N().areaNear(u.la,u.lo)?" · "+esc(areaName(N().areaNear(u.la,u.lo))):u.hab?" · "+esc(u.hab):""}</small>
+    <div class="fnung">${(u.g||[]).map(g=>`<button class="fnpick" data-id="${g[0]}">${esc(g[2]||spName(g[0]))}${g[1]!=null?` <i>${g[1]}%</i>`:""}</button>`).join("")}</div>
+    <div class="fnunq"><input type="search" placeholder="Something else? Search species" autocomplete="off"><div class="fnunr"></div></div>
+    <button class="fnlink fndrop">Not worth keeping</button></div></div>`).join("")}
+function revisitHTML(L){const C=N().COUNTW;return L.map(x=>`<div class="fnrv" data-key="${esc(x.key)}"><div class="fnrvh"><b>${esc(spName(x.sid))}</b><small>${esc(C[x.n].replace(/^./,c=>c.toUpperCase()))} on ${day(x.ts)}${areaName(x.area)?" · "+esc(areaName(x.area)):""}${x.checks.length?` · last checked ${day(x.last)}`:""}</small></div>
+    <p class="fnrvq">Go back and look again. How is it doing?</p><div class="fnrvb">${["same","more","less","gone"].map(r=>`<button class="fnrvo ${r}" data-r="${r}">${esc({same:"Still there",more:"More",less:"Fewer",gone:"Gone"}[r])}</button>`).join("")}</div>
+    <div class="fnrvl"><button class="fnlink" data-sn="7">Remind me in a week</button>${x.la?'<button class="fnlink fnrvmap">Show the spot</button>':""}<button class="fnlink" data-stop="1">Stop reminders</button></div></div>`).join("")}
+function render(J){if(!N()){J.innerHTML='<p class="empty">Field notes are still loading.</p>';return}
+  const U=LS.get("fm_unsure",[]).filter(u=>!u.done);let RV=[];try{RV=N().rvList()}catch(e){}const due=RV.filter(x=>x.due),soon=RV.filter(x=>!x.due&&!x.off).sort((a,b)=>a.dueAt-b.dueAt);
+  const all=items();const L=all.filter(pass);const nph=all.reduce((n,x)=>n+x.ph.length+(x.mph?1:0),0);
+  const sub=$("jsub");if(sub)sub.textContent=`${all.length} note${all.length===1?"":"s"} · ${nph} photo${nph===1?"":"s"}`;
+  J.innerHTML=`<div class="fnpage"><button class="primary fnnew" id="fnNew">📝 New field note</button>
+    ${U.length?`<section class="fnsec un"><h3>🤔 Not sure yet <small>${U.length}</small></h3><p class="cap">Finds you saved from the camera to sort out later. Pick what it was, and it's logged on the map and in your list.</p>${unsureHTML(U)}</section>`:""}
+    ${due.length?`<section class="fnsec rv"><h3>🔁 Time to revisit <small>${due.length}</small></h3>${revisitHTML(due)}</section>`:""}
+    ${soon.length?`<details class="fnsoon"><summary>Coming up: ${soon.length} revisit${soon.length>1?"s":""}</summary>${soon.slice(0,8).map(x=>`<div><b>${esc(spName(x.sid))}</b> <small>${day(x.dueAt)}</small></div>`).join("")}</details>`:""}
+    <div class="fnfil"><input type="search" id="fnQ" placeholder="Search notes, species, places" value="${esc(ui.q)}" autocomplete="off"><div class="scroller fnchips">${FILT.map(([k,l])=>`<button class="pill" data-f="${k}" aria-pressed="${ui.f===k}">${l}</button>`).join("")}</div></div>
+    <div id="fnList">${L.length?book(L.slice(0,ui.lim))+(L.length>ui.lim?`<button class="ghost fnmore" id="fnMore">Show ${Math.min(40,L.length-ui.lim)} more</button>`:""):`<p class="empty">${all.length?"Nothing matches.":"No field notes yet. Write one here, or add notes when you log a find."}</p>`}</div></div>`;
+  wire(J,U,due)}
+function rerender(){const J=$("jlist");if(J&&J.querySelector(".fnpage"))render(J)}
+function wire(J,U,due){$("fnNew").onclick=()=>editor(null);
+  const q=$("fnQ");let qt=null;q.oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{ui.q=q.value.trim();ui.lim=40;const pos=q.selectionStart;rerender();const q2=$("fnQ");if(q2){q2.focus();try{q2.setSelectionRange(pos,pos)}catch(e){}}},250)};
+  J.querySelectorAll(".fnchips [data-f]").forEach(b=>b.onclick=()=>{ui.f=b.dataset.f;ui.lim=40;rerender()});
+  if($("fnMore"))$("fnMore").onclick=()=>{ui.lim+=40;rerender()};
+  J.querySelectorAll(".fnspc,.obsp").forEach(b=>b.onclick=()=>{const f=FJ();if(f&&f.openDetail&&f.D.sp[+b.dataset.sp])f.openDetail(+b.dataset.sp)});
+  J.querySelectorAll(".fnpol").forEach(b=>b.onclick=()=>viewPhoto(b.dataset.bigm?b._u:b.dataset.big));
+  const IT=items();J.querySelectorAll(".fncard").forEach(c=>{const x=IT.find(y=>y.id===c.dataset.id&&y.k===c.dataset.k);if(!x)return;const t=x.sp.length?x.sp.map(spName).join(", "):"Field note";
+    c.querySelectorAll(".fnstamp").forEach(b=>b.onclick=()=>{const i=+b.dataset.pin;if(i<0){const ll=(FJ().AREA_LL||{})[x.area];if(ll)viewPins([{la:ll[0],lo:ll[1],l:areaName(x.area)}],t);return}viewPins(x.pins,t)});const eb=c.querySelector(".fned");if(eb)eb.onclick=()=>editor(x.raw)});
+  fillMapPhotos(J);
+  /* not sure yet */
+  J.querySelectorAll(".fnun").forEach(el=>{const u=U.find(y=>String(y.t)===el.dataset.t);if(!u)return;
+    el.querySelector(".fnunph").onclick=()=>{const bg=el.querySelector(".fnunph").style.backgroundImage;if(bg)viewPhoto(bg.slice(5,-2))};
+    el.querySelectorAll(".fnpick").forEach(b=>b.onclick=()=>settle(u,+b.dataset.id));
+    const qi=el.querySelector(".fnunq input"),qr=el.querySelector(".fnunr");qi.oninput=()=>{const ids=qi.value.trim().length<2?[]:findSp(qi.value).slice(0,6);qr.innerHTML=ids.map(i=>`<button class="fnpick" data-id="${i}">${esc(spName(i))}</button>`).join("");qr.querySelectorAll(".fnpick").forEach(b=>b.onclick=()=>settle(u,+b.dataset.id))};
+    el.querySelector(".fndrop").onclick=()=>{if(el.dataset.sure){drop(u);return}el.dataset.sure=1;el.querySelector(".fndrop").textContent="Tap again to remove it and its photo"}});
+  /* revisits */
+  J.querySelectorAll(".fnrv").forEach(el=>{const k=el.dataset.key;const x=due.find(y=>y.key===k);
+    el.querySelectorAll(".fnrvo").forEach(b=>b.onclick=()=>{N().rvMark(k,b.dataset.r);N()._reset();const f=FJ();if(f&&f.scheduleCheck)f.scheduleCheck();toast(b.dataset.r==="gone"?"Noted: gone. No more reminders for this spot.":"Noted. Next check in 3 weeks.");rerender()});
+    const sn=el.querySelector("[data-sn]");if(sn)sn.onclick=()=>{N().rvSnooze(k,7);rerender()};
+    const st=el.querySelector("[data-stop]");if(st)st.onclick=()=>{N().rvStop(k);rerender()};
+    const mp=el.querySelector(".fnrvmap");if(mp&&x)mp.onclick=()=>viewPins([{la:x.la,lo:x.lo}],spName(x.sid))})}
+function toast(t){const T=$("toasts");if(!T){return}const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.innerHTML=`<span class="ti">📝</span><span><b>${esc(t)}</b></span>`;T.appendChild(d);setTimeout(()=>d.classList.add("on"),20);setTimeout(()=>{d.classList.remove("on");setTimeout(()=>d.remove(),400)},3200)}
+
+/* ---------- settling a "not sure" find ---------- */
+function saveU(fn){const L=LS.get("fm_unsure",[]);fn(L);LS.set("fm_unsure",L)}
+function settle(u,id){const f=FJ();let pinned=false;
+  if(u.la!=null){const e={id,la:u.la,lo:u.lo,t:u.t,st:"custom",p:null,miss:0,custom:1,cam:1,later:1};if(u.ph)e.ph=u.ph;
+    let done=false;try{const fr=$("mapFr");const T=fr&&fr.contentWindow&&fr.contentWindow.__FMT;if(T&&T.addFind){T.addFind(e);done=true}}catch(_){}
+    if(!done){const L=LS.get("fm_log",[]);if(!L.some(x=>x.t===e.t&&x.id===e.id))L.push(e);LS.set("fm_log",L)}pinned=true}
+  if(f&&f.mapFind&&f.D.sp[id]){const a=u.la!=null?N().areaNear(u.la,u.lo):null;f.mapFind(id,a||"all")}
+  saveU(L=>{const x=L.find(y=>y.t===u.t);if(x)x.done={id,at:Date.now()}});N()._reset();
+  toast(`Logged: ${spName(id)}${pinned?" · pinned on the map":""}`);rerender()}
+async function drop(u){saveU(L=>{const i=L.findIndex(y=>y.t===u.t);if(i>=0)L.splice(i,1)});try{if(u.ph){const c=await caches.open("fm-photos");await c.delete(new URL("map/"+u.ph,location.href).href)}}catch(e){}rerender()}
+
+/* ---------- overlays ---------- */
+function sheet(html,cls){close();const bg=document.createElement("div");bg.id="fnBg";bg.className="fnbg";bg.innerHTML=`<div class="fnsheet ${cls||""}" role="dialog">${html}</div>`;document.body.appendChild(bg);bg.addEventListener("click",ev=>{if(ev.target===bg)close()});return bg.firstChild}
+function close(){const b=$("fnBg");if(b){if(b._m)try{b._m.remove()}catch(e){}b.remove()}}
+function viewPhoto(src){if(!src)return;const s=sheet(`<button class="ghost sm fnx" aria-label="Close">✕</button><img class="fnbig" alt="" src="${esc(src)}">`,"ph");s.querySelector(".fnx").onclick=close}
+async function viewPins(pins,title){const s=sheet(`<div class="fnsh"><h3>${esc(title)}</h3><button class="ghost sm fnx" aria-label="Close">✕</button></div><div class="fnmap big"></div><div class="fnpl">${pins.map((p,i)=>`<span><i class="fnpin s">${i+1}</i>${p.l?esc(p.l)+" · ":""}${p.la.toFixed(5)}, ${p.lo.toFixed(5)}</span>`).join("")}</div>`);
+  s.querySelector(".fnx").onclick=close;const m=await miniMap(s.querySelector(".fnmap"),pins);if(m&&$("fnBg"))$("fnBg")._m=m.map}
+
+/* ---------- write or edit a field note ---------- */
+function editor(n){const isNew=!n;n=n?JSON.parse(JSON.stringify(n)):{id:UID(),ts:Date.now(),text:"",ob:null,sp:[],pins:[],ph:[]};
+  const s=sheet(`<div class="fnsh"><h3>${isNew?"New field note":"Edit field note"}</h3><button class="ghost sm fnx" aria-label="Close">✕</button></div>
+    <div class="fned">${N().form("a",{noteId:"fnText"})}
+    <div class="fnblk"><div class="oblab">📷 Photos <small>optional</small></div><div class="fnphs ed" id="fnPh"></div><label class="ghost sm fnaddph">+ Add photos<input type="file" id="fnFile" accept="image/*" multiple hidden></label><span class="cap" id="fnPhMsg"></span></div>
+    <div class="fnblk"><div class="oblab">📍 Places <small>optional, as many as you like</small></div><div id="fnPins" class="fnpl ed"></div><div class="fnrow"><button class="ghost sm" id="fnHere">📍 Pin where I am</button><button class="ghost sm" id="fnPick">🗺 Pick on the map</button></div><div class="fnmap" id="fnMap" hidden></div><p class="cap" id="fnPinMsg"></p></div>
+    <div class="fnblk"><div class="oblab">🏷 Species <small>optional</small></div><div class="fnspl" id="fnSp"></div><input type="search" id="fnSpQ" placeholder="Tag a species it's about" autocomplete="off"><div class="fnspr" id="fnSpR"></div></div>
+    <div class="fnact"><button class="primary" id="fnSave">Save note</button>${isNew?"":`<button class="ghost" id="fnDel">Delete</button>`}<button class="ghost" id="fnCancel">Cancel</button></div><p class="cap" id="fnMsg"></p></div>`,"ed");
+  s.querySelector(".fnx").onclick=close;$("fnCancel").onclick=close;
+  const ta=$("fnText");if(ta){ta.value=n.text||"";ta.placeholder="What did you see? Behavior, how many, where exactly, the weather…"}
+  N().wire(s,n.sp[0]||null);if(n.ob)prefill(s,n.ob);
+  /* photos */
+  const drawPh=()=>{$("fnPh").innerHTML=n.ph.map((id,i)=>`<span class="fnth" style="background-image:url('${esc(blobURL(id))}')"><button data-i="${i}" aria-label="Remove photo">✕</button></span>`).join("");$("fnPh").querySelectorAll("button").forEach(b=>b.onclick=()=>{n.ph.splice(+b.dataset.i,1);drawPh()})};drawPh();
+  $("fnFile").onchange=async ev=>{const fs=[...ev.target.files];ev.target.value="";for(const f of fs){$("fnPhMsg").textContent="Adding photo…";try{n.ph.push(await upload(await shrink(f)));drawPh();$("fnPhMsg").textContent=""}catch(e){$("fnPhMsg").textContent=(e&&e.message)||"That photo couldn't be added."}}};
+  /* pins */
+  let mm=null;const drawPins=()=>{$("fnPins").innerHTML=n.pins.map((p,i)=>`<span><i class="fnpin s">${i+1}</i><input value="${esc(p.l||"")}" data-i="${i}" maxlength="40" placeholder="${p.la.toFixed(4)}, ${p.lo.toFixed(4)}" aria-label="Name this spot"><button data-x="${i}" aria-label="Remove pin">✕</button></span>`).join("");
+    $("fnPins").querySelectorAll("input").forEach(x=>x.oninput=()=>{n.pins[+x.dataset.i].l=x.value.trim()});$("fnPins").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{n.pins.splice(+b.dataset.x,1);drawPins()});if(mm)mm.draw()};drawPins();
+  const addPin=(la,lo,acc)=>{if(n.pins.length>=20){$("fnPinMsg").textContent="That's the most pins for one note (20).";return}n.pins.push({la:+la.toFixed(6),lo:+lo.toFixed(6),t:Date.now()});drawPins();$("fnPinMsg").textContent=acc?`Pinned (±${Math.round(acc)} m).`:""};
+  $("fnHere").onclick=async()=>{$("fnPinMsg").textContent="Finding you…";try{const c=await where();addPin(c.latitude,c.longitude,c.accuracy)}catch(e){$("fnPinMsg").textContent=e.message}};
+  $("fnPick").onclick=async()=>{const el=$("fnMap");if(!el.hidden&&mm){return}el.hidden=false;$("fnPinMsg").textContent="Tap the map to drop a pin.";let at=null;try{if(!n.pins.length){const c=await Promise.race([where(),new Promise((_,r)=>setTimeout(()=>r(0),4000))]);at=[c.latitude,c.longitude]}}catch(e){}
+    mm=await miniMap(el,n.pins,{at,onTap:(la,lo)=>addPin(la,lo)});if(mm&&$("fnBg"))$("fnBg")._m=mm.map};
+  /* species tags */
+  const drawSp=()=>{$("fnSp").innerHTML=n.sp.map((id,i)=>`<span class="fnspc">${esc(spName(id))}<button data-i="${i}" aria-label="Remove">✕</button></span>`).join("");$("fnSp").querySelectorAll("button").forEach(b=>b.onclick=()=>{n.sp.splice(+b.dataset.i,1);drawSp()})};drawSp();
+  $("fnSpQ").oninput=()=>{const v=$("fnSpQ").value.trim();const ids=v.length<2?[]:findSp(v).filter(i=>!n.sp.includes(i)).slice(0,6);$("fnSpR").innerHTML=ids.map(i=>`<button class="fnpick" data-id="${i}">${esc(spName(i))}</button>`).join("");
+    $("fnSpR").querySelectorAll("button").forEach(b=>b.onclick=()=>{n.sp.push(+b.dataset.id);$("fnSpQ").value="";$("fnSpR").innerHTML="";drawSp()})};
+  if($("fnDel"))$("fnDel").onclick=()=>{const b=$("fnDel");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to delete";return}N().fnPut(N().fnAll().filter(x=>x.id!==n.id));N()._reset();close();rerender()};
+  $("fnSave").onclick=()=>{n.text=(ta&&ta.value||"").trim();let ob=null;try{ob=N().read(s)}catch(e){}n.ob=ob||null;
+    if(!n.text&&!n.ob&&!n.ph.length&&!n.pins.length){$("fnMsg").textContent="Write something, or add a photo or a pin.";return}
+    if(!n.pins.length&&!n.area){try{const w=FJ().WALK;}catch(e){}}
+    const L=N().fnAll();const i=L.findIndex(x=>x.id===n.id);n.u=Date.now();if(i>=0)L[i]=n;else L.push(n);N().fnPut(L);N()._reset();
+    const f=FJ();if(isNew&&f&&f.fnXP)try{f.fnXP(n.ob,n.text)}catch(e){}if(f&&f.scheduleCheck)f.scheduleCheck();close();toast(isNew?"Field note saved":"Field note updated");rerender()}}
+/* put a saved note's details back into the form's chips */
+function prefill(root,ob){const tog=root.querySelector(".obtog"),more=root.querySelector(".obmore");if(more&&(ob.n||(ob.mh||[]).length||(ob.bh||[]).length||(ob.rel||[]).length||ob.mho||ob.bho)){more.hidden=false;if(tog)tog.hidden=true}
+  const set=(name,vals)=>{const row=root.querySelector(`.obchips[data-ob="${name}"]`);if(!row)return;for(const v of [].concat(vals)){const b=row.querySelector(`.obc[data-v="${v}"]`);if(b){b.classList.add("on");b.classList.remove("obx")}}};
+  if(ob.n)set("n",[ob.n]);set("mh",ob.mh||[]);set("bh",ob.bh||[]);
+  const o=(f,v)=>{if(!v)return;const i=root.querySelector(`.obo[data-for="${f}"]`);if(i){i.value=v;i.hidden=false;const c=root.querySelector(`.obchips[data-ob="${f}"] .oboc`);if(c)c.classList.add("on")}};o("mh",ob.mho);o("bh",ob.bho);
+  if((ob.rel||[]).length){root._obrel=ob.rel.slice();const list=root.querySelector(".obrl");if(list)list.innerHTML=ob.rel.map(r=>`<span class="obt rel">${esc(r.r)} ${esc(r.id?spName(r.id):r.tx)}</span>`).join("")}}
+
+/* ---------- styles ---------- */
+(function(){const st=document.createElement("style");st.textContent=`
+.fnpage{display:grid;gap:12px}.fnnew{width:100%;padding:12px!important;font-size:15px!important}
+.fnsec{border-radius:16px;padding:12px;background:var(--card,rgba(255,255,255,.75));border:1px solid var(--line,rgba(0,0,0,.08));position:relative;overflow:hidden}
+.fnsec::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#c98228}.fnsec.rv::before{background:#2f7d4f}
+.fnsec h3{margin:0 0 4px;font-size:16px}.fnsec h3 small{font-size:12px;background:rgba(0,0,0,.08);border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:2px}.fnsec .cap{margin:0 0 8px}
+.fnun{display:grid;grid-template-columns:84px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line,rgba(0,0,0,.08))}.fnun:first-of-type{border-top:0}
+.fnunph{width:84px;height:84px;border-radius:12px;background:#ddd center/cover no-repeat;cursor:zoom-in}.fnunb small{opacity:.7}
+.fnung,.fnunr,.fnspr{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.fnpick{border:1px solid rgba(47,125,79,.35);background:rgba(47,125,79,.08);color:inherit;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}.fnpick i{font-style:normal;opacity:.6;font-size:11.5px}
+.fnunq input,.fnfil input,#fnSpQ{width:100%;box-sizing:border-box;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:var(--surface,#fff);color:inherit}
+.fnlink{background:none;border:0;padding:4px 0;margin-right:14px;color:inherit;opacity:.7;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
+.fnrv{padding:10px 0;border-top:1px solid var(--line,rgba(0,0,0,.08))}.fnrv:first-of-type{border-top:0}.fnrvh small{display:block;opacity:.7}.fnrvq{margin:6px 0;font-size:13.5px}
+.fnrvb{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.fnrvo{border:1px solid var(--line,rgba(0,0,0,.15));background:var(--surface,#fff);color:inherit;border-radius:10px;padding:8px 4px;font:inherit;font-size:12.5px;cursor:pointer}
+.fnrvo.more{border-color:#2f7d4f}.fnrvo.less{border-color:#c98228}.fnrvo.gone{border-color:#a04040}
+@media (max-width:360px){.fnrvb{grid-template-columns:1fr 1fr}}
+.fnsoon{font-size:13.5px;padding:2px 4px}.fnsoon summary{cursor:pointer;opacity:.8}.fnsoon div{display:flex;justify-content:space-between;padding:3px 0}.fnsoon small{opacity:.7}
+.fnfil{display:grid;gap:6px}.fnchips{display:flex;gap:6px;overflow-x:auto}
+.fncard{border-radius:16px;padding:11px 12px;background:var(--card,rgba(255,255,255,.8));border:1px solid var(--line,rgba(0,0,0,.08));margin-bottom:10px;position:relative;overflow:hidden}
+.fncard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#7aa889}.fncard.pop::before{background:#2f7d4f}.fncard[data-k="map"]::before{background:#3b6fb6}
+.fnhd{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.75}.fnsrc{font-size:11px;border-radius:999px;padding:1px 7px;background:rgba(0,0,0,.06);white-space:nowrap}
+.fnspl{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}.fnspc{border:0;border-radius:999px;padding:3px 10px;background:rgba(47,125,79,.14);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.fnspc button{border:0;background:none;color:inherit;opacity:.6;font-size:12px;cursor:pointer;padding:0 0 0 2px}
+.fntx{margin:6px 0 4px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.4}
+.fnphs{display:flex;gap:6px;overflow-x:auto;margin:8px 0 2px}.fnphs:empty{display:none}.fnth{flex:0 0 auto;width:76px;height:76px;border-radius:10px;border:0;background:#ddd center/cover no-repeat;cursor:zoom-in;position:relative;padding:0}
+.fnphs.ed .fnth{cursor:default}.fnth button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;cursor:pointer}
+.fnft{display:flex;gap:6px;margin-top:6px}.fnft:empty{display:none}.fnmore{width:100%}
+.fnbg{position:fixed;inset:0;background:rgba(10,20,14,.55);z-index:9000;display:flex;align-items:flex-end;justify-content:center}
+.fnsheet{background:var(--bg,#f6f8f4);color:var(--ink,#1d2a22);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box}
+.fnsheet.ph{background:#111;padding:8px;text-align:center}.fnsheet.ph .fnx{color:#fff;float:right}.fnbig{max-width:100%;max-height:80vh;border-radius:10px}
+.fnsh{display:flex;justify-content:space-between;align-items:center;gap:8px}.fnsh h3{margin:0;font-size:18px}
+.fnblk{margin-top:12px}.fnaddph{display:inline-block;cursor:pointer;margin-right:8px}.fnrow{display:flex;gap:6px;flex-wrap:wrap}
+.fnmap{height:260px;border-radius:14px;overflow:hidden;margin-top:8px;background:#e8eee6;position:relative}.fnmap.big{height:min(60vh,420px)}.fnmap .maplibregl-ctrl-attrib{font-size:9px}.fnmmsg{padding:20px;text-align:center;opacity:.7;font-size:13.5px}
+.fnpin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d9480f;color:#fff;font:700 12px/26px system-ui,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff}
+.fnpin.s{display:inline-block;width:18px;height:18px;line-height:18px;font-size:10.5px;font-style:normal;border-width:1.5px;transform:none;border-radius:50%;margin-right:6px;vertical-align:-3px}
+.fnpl{display:grid;gap:4px;margin-top:8px;font-size:13px}.fnpl.ed span{display:flex;align-items:center;gap:6px}.fnpl.ed input{flex:1;min-width:0;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;background:var(--surface,#fff);color:inherit}
+.fnpl.ed button{border:0;background:none;color:inherit;opacity:.6;cursor:pointer}
+.fnact{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.fnact .primary{flex:1}
+
+/* scrapbook look */
+.fnpage{--paper:#fbf7ee;--ink2:#4a3b2a;background:radial-gradient(rgba(120,90,50,.08) 1px,transparent 1.4px) 0 0/14px 14px,linear-gradient(#f3ead6,#efe3c9);border-radius:18px;padding:12px 10px 18px;color:#2d241a}
+.fnpage .cap,.fnpage .empty{color:#6b5a45}.hand,.fnday span,.fnsec h3{font-family:"Bradley Hand","Segoe Print","Chalkboard SE","Marker Felt","Comic Sans MS",cursive}
+.fnday{margin:18px 0 8px;text-align:center}.fnday span{display:inline-block;background:repeating-linear-gradient(45deg,rgba(231,160,140,.75) 0 8px,rgba(240,190,170,.75) 8px 16px);padding:4px 18px;font-size:16px;font-weight:700;color:#5a2f22;transform:rotate(-1.5deg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.fnpage .fncard{background:var(--paper);border:0;border-radius:4px;box-shadow:0 2px 0 rgba(0,0,0,.04),0 6px 14px rgba(80,60,30,.16);padding:18px 14px 12px;margin:14px 4px 16px;overflow:visible;
+  background-image:repeating-linear-gradient(transparent 0 25px,rgba(90,130,170,.13) 25px 26px)}
+.fnpage .fncard::before{display:none}.fncard.r0{transform:rotate(-.7deg)}.fncard.r1{transform:rotate(.6deg)}.fncard.r2{transform:rotate(-.3deg)}.fncard.r3{transform:rotate(.9deg)}
+.tape{position:absolute;top:-9px;left:50%;width:92px;height:22px;margin-left:-46px;transform:rotate(-3deg);opacity:.85;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.tape.t0{background:repeating-linear-gradient(90deg,#a8d5ba 0 6px,#c4e3cf 6px 12px)}.tape.t1{background:repeating-linear-gradient(90deg,#f7d58b 0 6px,#fbe5b3 6px 12px);transform:rotate(4deg)}.tape.t2{background:radial-gradient(#fff 2px,transparent 2.5px) 0 0/10px 10px,#9cc3e6;transform:rotate(-5deg)}
+.fncard.pop .tape{background:repeating-linear-gradient(90deg,#7fbf8f 0 6px,#5fa673 6px 12px)}
+.fnstks{float:right;display:flex;gap:0;flex-direction:row-reverse;margin:-30px -14px 2px 6px;max-width:66%}.fnstks:empty{display:none}
+.fnstk{display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;min-height:58px;padding:4px;box-sizing:border-box;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #fff,0 3px 8px rgba(0,0,0,.25);text-align:center;transform:rotate(8deg)}
+.fnstk:nth-child(2){transform:rotate(-7deg);margin-top:10px}.fnstk:nth-child(3){transform:rotate(4deg);margin-top:4px}
+.fnstk i{font-style:normal;font-size:22px;line-height:1}.fnstk i .ngiw,.fnstk i svg{width:24px;height:24px}.fnstk b{font-size:8.5px;line-height:1.05;font-weight:800;text-transform:uppercase;letter-spacing:.02em;margin-top:2px;color:#4a3b2a;overflow:hidden;max-height:2.2em}
+.fnstk.fam{background:#fff4d6}.fnstk.hab{background:#e3f1dc;border-radius:14px}.fnstk.bh{background:#fde3ea;border-radius:46% 54% 50% 50%}.fnstk.pop{background:#2f7d4f}.fnstk.pop b{color:#fff}
+.fnpage .fnhd{opacity:1;color:#7b6650;font-size:14px;justify-content:flex-start;flex-wrap:wrap}.fnpage .fnsrc{background:rgba(120,90,50,.12);color:#6b5a45}
+.fnpage .fntx{font-size:15px;line-height:26px;margin:4px 0;color:#2d241a}
+.fnpage .fnspc{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);color:#2f5d3c}
+.fnpage .obtags{margin:6px 0}.fnphs{gap:14px;padding:12px 4px 6px;overflow-x:auto}
+.fnpol{flex:0 0 auto;position:relative;width:118px;border:0;padding:7px 7px 22px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:zoom-in;transform:rotate(-3deg)}
+.fnpol:nth-child(even){transform:rotate(2.5deg)}.fnpol .im{display:block;width:104px;height:104px;background:#ddd var(--im) center/cover no-repeat}
+.fnpol.pn::after{content:"";position:absolute;top:-6px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a80,#c62828 60%,#7f1010);box-shadow:0 2px 3px rgba(0,0,0,.4)}
+.fnpol.tp::before,.fnpol.tp::after{content:"";position:absolute;width:34px;height:14px;background:rgba(250,240,200,.85);box-shadow:0 1px 1px rgba(0,0,0,.08)}.fnpol.tp::before{top:-5px;left:-10px;transform:rotate(-35deg)}.fnpol.tp::after{top:-5px;right:-10px;transform:rotate(35deg)}
+.fnstamps{display:flex;flex-wrap:wrap;gap:12px;padding:10px 2px 2px}
+.fnstamp{position:relative;border:0;padding:6px;background:none;cursor:pointer;width:96px;height:112px;box-sizing:border-box;transform:rotate(-2deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.22));isolation:isolate}
+.fnstamp::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 5px 5px,transparent 2.6px,#fff 3px) -5px -5px/10px 10px}
+.fnstamp:nth-child(even){transform:rotate(2.5deg)}
+.fnstamp .in{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;background:var(--sc);border:1.5px solid rgba(0,0,0,.18);box-sizing:border-box;padding:4px;text-align:center;color:#3b3024;position:relative}
+.fnstamp .in i{font-style:normal;font-size:28px;line-height:1.1}.fnstamp .in i .ngiw,.fnstamp .in i svg{width:30px;height:30px}
+.fnstamp .in b{font-size:10.5px;line-height:1.1;margin-top:3px;max-height:2.3em;overflow:hidden}.fnstamp .in small{font-size:8px;opacity:.7;margin-top:2px}.fnstamp .in em{position:absolute;top:3px;left:5px;font-size:8px;font-style:normal;font-weight:700;opacity:.55}
+.fnstamp .pm{position:absolute;right:-8px;bottom:6px;width:52px;height:52px;border-radius:50%;border:2px solid rgba(70,60,120,.55);display:flex;align-items:center;justify-content:center;transform:rotate(-18deg);pointer-events:none}
+.fnstamp .pm span{font:800 9px/1 system-ui,sans-serif;color:rgba(70,60,120,.7);letter-spacing:.03em}
+.fnstamp .pm::before,.fnstamp .pm::after{content:"";position:absolute;left:-26px;width:30px;border-top:2px solid rgba(70,60,120,.4)}.fnstamp .pm::before{top:18px}.fnstamp .pm::after{top:28px}
+.fnpage .fnsec{background:#fff7b8;border:0;border-radius:3px;box-shadow:0 6px 14px rgba(80,60,30,.18);transform:rotate(-.5deg)}.fnpage .fnsec::before{display:none}
+.fnpage .fnsec.rv{background:#d9f0e0;transform:rotate(.5deg)}.fnpage .fnsec h3{font-size:19px;color:#4a3b2a}
+.fnpage .fnunph{border:5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);border-radius:2px;transform:rotate(-3deg)}
+.fnpage .fnfil{background:rgba(255,255,255,.55);border-radius:12px;padding:8px}
+.fnpage .fnnew{border-radius:14px!important}
+html.dark .fnpage,[data-theme="dark"] .fnpage{filter:brightness(.9)}
+`;document.head.appendChild(st)})();
+window.NGF={render,editor,settle,viewPins,rerender};
+})();

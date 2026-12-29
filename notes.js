@@ -137,7 +137,11 @@ function areaNear(la,lo){let best=null,bd=1e9;for(const [k,ll] of Object.entries
 function collect(){const out=[];const f=FJ();
   if(f&&f.notesAll)for(const x of f.notesAll()){const n=x.n;out.push({sid:x.id,ts:n.ts,area:n.area,text:n.text||"",ob:n.ob||null,src:"note",ref:n.id})}
   for(const e of LSget("fm_log",[])){if(e.miss||e.auto||!e.id||!e.la)continue;out.push({sid:e.id,ts:e.t,la:e.la,lo:e.lo,area:areaNear(e.la,e.lo),text:e.note||"",ob:e.ob||null,src:"map",ref:e.t})}
+  for(const n of fnAll()){const p=(n.pins||[])[0];for(const sid of n.sp||[])out.push({sid,ts:n.ts,la:p?p.la:null,lo:p?p.lo:null,area:p?areaNear(p.la,p.lo):n.area||null,text:n.text||"",ob:n.ob||null,src:"fn",ref:n.id})}
   return out}
+/* field notes page entries (Journal › Field notes): {id,ts,text,ob,sp:[ids],pins:[{la,lo,t,l}],ph:[asset ids],area} */
+function fnAll(){const a=LSget("fj-fnotes",[]);return Array.isArray(a)?a:[]}
+function fnPut(list){try{localStorage.setItem("fj-fnotes",JSON.stringify(list))}catch(e){}}
 const near=(a,b)=>{if(a.la&&b.la)return Math.hypot((a.la-b.la)*111000,(a.lo-b.lo)*92000)<=40&&Math.abs(a.ts-b.ts)<36*3600e3;return a.area&&a.area===b.area&&Math.abs(a.ts-b.ts)<3*3600e3};
 const hourW=h=>h<5?"night":h<11?"morning":h<15?"midday":h<18?"afternoon":h<21?"evening":"night";
 const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -152,7 +156,7 @@ function digest(id){const all=collect();const mine=all.filter(x=>x.sid===id);con
   const D={id,n:mine.length,notes:mine.filter(x=>x.text||x.ob).length,pops:[],mh:{},bh:{},temps:[],hours:{},months:{},out:[],inn:[],with:new Map(),last:0};
   const addRel=(arr,r,src)=>{const key=r.r+"|"+(r.id||r.tx)+"|"+(r.st||"");let x=arr.find(y=>y.key===key);if(!x)arr.push(x={key,r:r.r,id:r.id,tx:r.tx,g:r.g,st:r.st||"",n:0,ts:0});x.n++;x.ts=Math.max(x.ts,src.ts)};
   for(const x of mine){D.last=Math.max(D.last,x.ts);const ob=x.ob||{};const p=parse(allText(x),id);const d=new Date(x.ts);const om=other(ob,"mh"),obh=other(ob,"bh");if(om.label)D.mh["x:"+om.label]=(D.mh["x:"+om.label]||0)+1;if(obh.label)D.bh["x:"+obh.label]=(D.bh["x:"+obh.label]||0)+1;
-    if(ob.n>=3)D.pops.push({n:ob.n,ts:x.ts,area:x.area,mh:ob.mh||p.mh});
+    if(ob.n>=3)D.pops.push({n:ob.n,ts:x.ts,area:x.area,mh:ob.mh||p.mh,key:popKey(x)});
     for(const k of new Set([...(ob.mh||[]),...p.mh]))D.mh[k]=(D.mh[k]||0)+1;for(const k of new Set([...(ob.bh||[]),...p.bh]))D.bh[k]=(D.bh[k]||0)+1;
     if(ob.wx&&ob.wx.t!=null)D.temps.push(ob.wx.t);if(x.text||x.ob){const h=hourW(d.getHours());D.hours[h]=(D.hours[h]||0)+1;D.months[d.getMonth()]=(D.months[d.getMonth()]||0)+1}
     for(const r of (ob.rel||[]).concat(p.rel)){if(r.r==="eaten")addRel(D.inn,{r:"eats",id:r.id,tx:r.tx,g:r.g,st:r.st},x);else addRel(D.out,r,x)}
@@ -171,7 +175,7 @@ function digestHTML(id){const D=digest(id);const s=sp(id)||{};const k=s.k||"a";c
   const top=(o,L,lim)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,lim||4).map(([k,n])=>`<span class="obpill">${esc(L(k))}${n>1?` <i>×${n}</i>`:""}</span>`).join("");
   const spB=(r)=>r.id?`<button class="obsp" data-sp="${r.id}">${esc(nm(r.id))}</button>`:`<span class="obpill">${esc(r.tx)}</span>`;const stW=(x,inn)=>x.st?(inn?` <small>(eating its ${x.st==="eggs"?"eggs":"young"})</small>`:` <small>(${esc(lab(STAGE,x.st).toLowerCase())})</small>`):"";
   const rows=[];const day=t=>new Date(t).toLocaleDateString([], {month:"short",day:"numeric"});
-  if(D.pops.length)rows.push(["🪺","Populations",D.pops.sort((a,b)=>b.ts-a.ts).slice(0,4).map(p=>`<div class="obline"><b>${esc(COUNTW[p.n].replace(/^./,c=>c.toUpperCase()))}</b>${p.mh&&p.mh.length?", "+esc(p.mh.map(m=>mhL(id,m).toLowerCase()).join(", ")):""}<small>${aname(p.area)?esc(aname(p.area))+" · ":""}${day(p.ts)}</small></div>`).join("")]);
+  if(D.pops.length)rows.push(["🪺","Populations",D.pops.sort((a,b)=>b.ts-a.ts).slice(0,4).map(p=>`<div class="obline"><b>${esc(COUNTW[p.n].replace(/^./,c=>c.toUpperCase()))}</b>${p.mh&&p.mh.length?", "+esc(p.mh.map(m=>mhL(id,m).toLowerCase()).join(", ")):""}<small>${aname(p.area)?esc(aname(p.area))+" · ":""}${day(p.ts)}</small>${trendHTML(p.key)}</div>`).join("")]);
   if(Object.keys(D.mh).length)rows.push(["📍","Where you find it",`<div class="obpills">${top(D.mh,c=>mhL(id,c),6)}</div>`]);
   const cond=[];if(D.temps.length){const a=Math.min(...D.temps),b=Math.max(...D.temps);cond.push(a===b?a+"°F":a+"–"+b+"°F")}
   if(Object.keys(D.hours).length)cond.push(Object.entries(D.hours).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(" and "));
@@ -230,8 +234,51 @@ function popAt(id,la,lo,r){for(const x of collect())if(x.sid===id&&x.ob&&x.ob.n>
 .obmore{margin-top:4px;padding:4px 12px 12px;border-radius:14px;background:var(--surface2,rgba(0,0,0,.04))}.obstat{font-size:13.5px;margin-bottom:6px}.obdl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin:0 0 6px;font-size:13.5px}.obdl dt{font-weight:650;opacity:.85}.obdl dd{margin:0;min-width:0}
 .obnew{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:#d9822b;color:#fff;vertical-align:1px}.obnew.mb{background:rgba(217,130,43,.25);color:inherit}
 .obtog{border:0;background:none;color:var(--accent,#2f7d4f);font:inherit;font-weight:650;font-size:13.5px;padding:6px 0;cursor:pointer}.obtog small{font-weight:400;opacity:.7}.obchips:not(.all) .obx{display:none}.obmorec{border-style:dashed!important}.obo{width:100%;box-sizing:border-box;margin-top:6px;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:10px;padding:7px 9px;font:inherit;font-size:13.5px;background:var(--surface,#fff);color:inherit}.obnote{margin-top:4px!important}.fnopen{margin:2px 0 4px}
+.obtrend{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.obtrend .tr{font-size:11.5px;border-radius:999px;padding:2px 8px;background:rgba(47,125,79,.12)}.obtrend .tr i{font-style:normal;opacity:.65}.obtrend .tr.more{background:rgba(47,125,79,.25)}.obtrend .tr.less{background:rgba(201,130,40,.2)}.obtrend .tr.gone{background:rgba(160,60,60,.18)}
+.wrnotes{margin:10px 0 4px;border-radius:14px;padding:10px 12px;background:rgba(47,125,79,.07);border:1px solid rgba(47,125,79,.18)}.wrnh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.wrnh small{opacity:.7}.wrnotes ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}.wrnotes li small{display:block;opacity:.8;margin-top:2px}.obnew.pop{background:#2f7d4f;color:#fff}
 @media (max-width:380px){.obdl{grid-template-columns:1fr}.obdl dt{margin-top:4px}}`;(document.head||document.documentElement).appendChild(st)})();
-const NGN=window.NGN={form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,MHALL,BHALL,host:null,_reset(){NIDX=null}};
+
+/* ---------- revisit reminders: a population you logged gets a gentle "go look again" about 3 weeks later ---------- */
+const RV_DAYS=21,RVW={same:"Still there",more:"More than before",less:"Fewer than before",gone:"Gone",seen:"Seen again"};
+const popKey=x=>x.src+":"+x.ref+":"+x.sid;
+function rvAll(){const o=LSget("fj-revisit",{});return o&&typeof o==="object"?o:{}}
+function rvPut(o){try{localStorage.setItem("fj-revisit",JSON.stringify(o))}catch(e){}}
+const sameSpot=(a,b)=>a.la&&b.la?Math.hypot((a.la-b.la)*111000,(a.lo-b.lo)*92000)<=60:!a.la&&!b.la&&a.area&&a.area===b.area;
+/* the newest population per species and spot; older ones at the same spot are covered by it */
+function rvList(){const all=collect();const pops=all.filter(x=>x.ob&&x.ob.n>=3).sort((a,b)=>b.ts-a.ts);const R=rvAll();const out=[];
+  for(const x of pops){if(out.some(y=>y.sid===x.sid&&sameSpot(y,x)))continue;const key=popKey(x);const r=R[key]||{};const checks=(r.c||[]).slice();
+    /* a later find of the same species at the spot counts as seeing it again */
+    for(const y of all)if(y.sid===x.sid&&y.ts>x.ts+36e5&&sameSpot(x,y)&&!checks.some(c=>Math.abs(c.t-y.ts)<36e5))checks.push({t:y.ts,r:"seen"});
+    checks.sort((a,b)=>a.t-b.t);const last=checks.length?checks[checks.length-1].t:x.ts;const gone=checks.length&&checks[checks.length-1].r==="gone";
+    const dueAt=Math.max(last+RV_DAYS*864e5,r.sn||0);out.push({key,sid:x.sid,n:x.ob.n,ts:x.ts,la:x.la,lo:x.lo,area:x.area,mh:x.ob.mh||[],checks,last,dueAt,off:!!r.off||gone,due:!r.off&&!gone&&Date.now()>=dueAt})}
+  return out}
+function rvMark(key,res){const R=rvAll();const r=R[key]=R[key]||{};r.c=(r.c||[]).concat([{t:Date.now(),r:res}]);delete r.sn;rvPut(R)}
+function rvSnooze(key,days){const R=rvAll();const r=R[key]=R[key]||{};r.sn=Date.now()+days*864e5;rvPut(R)}
+function rvStop(key){const R=rvAll();const r=R[key]=R[key]||{};r.off=1;rvPut(R)}
+/* due revisits within r meters (the map's nudge) */
+function rvNear(la,lo,r){return rvList().filter(x=>x.due&&x.la&&Math.hypot((x.la-la)*111000,(x.lo-lo)*92000)<=(r||80))}
+function trendHTML(key){if(!key)return "";const x=rvList().find(y=>y.key===key);if(!x||!x.checks.length)return "";const day=t=>new Date(t).toLocaleDateString([], {month:"short",day:"numeric"});
+  return `<div class="obtrend">${x.checks.slice(-4).map(c=>`<span class="tr ${c.r}">${esc(RVW[c.r]||c.r)} <i>${day(c.t)}</i></span>`).join("")}</div>`}
+
+/* ---------- behavior goals: which behaviors you have recorded (for badges) ---------- */
+let BHC=null;
+function bhCounts(){if(BHC&&Date.now()-BHC.at<15000)return BHC;const c={at:Date.now(),k:{},pop:0,rel:0,kinds:0};const seen=new Set();
+  const ents=collect().concat(fnAll().filter(n=>!(n.sp||[]).length).map(n=>({sid:null,ts:n.ts,text:n.text||"",ob:n.ob||null,src:"fn",ref:n.id})));
+  for(const x of ents){const ob=x.ob||{};const id=src=>x.src+":"+x.ref;let p={bh:[],rel:[]};try{p=parse(allText(x),x.sid)}catch(e){}
+    const bh=new Set([...(ob.bh||[]),...p.bh]);const one=id(x);if(seen.has(one+"|"))continue;seen.add(one+"|");
+    for(const k of bh)c.k[k]=(c.k[k]||0)+1;if(ob.n>=3)c.pop++;if((ob.rel||[]).concat(p.rel).some(r=>r.r==="eat"||r.r==="eaten"))c.rel++}
+  c.kinds=Object.keys(c.k).filter(k=>!/^(dead|hide)$/.test(k)).length;BHC=c;return c}
+function bhSeen(codes){const c=bhCounts();let n=0;for(const k of codes)n+=k==="pop"?c.pop:k==="rel"?c.rel:k==="kinds"?c.kinds:(c.k[k]||0);return n}
+
+/* ---------- notes made during a walk (walk recap) ---------- */
+function walkNotes(t0,t1){const L=collect().filter(x=>x.ts>=t0&&x.ts<=t1+6e4&&(x.text||x.ob));const pg=fnAll().filter(n=>n.ts>=t0&&n.ts<=t1+6e4&&!(n.sp||[]).length);
+  const seen=new Set();const rows=[];
+  for(const x of L.sort((a,b)=>a.ts-b.ts)){const k=x.src+x.ref+x.sid;if(seen.has(k))continue;seen.add(k);const c=chips(x.ob,x.text,x.sid);
+    rows.push(`<li><b>${esc(nm(x.sid))}</b>${x.ob&&x.ob.n>=3?` <span class="obnew pop">Population</span>`:""}${x.text?`<small>“${esc(x.text.length>140?x.text.slice(0,140)+"…":x.text)}”</small>`:""}${c}</li>`)}
+  for(const n of pg)rows.push(`<li><b>Field note</b>${n.text?`<small>“${esc(n.text.length>140?n.text.slice(0,140)+"…":n.text)}”</small>`:""}${chips(n.ob,n.text,null)}</li>`);
+  const pops=L.filter(x=>x.ob&&x.ob.n>=3).length;
+  return rows.length?`<div class="wrnotes"><div class="wrnh"><b>📝 Field notes</b><small>${rows.length} note${rows.length>1?"s":""}${pops?` · ${pops} population${pops>1?"s":""}`:""}</small></div><ul>${rows.join("")}</ul></div>`:""}
+const NGN=window.NGN={form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,COUNTW,MHALL,BHALL,host:null,_reset(){NIDX=null;BHC=null},fnAll,fnPut,rvList,rvMark,rvSnooze,rvStop,rvNear,RVW,bhSeen,bhCounts,walkNotes,searchSp,areaNear,nm,mhL,bhL,allText};
 /* the offline assistant on species cards also reads your notes */
 function hookAnswer(){if(!window.fjAnswer||window.fjAnswer._ngn)return false;const orig=window.fjAnswer;const f=function(id,q){if(/what have i noted/i.test(q)){let b="";try{b=answerAdd(id,"my notes")}catch(e){}if(b)return b}const a=orig(id,q);let b="";try{b=answerAdd(id,q)}catch(e){}return b?(/^I couldn't find/.test(a)?b:a+"\n\n"+b):a};f._ngn=1;window.fjAnswer=f;
   const os=window.fjSugg;if(os)window.fjSugg=function(id){const r=os(id);try{if(digest(id).n)r.unshift("What have I noted about it?")}catch(e){}return r};return true}
