@@ -178,8 +178,9 @@ function editNote(sid,nid){const f=FJ();const x=f&&f.notesAll&&f.notesAll().find
 /* edit the note and add photos on a find logged on the map (the camera photo stays; added photos go in e.xph) */
 function mapLog(){try{const fr=document.getElementById("mapFr");const T=fr&&fr.contentWindow&&fr.contentWindow.__FMT;if(T&&T.LOG)return {L:T.LOG,save:()=>T.saveLog?T.saveLog():LS.set("fm_log",T.LOG)}}catch(e){}const L=LS.get("fm_log",[]);return {L,save:()=>LS.set("fm_log",L)}}
 function editMap(t,sid){const M=mapLog();const e=M.L.find(x=>x.t===t&&x.id===sid);if(!e){toast("That find couldn't be found.");return}
-  editor({id:"m"+t,ts:t,text:e.note||"",ob:e.ob||null,sp:[sid],pins:[],ph:(e.xph||[]).slice()},{kind:"map",title:`Edit find · ${spName(sid)}`,mph:e.ph||null,
-    save(x){const M2=mapLog();const e2=M2.L.find(y=>y.t===t&&y.id===sid);if(!e2)return false;if(x.text)e2.note=x.text;else delete e2.note;if(x.ob)e2.ob=x.ob;else delete e2.ob;if(x.ph.length)e2.xph=x.ph.slice();else delete e2.xph;e2.u=Date.now();M2.save();return true}})}
+  const ob0=e.ob?Object.assign({},e.ob):null;const l0=!(ob0&&ob0.ls)&&N().lsFromCam?N().lsFromCam(e.stage):null;
+  editor({id:"m"+t,ts:t,text:e.note||"",ob:l0&&l0!=="adult"?Object.assign(ob0||{},{ls:l0}):ob0,sp:[sid],pins:[],ph:(e.xph||[]).slice()},{kind:"map",title:`Edit find · ${spName(sid)}`,mph:e.ph||null,
+    save(x){const M2=mapLog();const e2=M2.L.find(y=>y.t===t&&y.id===sid);if(!e2)return false;if(x.text)e2.note=x.text;else delete e2.note;if(x.ob)e2.ob=x.ob;else delete e2.ob;if(x.ob&&x.ob.ls&&N().lsStage){const st=N().lsStage(x.ob.ls,e2.stage);if(st)e2.stage=st}if(x.ph.length)e2.xph=x.ph.slice();else delete e2.xph;e2.u=Date.now();M2.save();return true}})}
 function editor(n,mode){mode=mode||{kind:"fn"};const fn=mode.kind==="fn";const isNew=!n;n=n?JSON.parse(JSON.stringify(n)):{id:UID(),ts:Date.now(),text:"",ob:null,sp:[],pins:[],ph:[]};
   const sk=(()=>{const r=!fn&&spRec(n.sp[0]);return r&&(r.k==="p"||r.k==="f")?r.k:"a"})();
   const s=sheet(`<div class="fnsh"><h3>${mode.title?esc(mode.title):isNew?"New field note":"Edit field note"}</h3><button class="ghost sm fnx" aria-label="Close">✕</button></div>

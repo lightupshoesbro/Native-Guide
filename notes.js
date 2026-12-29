@@ -12,6 +12,13 @@ const nm=id=>{const s=sp(id);return s?(s.n||s.s):(NGN.host&&NGN.host.name?NGN.ho
 
 /* ---------- vocabulary ---------- */
 const COUNT=[[1,"Just one"],[2,"A few (2–5)"],[3,"A group (6–20)"],[4,"A big colony (20+)"]];
+/* life stage of what you found (Dec 29, Roman: an egg case ID'd as brown widow should log as eggs, not a spider) */
+const LSTG=[["adult","Adult"],["young","Young (nymph, larva, spiderlings)"],["eggs","Eggs, egg case or egg sac"],["pupa","Pupa, chrysalis or cocoon"],["molt","Shed skin"],["sign","Sign (web, nest, gall, damage)"]];
+const LSW={adult:"adult",young:"young",eggs:"eggs or egg case",pupa:"pupa or cocoon",molt:"shed skin",sign:"sign"};
+/* camera stage (bioclip) -> life stage chip, and back to the map's stage words (stayMin) */
+function lsFromCam(st){st=String(st||"").replace("~","").toLowerCase();if(!st)return null;if(/egg|ootheca/.test(st))return "eggs";if(/larva|nymph|young|caterpillar|spiderling/.test(st))return "young";if(/pupa|chrysalis|cocoon/.test(st))return "pupa";if(/molt/.test(st))return "molt";if(/sign|gall|web|nest|tent|bag|case/.test(st))return "sign";if(/male|female|alate|adult/.test(st))return "adult";return null}
+const LS2CAM={eggs:"egg",young:"young",pupa:"pupa",molt:"molt",sign:"sign",adult:"adult"};
+function lsStage(ls,old){if(!ls)return old||null;if(old&&lsFromCam(old)===ls)return old;return LS2CAM[ls]||old||null}
 const COUNTW={1:"one",2:"a few",3:"a group of 6–20",4:"a big colony of 20+"};
 const MH={
  a:[["rock","Under a rock"],["wood","Under wood or a log"],["debris","Under trash or debris"],["litter","In leaf litter"],["soil","In soil or a burrow"],["crack","In a crack or crevice"],["bark","On or under bark"],["leaf","On leaves"],["flower","On flowers"],["stem","On stems or twigs"],["web","In a web"],["wall","On a wall or building"],["indoor","Indoors"],["light","At a light"],["wet","In water or a wet spot"],["ground","On open ground"],["fly","Flying"]],
@@ -88,7 +95,7 @@ function form(kind,o){o=o||{};const k=kind==="p"||kind==="f"?kind:"a";const SHOW
   <p class="obauto cap"></p>
   <button type="button" class="obtog">+ Add details <small>optional</small></button>
   <div class="obmore" hidden>
-  ${k==="a"?`<div class="oblab">How many were there?</div>${chipRow("n",COUNT,0,0)}`:""}
+  ${k==="a"?`<div class="oblab">How many were there?</div>${chipRow("n",COUNT,0,0)}<div class="oblab">What life stage?</div>${chipRow("ls",LSTG,0,0)}`:""}
   <div class="oblab">Where exactly?</div>${chipRow("mh",MH[k],1,1)}
   <div class="oblab">What was it doing?</div>${chipRow("bh",BH[k],1,1)}
   <div class="oblab">With or eating something?</div><div class="obrels"></div>
@@ -116,12 +123,13 @@ function wire(root,self){const F=root.querySelector(".obform");if(!F)return;cons
     for(const r of p.rel)bits.push(`${RELW[r.r].toLowerCase()} ${r.id?nm(r.id):r.tx}${r.st?" ("+lab(STAGE,r.st).toLowerCase()+")":""}`);
     F.querySelector(".obauto").textContent=bits.length?"From your note, the app will also log: "+bits.join("; ")+".":""},350)};ta.addEventListener("input",auto)}
 function read(root){const F=root.querySelector(".obform");if(!F)return null;const ob={};
-  F.querySelectorAll(".obchips").forEach(row=>{const v=[...row.querySelectorAll(".obc.on")].map(b=>b.dataset.v).filter(x=>x!=="other");if(row.dataset.ob!=="n"&&row.querySelector(".oboc.on")){const t=(F.querySelector(`.obo[data-for="${row.dataset.ob}"]`)||{}).value;if(t&&t.trim())ob[row.dataset.ob+"o"]=t.trim().slice(0,80)}if(!v.length)return;if(row.dataset.ob==="n")ob.n=+v[0];else ob[row.dataset.ob]=v});
+  F.querySelectorAll(".obchips").forEach(row=>{const v=[...row.querySelectorAll(".obc.on")].map(b=>b.dataset.v).filter(x=>x!=="other");if(row.dataset.ob!=="n"&&row.dataset.ob!=="ls"&&row.querySelector(".oboc.on")){const t=(F.querySelector(`.obo[data-for="${row.dataset.ob}"]`)||{}).value;if(t&&t.trim())ob[row.dataset.ob+"o"]=t.trim().slice(0,80)}if(!v.length)return;if(row.dataset.ob==="n")ob.n=+v[0];else if(row.dataset.ob==="ls")ob.ls=v[0];else ob[row.dataset.ob]=v});
   if(F._rels&&F._rels.length)ob.rel=F._rels.map(r=>{const o={r:r.r};if(r.id)o.id=r.id;else{o.tx=r.tx;o.g=r.g}if(r.st)o.st=r.st;return o});
   const w=wxNow();if(w&&Object.keys(ob).length)ob.wx=w;
   return Object.keys(ob).length?ob:null}
 function wxNow(){try{let w=JSON.parse(localStorage.getItem("fj-wx")||"null");if(typeof w==="string")w=JSON.parse(w);if(!w||!w.at||Date.now()-w.at>3*3600e3||w.t==null)return null;const o={t:w.t};if(w.h!=null)o.h=w.h;if(w.c)o.c=w.c;return o}catch(e){return null}}
 function chips(ob,text,self){const p=parse([text,ob&&ob.mho,ob&&ob.bho].filter(Boolean).join(". "),self);const bits=[];if(!ob&&!p.bh.length&&!p.rel.length)return "";ob=ob||{};
+  if(ob.ls&&ob.ls!=="adult")bits.push(`<span class="obt ls">${esc(LSW[ob.ls]||ob.ls).replace(/^./,c=>c.toUpperCase())}</span>`);
   if(ob.n)bits.push(`<span class="obt pop${ob.n>=3?" on":""}">${esc(lab(COUNT,ob.n))}</span>`);
   for(const k of new Set([...(ob.mh||[]),...p.mh]))bits.push(`<span class="obt">${esc(mhL(self,k))}</span>`);
   if(ob.mho&&!p.mh.length)bits.push(`<span class="obt">${esc(other(ob,"mh").label||ob.mho)}</span>`);
@@ -281,10 +289,11 @@ function walkNotes(t0,t1){const L=collect().filter(x=>x.ts>=t0&&x.ts<=t1+6e4&&(x
 /* put a saved note's details back into the form's chips (Field notes editor and the map's edit card) */
 function prefill(root,ob){if(!root||!ob)return;const tog=root.querySelector(".obtog"),more=root.querySelector(".obmore");if(more&&(ob.n||(ob.mh||[]).length||(ob.bh||[]).length||(ob.rel||[]).length||ob.mho||ob.bho)){more.hidden=false;if(tog)tog.hidden=true}
   const set=(name,vals)=>{const row=root.querySelector(`.obchips[data-ob="${name}"]`);if(!row)return;for(const v of [].concat(vals)){const b=row.querySelector(`.obc[data-v="${v}"]`);if(b){b.classList.add("on");b.classList.remove("obx")}}};
+  if(ob.ls)set("ls",[ob.ls]);if(ob.ls&&more){more.hidden=false;if(tog)tog.hidden=true}
   if(ob.n)set("n",[ob.n]);set("mh",ob.mh||[]);set("bh",ob.bh||[]);
   const o=(f,v)=>{if(!v)return;const i=root.querySelector(`.obo[data-for="${f}"]`);if(i){i.value=v;i.hidden=false;const c=root.querySelector(`.obchips[data-ob="${f}"] .oboc`);if(c)c.classList.add("on")}};o("mh",ob.mho);o("bh",ob.bho);
   if((ob.rel||[]).length){root._obrel=ob.rel.slice();const list=root.querySelector(".obrl");if(list)list.innerHTML=ob.rel.map(r=>`<span class="obt rel">${esc(r.r)} ${esc(r.id?nm(r.id):r.tx)}</span>`).join("")}}
-const NGN=window.NGN={prefill,form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,COUNTW,MHALL,BHALL,host:null,_reset(){NIDX=null;BHC=null},fnAll,fnPut,rvList,rvMark,rvSnooze,rvStop,rvNear,RVW,bhSeen,bhCounts,walkNotes,searchSp,areaNear,nm,mhL,bhL,allText};
+const NGN=window.NGN={LSTG,LSW,lsFromCam,lsStage,prefill,form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,COUNTW,MHALL,BHALL,host:null,_reset(){NIDX=null;BHC=null},fnAll,fnPut,rvList,rvMark,rvSnooze,rvStop,rvNear,RVW,bhSeen,bhCounts,walkNotes,searchSp,areaNear,nm,mhL,bhL,allText};
 /* the offline assistant on species cards also reads your notes */
 function hookAnswer(){if(!window.fjAnswer||window.fjAnswer._ngn)return false;const orig=window.fjAnswer;const f=function(id,q){if(/what have i noted/i.test(q)){let b="";try{b=answerAdd(id,"my notes")}catch(e){}if(b)return b}const a=orig(id,q);let b="";try{b=answerAdd(id,q)}catch(e){}return b?(/^I couldn't find/.test(a)?b:a+"\n\n"+b):a};f._ngn=1;window.fjAnswer=f;
   const os=window.fjSugg;if(os)window.fjSugg=function(id){const r=os(id);try{if(digest(id).n)r.unshift("What have I noted about it?")}catch(e){}return r};return true}
