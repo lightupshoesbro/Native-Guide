@@ -28,7 +28,7 @@ const lab=(arr,k)=>{const x=arr.find(a=>a[0]===k);return x?x[1]:k};
 const MHALL=Object.assign({},...Object.values(MH).reverse().map(a=>Object.fromEntries(a)));
 const BHALL=Object.assign({},...Object.values(BH).reverse().map(a=>Object.fromEntries(a)));
 const kOf=id=>{const s=sp(id);return s&&(s.k==="p"||s.k==="f")?s.k:"a"};
-const mhL=(id,c)=>{const x=MH[kOf(id)].find(a=>a[0]===c);return x?x[1]:MHALL[c]||c};const bhL=(id,c)=>{const x=BH[kOf(id)].find(a=>a[0]===c);return x?x[1]:BHALL[c]||c};
+const mhL=(id,c)=>{if(String(c).startsWith("x:"))return c.slice(2);const x=MH[kOf(id)].find(a=>a[0]===c);return x?x[1]:MHALL[c]||c};const bhL=(id,c)=>{if(String(c).startsWith("x:"))return c.slice(2);const x=BH[kOf(id)].find(a=>a[0]===c);return x?x[1]:BHALL[c]||c};
 
 /* ---------- group words: "isopods", "ants", "aphids"... matched against the species' taxonomy ---------- */
 const GROUPS=[
@@ -46,8 +46,8 @@ const STAGEW=[[/\b(bab(y|ies)|young|juveniles?|nymphs?|larva[e]?|larvae|mancae|i
 const BEHW=[[/\b(feed|feeding|fed|eat|eating|ate|eats|munching|chewing|scaveng\w*|grazing|sucking|drinking|nectaring)\b/,"feed"],[/\b(hunt\w*|ambush\w*|stalk\w*|prey(ing)?|attack\w*|caught|catching|killed|killing)\b/,"hunt"],
  [/\b(mating|mated|copulat\w*|courtship|courting|in cop)\b/,"mate"],[/\b(laying eggs|egg laying|ovipositing|oviposit\w*|laid eggs)\b/,"eggs"],[/\b(guard\w*|brooding|tending)\b/,"guard"],[/\b(with (her |their |its )?(young|babies|brood|nymphs))\b/,"young"],
  [/\b(molt\w*|moult\w*|shed (its )?skin|exuvia\w*)\b/,"molt"],[/\b(building|spinning|digging|burrowing|nest\w*)\b/,"build"],[/\b(hiding|resting|sheltering|sheltered)\b/,"hide"],
- [/\b(cluster\w*|aggregat\w*|huddl\w*|swarm\w*|colony|colonies|dense)\b/,"cluster"],[/\b(dead|died|carcass)\b/,"dead"],[/\b(parasit\w*|fungus infected|infected)\b/,"parasit"]];
-const MHW=[[/\bunder (a |the |some )?(rocks?|stones?|bricks?|pavers?)\b/,"rock"],[/\bunder (a |the |some )?(logs?|wood|boards?|planks?)\b/,"wood"],[/\b(leaf litter|dead leaves)\b/,"litter"],[/\b(in (the )?soil|in (the )?dirt|burrow)\b/,"soil"],[/\b(bark)\b/,"bark"],[/\b(porch light|at (a |the )?light|streetlight)\b/,"light"],[/\b(cracks?|crevices?)\b/,"crack"],[/\b(webs?)\b/,"web"],[/\b(on (a |the )?walls?|stucco)\b/,"wall"]];
+ [/\b(cluster\w*|aggregat\w*|huddl\w*|swarm\w*|colony|colonies|dense)\b/,"cluster"],[/\b(dead|died|carcass)\b/,"dead"],[/\b(parasit\w*|fungus infected|infected)\b/,"parasit"],[/\b(bask\w*|sunning)\b/,"hide"],[/\b(curled|rolled up|playing dead|fled|running|ran)\b/,"defend"],[/\b(pupa\w*|cocoon)\b/,"molt"]];
+const MHW=[[/\bunder (a |the |some )?(rocks?|stones?|bricks?|pavers?)\b/,"rock"],[/\bunder (a |the |some )?(logs?|wood|boards?|planks?)\b/,"wood"],[/\b(leaf litter|dead leaves)\b/,"litter"],[/\b(in (the )?soil|in (the )?dirt|burrow)\b/,"soil"],[/\b(bark)\b/,"bark"],[/\b(porch light|at (a |the )?light|streetlight)\b/,"light"],[/\b(cracks?|crevices?)\b/,"crack"],[/\b(webs?)\b/,"web"],[/\b(on (a |the )?walls?|stucco)\b/,"wall"],[/\bunder (a |the |some )?(pots?|planters?|tarps?|cardboard|mats?|tiles?|plastic|trash|bins?|buckets?)\b/,"debris"],[/\b(sprinklers?|irrigation|puddles?|drains?|gutters?|pond|stream|creek)\b/,"wet"],[/\b(mulch|wood ?chips)\b/,"litter"],[/\b(indoors|inside (the )?(house|room|garage)|bathroom|kitchen)\b/,"indoor"],[/\b(on (the )?flowers?|in (the )?blooms?)\b/,"flower"],[/\b(on (the )?leaf|on (the )?leaves|underside)\b/,"leaf"]];
 const EATV=/\b(feed\w*|fed|eat\w*|ate|preying|prey(ed)? (on|upon)|hunting|attacking|killed|killing|scaveng\w*|munching|chewing|sucking)\b/;
 
 /* species names in a note: whole common names, scientific names and genus names from the app's list */
@@ -76,43 +76,56 @@ function parse(text,self){const out={bh:[],mh:[],rel:[]};if(!text)return out;con
   return out}
 const mk=(m,r,st)=>m.id?{id:m.id,r,st}:{tx:m.g[3],g:m.g[2],r,st};
 
+/* "Other…" text: words the app knows become the regular choices, anything else is kept as its own label */
+function other(ob,field){const t=ob&&ob[field+"o"];if(!t)return {codes:[],label:""};const p=parse(t,0);const codes=field==="mh"?p.mh:p.bh;
+  const label=codes.length?"":t.trim().replace(/^./,c=>c.toUpperCase());return {codes,label}}
+const allText=x=>[x.text,x.ob&&x.ob.mho,x.ob&&x.ob.bho].filter(Boolean).join(". ");
 /* ---------- the form shown when logging a find or writing a note ---------- */
-function form(kind,o){o=o||{};const k=kind==="p"||kind==="f"?kind:"a";const chips=(name,arr,multi)=>`<div class="obchips" data-ob="${name}" data-multi="${multi?1:0}">${arr.map(([v,l])=>`<button type="button" class="obc" data-v="${v}">${esc(l)}</button>`).join("")}</div>`;
+function form(kind,o){o=o||{};const k=kind==="p"||kind==="f"?kind:"a";const SHOW=6;
+  const chipRow=(name,arr,multi,other)=>`<div class="obchips" data-ob="${name}" data-multi="${multi?1:0}">${arr.map(([v,l],i)=>`<button type="button" class="obc${i>=SHOW&&other?" obx":""}" data-v="${v}">${esc(l)}</button>`).join("")}${other&&arr.length>SHOW?`<button type="button" class="obc obmorec">More…</button>`:""}${other?`<button type="button" class="obc oboc" data-v="other">Other…</button>`:""}</div>${other?`<input class="obo" data-for="${name}" type="text" maxlength="80" placeholder="Describe it in a few words" hidden>`:""}`;
   return `<div class="obform" data-kind="${k}">
-  ${k==="a"?`<div class="oblab">How many were there?</div>${chips("n",COUNT,0)}`:""}
-  <div class="oblab">Where exactly? <small>pick any</small></div>${chips("mh",MH[k],1)}
-  <div class="oblab">What ${k==="a"?"was it":"was it"} doing? <small>pick any</small></div>${chips("bh",BH[k],1)}
-  <div class="oblab">Who was it with, or what was it eating?</div><div class="obrels"></div>
+  <textarea class="obnote"${o.noteId?` id="${o.noteId}"`:""} maxlength="1200" rows="2" placeholder="${esc(o.ph||"What you noticed: behavior, how many, anything unusual…")}"></textarea>
+  <p class="obauto cap"></p>
+  <button type="button" class="obtog">+ Add details <small>optional</small></button>
+  <div class="obmore" hidden>
+  ${k==="a"?`<div class="oblab">How many were there?</div>${chipRow("n",COUNT,0,0)}`:""}
+  <div class="oblab">Where exactly?</div>${chipRow("mh",MH[k],1,1)}
+  <div class="oblab">What was it doing?</div>${chipRow("bh",BH[k],1,1)}
+  <div class="oblab">With or eating something?</div><div class="obrels"></div>
   <div class="obadd"><select class="obr" aria-label="How they relate">${RELS.filter(r=>k==="a"||r[0]!=="on").map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("")}</select><select class="obst" aria-label="Life stage">${STAGE.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("")}</select>
    <div class="obq"><input class="obqi" type="search" placeholder="Species or group, e.g. pill woodlouse, ants" autocomplete="off"><div class="obsug"></div></div></div>
-  <textarea class="obnote"${o.noteId?` id="${o.noteId}"`:""} maxlength="1200" rows="3" placeholder="${esc(o.ph||"What did you notice? Behavior, how they were spread out, anything unusual…")}"></textarea>
-  <p class="obauto cap"></p></div>`}
+  </div></div>`}
 function searchSp(q){const t=norm(q);if(t.length<2)return [];const D=DD();const out=[];
   for(const g of GROUPS)if(g[0].test(" "+t+" ")||g[3].startsWith(t))out.push({tx:g[3],g:g[2]});
   if(D){for(const s of Object.values(D.sp)){const a=norm(s.n),b=norm(s.s);if(a.includes(t)||b.includes(t))out.push({id:s.id,sc:a.startsWith(t)||b.startsWith(t)?0:1});if(out.length>60)break}}
   else if(NGN.host&&NGN.host.search)for(const id of NGN.host.search(q))out.push({id});
   return out.sort((x,y)=>(x.sc||0)-(y.sc||0)).slice(0,7)}
 function wire(root,self){const F=root.querySelector(".obform");if(!F)return;const rels=[];F._rels=rels;
-  F.querySelectorAll(".obchips").forEach(row=>row.querySelectorAll(".obc").forEach(b=>b.onclick=()=>{if(row.dataset.multi!=="1")row.querySelectorAll(".obc").forEach(x=>{if(x!==b)x.classList.remove("on")});b.classList.toggle("on");auto()}));
+  const tg=F.querySelector(".obtog"),mo=F.querySelector(".obmore");if(tg)tg.onclick=()=>{mo.hidden=!mo.hidden;tg.innerHTML=mo.hidden?"+ Add details <small>optional</small>":"− Hide details"};
+  F.querySelectorAll(".obchips").forEach(row=>row.querySelectorAll(".obc").forEach(b=>b.onclick=()=>{if(b.classList.contains("obmorec")){row.classList.add("all");b.remove();return}
+    if(row.dataset.multi!=="1")row.querySelectorAll(".obc").forEach(x=>{if(x!==b)x.classList.remove("on")});b.classList.toggle("on");
+    if(b.classList.contains("oboc")){const inp=F.querySelector(`.obo[data-for="${row.dataset.ob}"]`);if(inp){inp.hidden=!b.classList.contains("on");if(!inp.hidden)inp.focus()}}auto()}));
+  F.querySelectorAll(".obo").forEach(x=>x.addEventListener("input",()=>auto()));
   const paint=()=>{F.querySelector(".obrels").innerHTML=rels.map((r,i)=>`<span class="obrel">${esc(lab(RELS,r.r))} <b>${esc(r.id?nm(r.id):r.tx)}</b>${r.st?` (${esc(lab(STAGE,r.st).toLowerCase())})`:""}<button type="button" data-i="${i}" aria-label="Remove">✕</button></span>`).join("");
     F.querySelectorAll(".obrel button").forEach(b=>b.onclick=()=>{rels.splice(+b.dataset.i,1);paint()})};
   const qi=F.querySelector(".obqi"),sg=F.querySelector(".obsug");
   qi.oninput=()=>{const r=searchSp(qi.value);sg.innerHTML=r.map((x,i)=>`<button type="button" data-i="${i}">${x.id?`<b>${esc(nm(x.id))}</b> <i>${esc((sp(x.id)||{}).s||"")}</i>`:`<b>${esc(x.tx)}</b> <i>any ${esc(x.g)}</i>`}</button>`).join("");
     sg.querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=r[+b.dataset.i];rels.push(Object.assign({},x.id?{id:x.id}:{tx:x.tx,g:x.g},{r:F.querySelector(".obr").value,st:F.querySelector(".obst").value}));delete rels[rels.length-1].sc;qi.value="";sg.innerHTML="";paint()})};
-  const ta=F.querySelector(".obnote");let tm=0;const auto=()=>{clearTimeout(tm);tm=setTimeout(()=>{const p=parse(ta.value,self);const bits=[];
+  const ta=F.querySelector(".obnote");let tm=0;const auto=()=>{clearTimeout(tm);tm=setTimeout(()=>{const oth=[...F.querySelectorAll(".obo:not([hidden])")].map(x=>x.value).join(". ");const p=parse(ta.value+". "+oth,self);const bits=[];
     if(p.bh.length)bits.push(p.bh.map(k=>bhL(self,k)).join(", ").toLowerCase());if(p.mh.length)bits.push(p.mh.map(k=>mhL(self,k)).join(", ").toLowerCase());
     for(const r of p.rel)bits.push(`${RELW[r.r].toLowerCase()} ${r.id?nm(r.id):r.tx}${r.st?" ("+lab(STAGE,r.st).toLowerCase()+")":""}`);
     F.querySelector(".obauto").textContent=bits.length?"From your note, the app will also log: "+bits.join("; ")+".":""},350)};ta.addEventListener("input",auto)}
 function read(root){const F=root.querySelector(".obform");if(!F)return null;const ob={};
-  F.querySelectorAll(".obchips").forEach(row=>{const v=[...row.querySelectorAll(".obc.on")].map(b=>b.dataset.v);if(!v.length)return;if(row.dataset.ob==="n")ob.n=+v[0];else ob[row.dataset.ob]=v});
+  F.querySelectorAll(".obchips").forEach(row=>{const v=[...row.querySelectorAll(".obc.on")].map(b=>b.dataset.v).filter(x=>x!=="other");if(row.dataset.ob!=="n"&&row.querySelector(".oboc.on")){const t=(F.querySelector(`.obo[data-for="${row.dataset.ob}"]`)||{}).value;if(t&&t.trim())ob[row.dataset.ob+"o"]=t.trim().slice(0,80)}if(!v.length)return;if(row.dataset.ob==="n")ob.n=+v[0];else ob[row.dataset.ob]=v});
   if(F._rels&&F._rels.length)ob.rel=F._rels.map(r=>{const o={r:r.r};if(r.id)o.id=r.id;else{o.tx=r.tx;o.g=r.g}if(r.st)o.st=r.st;return o});
   const w=wxNow();if(w&&Object.keys(ob).length)ob.wx=w;
   return Object.keys(ob).length?ob:null}
 function wxNow(){try{let w=JSON.parse(localStorage.getItem("fj-wx")||"null");if(typeof w==="string")w=JSON.parse(w);if(!w||!w.at||Date.now()-w.at>3*3600e3||w.t==null)return null;const o={t:w.t};if(w.h!=null)o.h=w.h;if(w.c)o.c=w.c;return o}catch(e){return null}}
-function chips(ob,text,self){const p=parse(text,self);const bits=[];if(!ob&&!p.bh.length&&!p.rel.length)return "";ob=ob||{};
+function chips(ob,text,self){const p=parse([text,ob&&ob.mho,ob&&ob.bho].filter(Boolean).join(". "),self);const bits=[];if(!ob&&!p.bh.length&&!p.rel.length)return "";ob=ob||{};
   if(ob.n)bits.push(`<span class="obt pop${ob.n>=3?" on":""}">${esc(lab(COUNT,ob.n))}</span>`);
   for(const k of new Set([...(ob.mh||[]),...p.mh]))bits.push(`<span class="obt">${esc(mhL(self,k))}</span>`);
-  for(const k of new Set([...(ob.bh||[]),...p.bh]))bits.push(`<span class="obt bh">${esc(bhL(self,k))}</span>`);
+  if(ob.mho&&!p.mh.length)bits.push(`<span class="obt">${esc(other(ob,"mh").label||ob.mho)}</span>`);
+  for(const k of new Set([...(ob.bh||[]),...p.bh]))bits.push(`<span class="obt bh">${esc(bhL(self,k))}</span>`);if(ob.bho&&!other(ob,"bh").codes.length)bits.push(`<span class="obt bh">${esc(other(ob,"bh").label)}</span>`);
   for(const r of (ob.rel||[]).concat(p.rel.filter(x=>!(ob.rel||[]).some(y=>y.r===x.r&&(y.id?y.id===x.id:y.tx===x.tx)))))bits.push(`<span class="obt rel">${esc(RELW[r.r])} ${r.id?`<button class="obsp" data-sp="${r.id}">${esc(nm(r.id))}</button>`:esc(r.tx)}${r.st?" ("+esc(lab(STAGE,r.st).toLowerCase())+")":""}</span>`);
   if(ob.wx)bits.push(`<span class="obt wx">${ob.wx.t}°F${ob.wx.h!=null?", "+ob.wx.h+"% humidity":""}</span>`);
   return bits.length?`<div class="obtags">${bits.join("")}</div>`:""}
@@ -138,38 +151,40 @@ function relKnown(id,r){/* does the app's own sourced text or link rows already 
 function digest(id){const all=collect();const mine=all.filter(x=>x.sid===id);const s=sp(id);const G=GROUPS.find(g=>inGroup(id,g));
   const D={id,n:mine.length,notes:mine.filter(x=>x.text||x.ob).length,pops:[],mh:{},bh:{},temps:[],hours:{},months:{},out:[],inn:[],with:new Map(),last:0};
   const addRel=(arr,r,src)=>{const key=r.r+"|"+(r.id||r.tx)+"|"+(r.st||"");let x=arr.find(y=>y.key===key);if(!x)arr.push(x={key,r:r.r,id:r.id,tx:r.tx,g:r.g,st:r.st||"",n:0,ts:0});x.n++;x.ts=Math.max(x.ts,src.ts)};
-  for(const x of mine){D.last=Math.max(D.last,x.ts);const ob=x.ob||{};const p=parse(x.text,id);const d=new Date(x.ts);
+  for(const x of mine){D.last=Math.max(D.last,x.ts);const ob=x.ob||{};const p=parse(allText(x),id);const d=new Date(x.ts);const om=other(ob,"mh"),obh=other(ob,"bh");if(om.label)D.mh["x:"+om.label]=(D.mh["x:"+om.label]||0)+1;if(obh.label)D.bh["x:"+obh.label]=(D.bh["x:"+obh.label]||0)+1;
     if(ob.n>=3)D.pops.push({n:ob.n,ts:x.ts,area:x.area,mh:ob.mh||p.mh});
     for(const k of new Set([...(ob.mh||[]),...p.mh]))D.mh[k]=(D.mh[k]||0)+1;for(const k of new Set([...(ob.bh||[]),...p.bh]))D.bh[k]=(D.bh[k]||0)+1;
     if(ob.wx&&ob.wx.t!=null)D.temps.push(ob.wx.t);if(x.text||x.ob){const h=hourW(d.getHours());D.hours[h]=(D.hours[h]||0)+1;D.months[d.getMonth()]=(D.months[d.getMonth()]||0)+1}
     for(const r of (ob.rel||[]).concat(p.rel)){if(r.r==="eaten")addRel(D.inn,{r:"eats",id:r.id,tx:r.tx,g:r.g,st:r.st},x);else addRel(D.out,r,x)}
     for(const y of all)if(y.sid!==id&&near(x,y)){const w=D.with.get(y.sid)||{n:0,ts:0};w.n++;w.ts=Math.max(w.ts,y.ts);D.with.set(y.sid,w)}}
   /* what other species' notes say about this one */
-  for(const y of all){if(y.sid===id)continue;const p=parse(y.text,y.sid);for(const r of ((y.ob||{}).rel||[]).concat(p.rel)){
+  for(const y of all){if(y.sid===id)continue;const p=parse(allText(y),y.sid);for(const r of ((y.ob||{}).rel||[]).concat(p.rel)){
     const hit=r.id===id||(r.g&&G&&r.g===G[2]&&mine.some(x=>near(x,y)));if(!hit)continue;
     if(r.r==="eat")addRel(D.inn,{r:"eats",id:y.sid,st:r.st},y);else if(r.r==="eaten")addRel(D.out,{r:"eat",id:y.sid},y);else if(r.r==="on")addRel(D.inn,{r:"on",id:y.sid},y);else addRel(D.out,{r:"with",id:y.sid},y)}}
   /* a group word ("isopods") becomes the species you logged right there, when there is one */
   for(const r of D.out.concat(D.inn))if(!r.id&&r.g){const x=mine.map(m=>all.filter(y=>y.sid!==id&&near(m,y)&&GROUPS.some(g=>g[2]===r.g&&inGroup(y.sid,g)))).flat()[0];if(x){r.id=x.sid;r.via=r.tx}}
   for(const r of D.out)if(r.r==="eat"||r.r==="on")r.known=relKnown(id,r);for(const r of D.inn)if(r.r==="eats")r.known=r.id?relKnown(r.id,{r:"eat",id,g:null}):true;
   return D}
-function digestHTML(id){const D=digest(id);if(!D.n)return "";const s=sp(id)||{};const k=s.k||"a";const f=FJ();const aname=a=>{try{return a&&f.AREA[a]?f.AREA[a].short:""}catch(e){return ""}};
-  const top=(o,L,lim)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,lim||4).map(([k,n])=>`${esc(L(k).toLowerCase())}${n>1?` (${n})`:""}`).join(" · ");
-  const spB=(r)=>r.id?`<button class="obsp" data-sp="${r.id}">${esc(nm(r.id))}</button>`:esc(r.tx);const stW=(x,inn)=>x.st?(inn?` (eating its ${x.st==="eggs"?"eggs":"young"})`:` (${esc(lab(STAGE,x.st).toLowerCase())})`):"";
-  const rows=[];
-  if(D.pops.length)rows.push(["Populations",D.pops.sort((a,b)=>b.ts-a.ts).slice(0,4).map(p=>`${esc(COUNTW[p.n])}${p.mh&&p.mh.length?", "+esc(p.mh.map(m=>mhL(id,m).toLowerCase()).join(", ")):""}${aname(p.area)?" at "+esc(aname(p.area)):""}, ${new Date(p.ts).toLocaleDateString([], {month:"short",day:"numeric"})}`).join("<br>")]);
-  if(Object.keys(D.mh).length)rows.push(["Where you find it",top(D.mh,c=>mhL(id,c),5)]);
+function digestHTML(id){const D=digest(id);const s=sp(id)||{};const k=s.k||"a";const f=FJ();const aname=a=>{try{return a&&f.AREA[a]?f.AREA[a].short:""}catch(e){return ""}};
+  const what=k==="a"?"species":k==="p"?"plant":"fungus";
+  if(!D.n)return `<div class="obsum obempty"><span class="obico">🔬</span><div><b>Start this ${what}'s field record</b><small>${k==="a"?"Log a find or add a note: how many, where exactly, what it was doing.":"Log a find or add a note: where it grows, what stage it's in, what was on it."} The app builds a picture of it from your own finds.</small></div></div>`;
+  const top=(o,L,lim)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,lim||4).map(([k,n])=>`<span class="obpill">${esc(L(k))}${n>1?` <i>×${n}</i>`:""}</span>`).join("");
+  const spB=(r)=>r.id?`<button class="obsp" data-sp="${r.id}">${esc(nm(r.id))}</button>`:`<span class="obpill">${esc(r.tx)}</span>`;const stW=(x,inn)=>x.st?(inn?` <small>(eating its ${x.st==="eggs"?"eggs":"young"})</small>`:` <small>(${esc(lab(STAGE,x.st).toLowerCase())})</small>`):"";
+  const rows=[];const day=t=>new Date(t).toLocaleDateString([], {month:"short",day:"numeric"});
+  if(D.pops.length)rows.push(["🪺","Populations",D.pops.sort((a,b)=>b.ts-a.ts).slice(0,4).map(p=>`<div class="obline"><b>${esc(COUNTW[p.n].replace(/^./,c=>c.toUpperCase()))}</b>${p.mh&&p.mh.length?", "+esc(p.mh.map(m=>mhL(id,m).toLowerCase()).join(", ")):""}<small>${aname(p.area)?esc(aname(p.area))+" · ":""}${day(p.ts)}</small></div>`).join("")]);
+  if(Object.keys(D.mh).length)rows.push(["📍","Where you find it",`<div class="obpills">${top(D.mh,c=>mhL(id,c),6)}</div>`]);
   const cond=[];if(D.temps.length){const a=Math.min(...D.temps),b=Math.max(...D.temps);cond.push(a===b?a+"°F":a+"–"+b+"°F")}
   if(Object.keys(D.hours).length)cond.push(Object.entries(D.hours).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(" and "));
-  if(Object.keys(D.months).length)cond.push(Object.keys(D.months).map(m=>MON[m]).join(", "));if(cond.length)rows.push(["Conditions",esc(cond.join(" · "))]);
-  if(Object.keys(D.bh).length)rows.push(["Seen doing",top(D.bh,c=>bhL(id,c),6)]);
-  let anyNew=false;const relRow=(arr,r,title)=>{const L=arr.filter(x=>x.r===r);if(!L.length)return;rows.push([title,L.map(x=>{const nw=x.known===false;if(nw)anyNew=true;return spB(x)+stW(x,arr===D.inn&&r==="eats")+(x.via?` <span class="cap">(your note said “${esc(x.via)}”)</span>`:"")+(nw?` <span class="obnew">New for the app</span>`:x.known==="maybe"?` <span class="obnew mb">Fits its diet, not listed</span>`:"")}).join(" · ")])};
-  relRow(D.out,"eat","Seen eating");relRow(D.inn,"eats","Eaten by");relRow(D.out,"on","Seen on");relRow(D.inn,"on","Bugs seen on it");relRow(D.out,"host","Living on it");
+  if(Object.keys(D.months).length)cond.push(Object.keys(D.months).map(m=>MON[m]).join(", "));if(cond.length)rows.push(["🌡","Conditions",`<div class="obpills">${cond.map(c=>`<span class="obpill">${esc(c)}</span>`).join("")}</div>`]);
+  if(Object.keys(D.bh).length)rows.push(["🔬","Seen doing",`<div class="obpills">${top(D.bh,c=>bhL(id,c),8)}</div>`]);
+  let anyNew=false;const relRow=(arr,r,ico,title)=>{const L=arr.filter(x=>x.r===r);if(!L.length)return;rows.push([ico,title,L.map(x=>{const nw=x.known===false;if(nw)anyNew=true;return `<div class="obline">${spB(x)}${stW(x,arr===D.inn&&r==="eats")}${nw?` <span class="obnew">New for the app</span>`:x.known==="maybe"?` <span class="obnew mb">Fits its diet, not listed</span>`:""}${x.via?`<small>your note said “${esc(x.via)}”</small>`:""}</div>`}).join("")])};
+  relRow(D.out,"eat","🕸","Seen eating");relRow(D.inn,"eats","🛡","Eaten by");relRow(D.out,"on","🌿","Seen on");relRow(D.inn,"on","🐜","Bugs seen on it");relRow(D.out,"host","🐜","Living on it");
   const w=[...D.out.filter(x=>x.r==="with").map(x=>x.id).filter(Boolean),...D.with.keys()];const wu=[...new Set(w)].filter(x=>sp(x)).slice(0,8);
-  if(wu.length)rows.push(["Found with",wu.map(x=>`<button class="obsp" data-sp="${x}">${esc(nm(x))}</button>`).join(" · ")]);
-  return `<div class="obsum"><div class="obstat"><b>${D.n}</b> find${D.n>1?"s":""} logged${D.notes?` · <b>${D.notes}</b> with notes`:""}${D.pops.length?` · <b>${D.pops.length}</b> population${D.pops.length>1?"s":""}`:""}${D.last?" · last "+new Date(D.last).toLocaleDateString([], {month:"short",day:"numeric"}):""}</div>
-   ${rows.length?`<dl class="obdl">${rows.map(([t,v])=>`<dt>${esc(t)}</dt><dd>${v}</dd>`).join("")}</dl>`:`<p class="cap">Add how many, where exactly or what it was doing next time, and the app will build a picture of this ${k==="a"?"species":k==="p"?"plant":"fungus"} from it.</p>`}
-   ${anyNew?`<p class="cap obtip"><b>New for the app</b> means the app's sourced notes don't mention it. Behavior like this is rarely recorded, so it's worth adding to your iNaturalist observation with the “Eating” or “Interaction” field.</p>`:""}
-   <p class="cap">From your own finds and notes, reviewed by the app. Kept separate from the sourced facts above.</p></div>`}
+  if(wu.length)rows.push(["🤝","Found with",`<div class="obpills">${wu.map(x=>`<button class="obsp obpill" data-sp="${x}">${esc(nm(x))}</button>`).join("")}</div>`]);
+  return `<div class="obsum"><div class="obtiles"><div class="obtile"><b>${D.n}</b><small>find${D.n>1?"s":""}</small></div><div class="obtile"><b>${D.pops.length}</b><small>population${D.pops.length===1?"":"s"}</small></div><div class="obtile"><b>${D.notes}</b><small>with notes</small></div><div class="obtile"><b>${D.last?day(D.last):"–"}</b><small>last seen</small></div></div>
+   ${rows.length?`<div class="obrows">${rows.map(([ic,t,v])=>`<div class="obrow"><span class="obico">${ic}</span><div class="obrb"><div class="obrt">${esc(t)}</div>${v}</div></div>`).join("")}</div>`:`<p class="cap">Tap “Add details” next time (how many, where exactly, what it was doing) and this fills in.</p>`}
+   ${anyNew?`<div class="obtip"><span class="obnew">New for the app</span> The app's sourced notes don't mention this. Behavior like it is rarely recorded, so add it to your iNaturalist observation with the “Eating” or “Interaction” field.</div>`:""}
+   <p class="cap obfoot">Built from your own finds and notes, rechecked every night. Kept apart from the sourced facts above.</p></div>`}
 function wireSum(root){root.querySelectorAll(".obsp").forEach(b=>b.onclick=e=>{e.preventDefault();const f=FJ();if(f&&f.openDetail)f.openDetail(+b.dataset.sp)})}
 
 /* ---------- what the offline assistant adds from your notes ---------- */
@@ -205,9 +220,15 @@ function popAt(id,la,lo,r){for(const x of collect())if(x.sid===id&&x.ob&&x.ob.n>
 .obauto{margin:5px 0 0;font-size:12.5px;opacity:.8}.obauto:empty{display:none}
 .obtags{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}.obt{font-size:12px;border-radius:999px;padding:3px 9px;background:var(--surface2,rgba(0,0,0,.06))}.obt.pop.on{background:rgba(47,125,79,.18);font-weight:600}.obt.bh{background:rgba(70,110,200,.14)}.obt.rel{background:rgba(214,140,40,.16)}.obt.wx{opacity:.75}
 .obsp{border:0;background:none;padding:0;color:var(--accent,#2f7d4f);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-.obsum{margin:2px 0 10px}.obstat{font-size:13.5px;margin-bottom:6px}.obdl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin:0 0 6px;font-size:13.5px}.obdl dt{font-weight:650;opacity:.85}.obdl dd{margin:0;min-width:0}
+.obsum{margin:2px 0 12px}.obtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.obtile{border-radius:14px;padding:8px 4px 7px;text-align:center;background:linear-gradient(160deg,rgba(47,125,79,.16),rgba(47,125,79,.05));border:1px solid rgba(47,125,79,.14)}.obtile b{display:block;font-size:17px;line-height:1.15}.obtile small{font-size:11px;opacity:.75}
+.obrows{display:flex;flex-direction:column;gap:6px}.obrow{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:14px;background:var(--surface2,rgba(0,0,0,.04))}.obico{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--surface,#fff);box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:16px}.obico svg,.obico .ngiw{width:18px;height:18px}
+.obrb{min-width:0;flex:1}.obrt{font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.6;margin:1px 0 4px}.obpills{display:flex;flex-wrap:wrap;gap:5px}.obpill{display:inline-block;font-size:13px;border-radius:999px;padding:3px 10px;background:var(--surface,#fff);border:1px solid var(--line,rgba(0,0,0,.08))}.obpill i{font-style:normal;opacity:.6;font-size:11.5px}button.obpill{color:var(--accent,#2f7d4f);font-weight:600;text-decoration:none;cursor:pointer}
+.obline{font-size:13.5px;line-height:1.4;padding:2px 0}.obline small{display:block;font-size:12px;opacity:.65}.obline+.obline{border-top:1px dashed var(--line,rgba(0,0,0,.1));padding-top:5px;margin-top:3px}
+.obempty{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:14px;background:linear-gradient(160deg,rgba(47,125,79,.12),rgba(47,125,79,.03))}.obempty b{display:block;font-size:14px}.obempty small{display:block;font-size:12.5px;opacity:.75;margin-top:2px}
+.obtip{margin:8px 0 0;font-size:12.5px;line-height:1.45;padding:8px 10px;border-radius:12px;background:rgba(217,130,43,.1)}.obfoot{margin:8px 0 0;font-size:11.5px;opacity:.7}
+.obmore{margin-top:4px;padding:4px 12px 12px;border-radius:14px;background:var(--surface2,rgba(0,0,0,.04))}.obstat{font-size:13.5px;margin-bottom:6px}.obdl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin:0 0 6px;font-size:13.5px}.obdl dt{font-weight:650;opacity:.85}.obdl dd{margin:0;min-width:0}
 .obnew{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:#d9822b;color:#fff;vertical-align:1px}.obnew.mb{background:rgba(217,130,43,.25);color:inherit}
-.obtip{margin:4px 0}.fnopen{margin:2px 0 4px}
+.obtog{border:0;background:none;color:var(--accent,#2f7d4f);font:inherit;font-weight:650;font-size:13.5px;padding:6px 0;cursor:pointer}.obtog small{font-weight:400;opacity:.7}.obchips:not(.all) .obx{display:none}.obmorec{border-style:dashed!important}.obo{width:100%;box-sizing:border-box;margin-top:6px;border:1px solid var(--line,rgba(0,0,0,.15));border-radius:10px;padding:7px 9px;font:inherit;font-size:13.5px;background:var(--surface,#fff);color:inherit}.obnote{margin-top:4px!important}.fnopen{margin:2px 0 4px}
 @media (max-width:380px){.obdl{grid-template-columns:1fr}.obdl dt{margin-top:4px}}`;(document.head||document.documentElement).appendChild(st)})();
 const NGN=window.NGN={form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,MHALL,BHALL,host:null,_reset(){NIDX=null}};
 /* the offline assistant on species cards also reads your notes */
@@ -215,5 +236,5 @@ function hookAnswer(){if(!window.fjAnswer||window.fjAnswer._ngn)return false;con
   const os=window.fjSugg;if(os)window.fjSugg=function(id){const r=os(id);try{if(digest(id).n)r.unshift("What have I noted about it?")}catch(e){}return r};return true}
 if(!hookAnswer())document.addEventListener("DOMContentLoaded",hookAnswer);
 setTimeout(()=>{try{review()}catch(e){}},5000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)try{review()}catch(e){}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)try{review()}catch(e){}});window.addEventListener("online",()=>{try{review()}catch(e){}});
 })();
