@@ -362,3 +362,7 @@ html,body{overscroll-behavior:none}#card{overscroll-behavior:contain}
 #card:has(.obform) textarea::placeholder,#card:has(.obform) input::placeholder,#card:has(#lgQ) input::placeholder{color:rgba(225,230,205,.55);-webkit-text-fill-color:rgba(225,230,205,.55)}
 
 .unsure{display:block;width:100%;margin:12px 0 2px;background:none;border:1px dashed rgba(127,127,127,.55);border-radius:12px;padding:9px;color:inherit;font:inherit;font-size:13px;opacity:.85;cursor:pointer}
+/* Dec 29 (Roman): white text in the dark log screen's "Other…" boxes; the photo ID camera icon in a color that pops */
+#card:has(.obform) .obo,#card:has(.obform) .obqi{color:#fff!important;-webkit-text-fill-color:#fff!important;caret-color:#fff}
+#card:has(.obform) .obo::placeholder,#card:has(.obform) .obqi::placeholder{color:rgba(255,255,255,.72)!important;-webkit-text-fill-color:rgba(255,255,255,.72)!important}
+#btnCam .ngi{color:#e8590c}#btnCam .ngi .f{fill-opacity:.35}

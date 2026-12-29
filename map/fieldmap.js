@@ -2551,7 +2551,7 @@ async function saveUnsure(P,la,lo,rk){const t=P.t||Date.now();const key="photo/"
   const g=(rk||[]).filter(x=>SP[x.id]).slice(0,4).map(x=>[x.id,x.s!=null?Math.round(Math.min(1,x.s)*100):null,sN(x.id)]);
   const L=LS.get("fm_unsure",[]);if(!L.some(x=>x.t===t))L.push({t,la:la!=null?+la.toFixed(6):null,lo:lo!=null?+lo.toFixed(6):null,ph:P.blob?key:null,g,hab:la!=null?(HAB[habAt(la,lo)]||HAB.res)[0]:""});LS.set("fm_unsure",L.slice(-200));
   closeCard();toast("Saved for later. Sort it out in Journal › Field notes")}
-window.__FMT.saveUnsure=saveUnsure;window.__FMT.camResult=camResult;window.__FMT.camConfirm=camConfirm;
+window.__FMT.saveUnsure=saveUnsure;window.__FMT.camResult=camResult;window.__FMT.camConfirm=camConfirm;window.__FMT.zoneSheet=zoneSheet;
 window.__FMT.addFind=e=>{if(LOG.some(x=>x.t===e.t&&x.id===e.id))return;LOG.push(e);LS.set("fm_log",LOG);habDirty=true;try{recalc(true)}catch(_){}};
 /* revisit reminders: a gentle note when you walk near a population that is due for a look */
 setInterval(()=>{try{if(document.hidden||S.la==null||!window.NGN||!NGN.rvNear)return;const d=new Date().toDateString();const seen=LS.get("fm_rvn",{});const x=NGN.rvNear(S.la,S.lo,80).find(y=>seen[y.key]!==d);if(!x)return;seen[x.key]=d;LS.set("fm_rvn",seen);
