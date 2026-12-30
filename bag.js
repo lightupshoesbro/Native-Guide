@@ -18,17 +18,18 @@
     sage: { n: 'Sage Sprig', r: 1, d: 'Clears two wrong answers from a quiz question.', use: 'Works in ID quizzes and Study quizzes. Look for the sage button under the answers.' },
     feather: { n: 'Quail Feather', r: 1, d: 'One more target swap on every hunt today.', btn: 'Use it today' },
     fluff: { n: 'Milkweed Fluff', r: 1, d: 'One more reroll of today\'s daily challenges.', btn: 'Use it today', use: 'Works until you claim a daily challenge. The reroll button is on the Goals tab.' },
-    poppy: { n: 'Golden Poppy', r: 1, d: 'Your next trail clue is worth 30 more XP.', btn: 'Save it for the next clue' },
+    // from here on some keys keep an earlier item's name (poppy, gall, monkey, buckeye, stone, stash, ceanothus, amber), so what people already own carries over
+    poppy: { n: 'Leaf Litter', r: 1, pic: 'litter', d: 'Something\'s hiding under there. Your next trail clue is worth 30 more XP.', btn: 'Save it for the next clue' },
     compass: { n: 'Leaf Compass', r: 2, d: 'Your next trail marker is sure to have a cache.', btn: 'Set the compass' },
     nest: { n: 'Moss Nest', r: 2, d: 'Your hatching egg or seed counts double for the next 2 km.', btn: 'Tuck it in' },
-    gall: { n: 'Oak Gall', r: 2, d: 'Your next trail cache is silver or better.', btn: 'Save it for the next cache' },
-    monkey: { n: 'Monkeyflower', r: 2, d: 'Your buddy earns double XP for 20 minutes.', btn: 'Start 20 minutes' },
-    buckeye: { n: 'Buckeye', r: 2, d: 'One more ranked ID quiz and one more ranked Study quiz today.', btn: 'Use it today' },
+    gall: { n: 'Resin Jar', r: 2, pic: 'resin', d: 'Seals in the good stuff. Your next trail cache is silver or better.', btn: 'Save it for the next cache' },
+    monkey: { n: 'Golden Pollen', r: 2, pic: 'pollen', d: 'Your buddy earns double XP for 20 minutes.', btn: 'Untie the bag' },
+    buckeye: { n: 'Whirlybird Seed', r: 2, pic: 'whirly', d: 'Give it another spin: one more ranked ID quiz and Study quiz today.', btn: 'Let it spin' },
     comb: { n: 'Honeycomb', r: 3, d: 'Double XP from everything for 10 minutes.', btn: 'Start 10 minutes' },
     amber: { n: 'Monarch Chrysalis', r: 3, pic: 'chrysalis', d: 'Raises an egg or seed in your bay by one rarity, up to Rare.', btn: 'Choose an egg or seed' },
-    stone: { n: 'Sun-Warmed Stone', r: 3, d: 'Finishes the walk your hatching egg or seed is on.', btn: 'Warm it up' },
-    stash: { n: 'Acorn Stash', r: 3, d: 'Your next trail cache holds 2 more items.', btn: 'Save it for the next cache' },
-    ceanothus: { n: 'Ceanothus Bloom', r: 3, d: 'Your hatching egg or seed is sure to hatch in a rare color.', btn: 'Lay it beside the egg or seed', use: 'If the hatch can\'t take a new color, you get the bloom back.' } };
+    stone: { n: 'Century Seed', r: 3, pic: 'century', d: 'It waited a hundred years, so you don\'t have to. Finishes the walk your hatching egg or seed is on.', btn: 'Finish the walk' },
+    stash: { n: 'Lucky Sprout', r: 3, pic: 'sprout', d: 'Four leaves for luck. Your next trail cache holds 2 more items.', btn: 'Save it for the next cache' },
+    ceanothus: { n: 'Rainbow Vial', r: 3, pic: 'rainbow', d: 'Your hatching egg or seed is sure to hatch in a rare color.', btn: 'Pour it over the egg or seed', use: 'If the hatch can\'t take a new color, you get the vial back.' } };
   const KEYS = Object.keys(ITEMS), RN = ['', 'Common', 'Uncommon', 'Rare'], CHANCE = { 1: [78, 20, 2], 2: [50, 40, 10], 3: [20, 50, 30] };
   const COMB_MS = 10 * 60000, NEST_KM = 2, MIX_XP = 50, MONKEY_MS = 20 * 60000, POPPY_XP = 30;
   let A = null, wrapDrop0 = null;
@@ -56,7 +57,7 @@
   const dayId = k => k + '|' + (k === 'feather' ? A.todayKey() : A.dailyKey());
   const plus = k => { try { return A && (I().d || {})[dayId(k)] || 0; } catch (e) { return 0; } };
   const addDay = k => { const b = I(), d = b.d = b.d || {}, id = dayId(k); d[id] = (d[id] || 0) + 1; };
-  function give(k, n, src) { if (!ITEMS[k]) return; const b = I(); b.g[k] = (b.g[k] || 0) + (n || 1); if (!b.f[k]) b.f[k] = Date.now(); b.nw = 1; A.hist('🎒', `Got ${n > 1 ? n + ' × ' : 'a '}${ITEMS[k].n}${src ? ' from ' + src : ''}`.replace(/^Got a (?=[AEIO])/, 'Got an ')); paintBtn(); }
+  function give(k, n, src) { if (!ITEMS[k]) return; const b = I(); b.g[k] = (b.g[k] || 0) + (n || 1); if (!b.f[k]) b.f[k] = Date.now(); b.nw = 1; A.hist('🎒', `Got ${n > 1 ? n + ' × ' : ['poppy', 'monkey', 'fluff', 'mix'].includes(k) ? '' : 'a '}${ITEMS[k].n}${src ? ' from ' + src : ''}`.replace(/^Got a (?=[AEIO])/, 'Got an ')); paintBtn(); }
   function roll(level, not) { const w = CHANCE[level] || CHANCE[1]; let k; for (let i = 0; i < 12; i++) { const r = A.rollR(w), L = KEYS.filter(x => ITEMS[x].r === r); k = L[Math.floor(Math.random() * L.length)]; if (!not || !not.includes(k)) break; } return k; }
 
   /* ---------- rewards */
@@ -72,7 +73,7 @@
   function cacheRoll(force) {
     const W = A.WALK; if (!W) return; W.dry = W.dry || 0; const led = compassOn(), ch = .3 + .2 * W.dry; if (!force && !led && Math.random() >= ch) { W.dry++; return; } W.dry = 0; if (led) { I().cS = (I().cS || 0) + 1; A.hist('🧭', 'The Leaf Compass led to a trail cache'); }
     const x = Math.random(), gall = waiting('gall'), tier = x < .07 ? 3 : x < .32 || gall ? 2 : 1, stash = waiting('stash'), el = A.wElem(), xp = A.WC_XP[tier], T = A.WC_T[tier], L0 = Object.assign({ level: tier, el, src: `a ${T.toLowerCase()} trail cache` }, TIER_LOOT[tier]());
-    if (gall) { settle('gall'); A.hist('🎒', 'The Oak Gall brought a better trail cache'); } if (stash) { settle('stash'); L0.items += 2; A.hist('🎒', 'The Acorn Stash added 2 items to a trail cache'); } const got = loot(L0);
+    if (gall) { settle('gall'); A.hist('🎒', 'The Resin Jar brought a better trail cache'); } if (stash) { settle('stash'); L0.items += 2; A.hist('🎒', 'The Lucky Sprout added 2 items to a trail cache'); } const got = loot(L0);
     for (const g of got) if (g.ty === 'egg' || g.ty === 'seed') W.eggs++; W.caches++; W.xp += xp; A.bonusXP(xp, 'Trail cache'); A.buddyXP(Math.round(xp / 2), true);
     const L = W.path[W.path.length - 1], rec = { t: Date.now(), la: L ? L[0] : null, lo: L ? L[1] : null, tier, el, xp, item: { ty: 'loot', got } }; W.cacheL = W.cacheL || []; W.cacheL.push(rec);
     A.hist('🎁', `Found a ${T.toLowerCase()} trail cache in ${A.CMP_EL[el][0].toLowerCase()} habitat`); A.fjWR('🎁', T + ' cache'); A.saveMeta(); A.checkRewards(); open(rec);
@@ -92,13 +93,13 @@
   /* ---------- effects */
   function wrapInc(fn) { return function (km) { try { const e = A.META.pet.inc, s = e && !e.ready && e.plan[e.st], left = nestLeft(); if (km > 0 && left > 0 && s && s.w) { const b = Math.min(km, left, Math.max(0, s.w - (e.km || 0) - km)); if (b > 0) { I().nS = (I().nS || 0) + b; km += b; if (left - b < .005) A.toast(img('nest', 34), 'Moss Nest used up', 'Walking counts as normal again.'); } } } catch (e) {} return fn(km); }; }
   // Honeycomb: whatever the XP total gains while it runs is added once more
-  // Monkeyflower: everything the buddy earns while it runs counts twice
+  // Golden Pollen: everything the buddy earns while it runs counts twice
   function wrapBuddy(fn) { const w = function (x, quiet) { return fn(monkeyLeft() ? x * 2 : x, quiet); }; A.buddyXP = w; return w; }
-  // Golden Poppy: a bonus on the next trail clue that gets spotted
-  function wrapSpot(fn) { return function () { const W = A.WALK, c = W && W.clue, open = c && c.st === 'open'; const out = fn.apply(this, arguments); try { if (open && c.st === 'got' && waiting('poppy')) { settle('poppy'); W.xp += POPPY_XP; A.bonusXP(POPPY_XP, 'Golden Poppy'); A.hist('🎒', `Golden Poppy: +${POPPY_XP} XP for a trail clue`); A.saveMeta(); setTimeout(() => A.toast(img('poppy', 34), 'Golden Poppy', `+${POPPY_XP} XP for that clue`), 1800); } } catch (e) { console.error(e); } return out; }; }
-  // Ceanothus Bloom: hatch() asks for a rare color, and reports back if the pet already had one
+  // Leaf Litter: a bonus on the next trail clue that gets spotted
+  function wrapSpot(fn) { return function () { const W = A.WALK, c = W && W.clue, open = c && c.st === 'open'; const out = fn.apply(this, arguments); try { if (open && c.st === 'got' && waiting('poppy')) { settle('poppy'); W.xp += POPPY_XP; A.bonusXP(POPPY_XP, 'Leaf Litter'); A.hist('🎒', `Leaf Litter: +${POPPY_XP} XP for a trail clue`); A.saveMeta(); setTimeout(() => A.toast(img('poppy', 34), 'Leaf Litter', `+${POPPY_XP} XP for that clue`), 1800); } } catch (e) { console.error(e); } return out; }; }
+  // Rainbow Vial: hatch() asks for a rare color, and reports back if the pet already had one
   function dye(muts) { const L = Object.entries(muts); let x = Math.random() * L.reduce((s, [, m]) => s + m.w, 0); for (const [k, m] of L) { x -= m.w; if (x <= 0) return k; } return L[0][0]; }
-  const undye = () => { give('ceanothus', 1, 'a hatch that already had a rare color'); setTimeout(() => A.toast(img('ceanothus', 34), 'Ceanothus Bloom returned', 'That one already has a rare color.'), 1500); };
+  const undye = () => { give('ceanothus', 1, 'a hatch that already had a rare color'); setTimeout(() => A.toast(img('ceanothus', 34), 'Rainbow Vial returned', 'That one already has a rare color.'), 1500); };
   let fresh = true;
   function combTick() { const b = I(); if (!b.cE) return; const now = Date.now(), over = now >= b.cE; const x = A.xpNow();
     if (fresh || b.cL == null) { fresh = false; b.cL = Math.max(b.cL || 0, x); if (!over) return; }
@@ -111,8 +112,8 @@
     nest: () => { const P = A.META.pet; return !P.inc ? 'Start hatching an egg or seed on the Pets tab first.' : P.inc.ready ? 'Your egg or seed is ready to hatch.' : nestLeft() > 0 ? `One is already in use, with ${nestLeft().toFixed(1)} km left.` : ''; }, comb: () => combLeft() ? 'One is already running.' : '', sage: () => 'Used from inside a quiz', feather: () => '', buckeye: () => '', fluff: () => A.dailyClaimed() ? 'You already claimed one of today\'s challenges, so they can\'t be rerolled.' : '',
     poppy: () => waiting('poppy') ? 'One is already waiting for your next clue.' : '', gall: () => waiting('gall') ? 'One is already waiting for your next cache.' : '', stash: () => waiting('stash') ? 'One is already waiting for your next cache.' : '',
     monkey: () => monkeyLeft() ? 'One is already running.' : can.mix(),
-    stone: () => { const P = A.META.pet; if (!P.inc || P.inc.ready) return !P.inc ? 'Start hatching an egg or seed on the Pets tab first.' : 'Your egg or seed is ready to hatch.'; const s = P.inc.plan[P.inc.st]; return s && s.w ? '' : 'It\'s on a species task right now. Save the stone for the next walk.'; },
-    ceanothus: () => { const P = A.META.pet; return !P.inc ? 'Start hatching an egg or seed on the Pets tab first.' : P.inc.ready ? 'Your egg or seed is ready to hatch.' : P.inc.dye ? 'This one already has a bloom beside it.' : ''; }, amber: () => A.META.pet.bag.some(b => b.r < 3) ? '' : 'You need a Common or Uncommon egg or seed in your bay.' };
+    stone: () => { const P = A.META.pet; if (!P.inc || P.inc.ready) return !P.inc ? 'Start hatching an egg or seed on the Pets tab first.' : 'Your egg or seed is ready to hatch.'; const s = P.inc.plan[P.inc.st]; return s && s.w ? '' : 'It\'s on a species task right now. Save the seed for the next walk.'; },
+    ceanothus: () => { const P = A.META.pet; return !P.inc ? 'Start hatching an egg or seed on the Pets tab first.' : P.inc.ready ? 'Your egg or seed is ready to hatch.' : P.inc.dye ? 'This one already had a vial poured over it.' : ''; }, amber: () => A.META.pet.bag.some(b => b.r < 3) ? '' : 'You need a Common or Uncommon egg or seed in your bay.' };
   function use(k, arg) {
     if (!have(k) || (can[k] && can[k]())) return false; const b = I(), P = A.META.pet;
     if (k === 'mix') { spend(k); const n = P.pets[P.buddy].name; A.hist('🎒', `Shared Trail Mix with ${n}`); A.buddyXP(MIX_XP); P.u = Date.now(); A.toast(img(k, 34), `${n} loved it`, `+${MIX_XP} buddy XP`); }
@@ -120,11 +121,11 @@
     if (k === 'nest') { spend(k); A.hist('🎒', 'Tucked a Moss Nest around the hatching ' + (P.inc.k === 'a' ? 'egg' : 'seed')); A.toast(img(k, 34), 'Snug and warm', `The next ${NEST_KM} km of hatching count double.`); }
     if (k === 'comb') { b.cL = A.xpNow(); b.cT = 0; fresh = false; b.cE = Date.now() + COMB_MS; spend(k); A.hist('🍯', 'Started a Honeycomb: double XP for 10 minutes'); A.toast(img(k, 34), 'Double XP', 'For the next 10 minutes.'); }
     if (k === 'amber') { const e = P.bag.find(x => x.u === arg); if (!e || e.r >= 3) return false; spend(k); const was = A.RAR[e.r]; e.r++; e.id = A.pickSpecies(e.k, e.r); P.u = Date.now(); A.hist('🎒', `A Monarch Chrysalis turned a ${was.toLowerCase()} ${A.kindWord(e.k)} into ${A.aRar(e.r)} one`); A.toast(A.eggSVG(e.k, e.r, 34), `Now ${A.RAR[e.r]}!`, `Your ${A.kindWord(e.k)} went up from ${was}.`); }
-    if (k === 'feather' || k === 'fluff' || k === 'buckeye') { spend(k); addDay(k); const m = { feather: ['One more swap', 'On every hunt today.', 'Used a Quail Feather: one more hunt swap today'], fluff: ['One more reroll', 'For today\'s daily challenges, on the Goals tab.', 'Used Milkweed Fluff: one more daily reroll'], buckeye: ['One more ranked quiz', 'Of each kind, for today.', 'Used a Buckeye: one more ranked quiz of each kind today'] }[k]; A.hist('🎒', m[2]); A.toast(img(k, 34), m[0], m[1]); }
-    if (k === 'poppy' || k === 'gall' || k === 'stash') { spend(k); const m = { poppy: ['Poppy ready', `Your next trail clue gives ${POPPY_XP} more XP.`], gall: ['Oak Gall ready', 'Your next trail cache is silver or better.'], stash: ['Stash ready', 'Your next trail cache holds 2 more items.'] }[k]; A.hist('🎒', `Used ${ITEMS[k].n}. ${m[1]}`); A.toast(img(k, 34), m[0], m[1]); }
-    if (k === 'monkey') { spend(k); b.mE = Date.now() + MONKEY_MS; const n = P.pets[P.buddy].name; A.hist('🎒', `Started a Monkeyflower: double buddy XP for 20 minutes`); A.toast(img(k, 34), `Double XP for ${n}`, 'For the next 20 minutes.'); }
-    if (k === 'stone') { spend(k); const e = P.inc; e.km = e.plan[e.st].w; P.u = Date.now(); A.hist('🎒', `A Sun-Warmed Stone finished a walk for the hatching ${A.kindWord(e.k)}`); A.toast(img(k, 34), 'Warm all the way through', 'That walk is finished.'); A.checkInc(); }
-    if (k === 'ceanothus') { spend(k); P.inc.dye = 1; P.u = Date.now(); A.hist('🎒', `Laid a Ceanothus Bloom beside the hatching ${A.kindWord(P.inc.k)}`); A.toast(img(k, 34), 'A rare color is coming', `You'll see it when the ${A.kindWord(P.inc.k)} hatches.`); }
+    if (k === 'feather' || k === 'fluff' || k === 'buckeye') { spend(k); addDay(k); const m = { feather: ['One more swap', 'On every hunt today.', 'Used a Quail Feather: one more hunt swap today'], fluff: ['One more reroll', 'For today\'s daily challenges, on the Goals tab.', 'Used Milkweed Fluff: one more daily reroll'], buckeye: ['One more ranked quiz', 'Of each kind, for today.', 'Used a Whirlybird Seed: one more ranked quiz of each kind today'] }[k]; A.hist('🎒', m[2]); A.toast(img(k, 34), m[0], m[1]); }
+    if (k === 'poppy' || k === 'gall' || k === 'stash') { spend(k); const m = { poppy: ['Leaf Litter ready', `Your next trail clue gives ${POPPY_XP} more XP.`], gall: ['Resin Jar ready', 'Your next trail cache is silver or better.'], stash: ['Lucky Sprout ready', 'Your next trail cache holds 2 more items.'] }[k]; A.hist('🎒', `Used ${ITEMS[k].n}. ${m[1]}`); A.toast(img(k, 34), m[0], m[1]); }
+    if (k === 'monkey') { spend(k); b.mE = Date.now() + MONKEY_MS; const n = P.pets[P.buddy].name; A.hist('🎒', `Opened a bag of Golden Pollen: double buddy XP for 20 minutes`); A.toast(img(k, 34), `Double XP for ${n}`, 'For the next 20 minutes.'); }
+    if (k === 'stone') { spend(k); const e = P.inc; e.km = e.plan[e.st].w; P.u = Date.now(); A.hist('🎒', `A Century Seed finished a walk for the hatching ${A.kindWord(e.k)}`); A.toast(img(k, 34), 'A hundred years in a moment', 'That walk is finished.'); A.checkInc(); }
+    if (k === 'ceanothus') { spend(k); P.inc.dye = 1; P.u = Date.now(); A.hist('🎒', `Poured a Rainbow Vial over the hatching ${A.kindWord(P.inc.k)}`); A.toast(img(k, 34), 'A rare color is coming', `You'll see it when the ${A.kindWord(P.inc.k)} hatches.`); }
     fx('levelup'); A.saveMeta(); paintBtn(); try { if (A.ui.view === 'goals') A.renderGoals(); else if (['hunt', 'pets'].includes(A.ui.view)) A.renderHunt(); } catch (e) {} return true;
   }
 
@@ -155,8 +156,8 @@
   function hide() { if (!sheet) return; sheet.remove(); sheet = null; fx('back'); if (from && from.isConnected) from.focus({ preventScroll: true }); }
   addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) { if (sel) { sel = null; paint(); } else hide(); } });
   function strip() { const s = sheet && $('.ngb-on', sheet); if (!s) return; const L = []; if (combLeft()) L.push(['comb', 'Double XP', clock(combLeft()) + ' left']); if (nestLeft() > 0) L.push(['nest', 'Hatching ×2', nestLeft().toFixed(1) + ' km left']); if (compassOn()) L.push(['compass', 'Compass set', 'Next marker has a cache']);
-    if (monkeyLeft()) L.push(['monkey', 'Buddy XP ×2', clock(monkeyLeft()) + ' left']); if (waiting('gall')) L.push(['gall', 'Oak Gall', 'Next cache is silver or better']); if (waiting('stash')) L.push(['stash', 'Acorn Stash', 'Next cache has 2 more items']); if (waiting('poppy')) L.push(['poppy', 'Golden Poppy', `Next clue +${POPPY_XP} XP`]);
-    const inc = A.META.pet.inc; if (inc && inc.dye) L.push(['ceanothus', 'Ceanothus Bloom', 'Rare color when it hatches']); if (plus('feather')) L.push(['feather', 'Quail Feather', `+${plus('feather')} hunt swap${plus('feather') > 1 ? 's' : ''} today`]); if (plus('fluff')) L.push(['fluff', 'Milkweed Fluff', `+${plus('fluff')} daily reroll${plus('fluff') > 1 ? 's' : ''}`]); if (plus('buckeye')) L.push(['buckeye', 'Buckeye', `+${plus('buckeye')} ranked quiz${plus('buckeye') > 1 ? 'zes' : ''} today`]);
+    if (monkeyLeft()) L.push(['monkey', 'Buddy XP ×2', clock(monkeyLeft()) + ' left']); if (waiting('gall')) L.push(['gall', 'Resin Jar', 'Next cache is silver or better']); if (waiting('stash')) L.push(['stash', 'Lucky Sprout', 'Next cache has 2 more items']); if (waiting('poppy')) L.push(['poppy', 'Leaf Litter', `Next clue +${POPPY_XP} XP`]);
+    const inc = A.META.pet.inc; if (inc && inc.dye) L.push(['ceanothus', 'Rainbow Vial', 'Rare color when it hatches']); if (plus('feather')) L.push(['feather', 'Quail Feather', `+${plus('feather')} hunt swap${plus('feather') > 1 ? 's' : ''} today`]); if (plus('fluff')) L.push(['fluff', 'Milkweed Fluff', `+${plus('fluff')} daily reroll${plus('fluff') > 1 ? 's' : ''}`]); if (plus('buckeye')) L.push(['buckeye', 'Whirlybird Seed', `+${plus('buckeye')} ranked quiz${plus('buckeye') > 1 ? 'zes' : ''} today`]);
     const h = L.map(([k, a, b]) => `<span>${img(k, 30)}<b>${a}<small>${b}</small></b></span>`).join(''); if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } s.hidden = !L.length; }
   function paint() {
     const el = $('.ngb', sheet), b = I();
