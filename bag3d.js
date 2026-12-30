@@ -1,4 +1,4 @@
-/* 3D models for the bag: the six items and the three trail caches (Roman, Dec 30 2026).
+/* 3D models for the bag: the items and the three trail caches (Roman, Dec 30 2026).
    Same look as the species models (m3d/kit.js: chunky shapes, painted colors, three-step shading, ink line).
    Loaded only while a cache is being opened. The pictures in bag/ are renders of these same models.
    NGBag3D.item(key) and NGBag3D.cache(tier, element) return { group, ... }; NGBag3D.stage(canvas) sets up lights and a camera. */
@@ -119,20 +119,102 @@
       const fl = new THREE.Group(); for (let i = 0; i < 5; i++) { const p = mesh(at(ball(.17, C('#fffaf0'), .72, .3, 1, 12), 0, 0, .19), M.mat(), INK, .012); p.rotation.y = i * TAU / 5; fl.add(p); } fl.add(mesh(at(ball(.1, C('#f2b71f'), 1, .8, 1, 12), 0, .05, 0), M.mat(), INK, .012)); put(fl, .56, .62, .36, 1.2, .3, 0); g.add(fl); const lf = mesh(leafGeo('round', '#5d9c44', '#c4de88', .55), M.mat(), INK, .014); put(lf, .9, .8, .16, 1.1, 1.1, 0); g.add(lf);
       g.rotation.set(-.08, -.42, .06); g.position.y = .12; return G;
     },
-    // a drop of fossil resin with an ant inside
+    // a monarch chrysalis: jade green with a gold-beaded band, hanging from a milkweed twig (key kept from the first version, so counts carry over)
     amber() {
-      const G = new THREE.Group(); const shape = (k, dz = 1) => skin((u, v) => { const a = u * TAU, p = v * Math.PI, R = Math.sin(p) * (.8 - .16 * Math.cos(p)) * (1 + .03 * Math.sin(a * 3 + 1)), y = Math.cos(p) * 1.02 + .16 * smooth(.35, 0, v); return V(Math.cos(a) * R * k, y * k, -Math.sin(a) * R * k * dz); }, 48, 34, (u, v, p) => mix(C('#ff9a1c'), C('#ffd25a'), smooth(-.9, .9, p.y * .7 + p.x * .4)));
-      const out = new THREE.Mesh(shape(1.035, .72), new THREE.MeshBasicMaterial({ color: '#7a3a0c', side: THREE.BackSide })); G.add(out);
-      const core = new THREE.Mesh(shape(.985, .7), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })); G.add(core);
-      // the ant
-      const ant = new THREE.Group(), an = C('#3a1a0e'), am = () => paint({ spec: .3, gloss: 24, rimK: .3, rim: '#ffb84a' });
-      ant.add(mesh(join([at(ball(.13, an, 1, .95, 1.05, 16), 0, .34, 0), at(ball(.1, an, .85, 1.35, .9, 14), 0, .12, 0), at(ball(.045, an, 1, 1, 1, 8), 0, -.04, 0), at(ball(.17, an, .95, 1.3, .95, 16), 0, -.25, 0)]), am(), null));
-      const legs = []; for (const s of [1, -1]) { for (const [y0, y1, y2] of [[.18, .34, .5], [.12, .12, .02], [.06, -.08, -.34]]) legs.push(limb([V(s * .06, y0, 0), V(s * .24, y1 + .04, .05), V(s * .4, y2, .02)], [.022, .022, .012], an, { nu: 6 })); legs.push(limb([V(s * .05, .44, .03), V(s * .13, .58, .06), V(s * .25, .62, .06)], [.016, .015, .013], an, { nu: 5 })); } ant.add(mesh(join(legs), am(), null)); put(ant, .04, -.12, .1, 0, 0, -.42, 1.02); G.add(ant);
-      const skinM = new THREE.MeshToonMaterial({ color: '#ffb02e', transparent: true, opacity: .34, depthWrite: false }); const sk = new THREE.Mesh(shape(1, .72), skinM); sk.renderOrder = 2; G.add(sk);
-      // bubbles and highlights
-      for (const [x, y, s] of [[-.34, -.5, .05], [.36, .2, .04], [.3, -.48, .06], [-.2, .62, .035]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(s, 14, 10), new THREE.MeshBasicMaterial({ color: '#fff0b8', transparent: true, opacity: .75 })); b.position.set(x, y, .34); b.renderOrder = 3; G.add(b); }
-      const w = new THREE.MeshBasicMaterial({ color: '#fffbe8', transparent: true, opacity: .9 }); const hs = mesh(limb([V(-.5, .28, .42), V(-.42, .56, .4), V(-.24, .8, .32)], [.05, .085, .04], C('#fffbe8'), { nu: 10, nv: 18 }), w, null); hs.renderOrder = 4; hs.castShadow = false; G.add(hs); const h2 = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 8), w); h2.position.set(-.56, .1, .42); h2.renderOrder = 4; G.add(h2);
-      G.rotation.z = -.16; return G;
+      const G = new THREE.Group(), jade = C('#5fc49a'), lt = C('#a9ecc4');
+      const prof = curve([[0, .03], [.06, .16], [.16, .42], [.27, .56], [.34, .58], [.5, .55], [.72, .5], [.86, .36], [.95, .17], [1, .02]]);
+      const R = (u, v) => prof(v) * (1 + .035 * Math.cos(u * TAU * 2)), Y = v => .84 - v * 1.86;
+      G.add(mesh(skin((u, v) => { const a = u * TAU, k = R(u, v) * (1 - .03 * Math.max(0, Math.cos(v * 60)) * smooth(.3, .1, v)); return V(Math.cos(a) * k, Y(v), -Math.sin(a) * k); }, 48, 50, (u, v, p) => mix(jade, lt, smooth(-.5, .5, p.x * -.8 + p.y * .4))), paint({ spec: .6, gloss: 34, rimK: .4, rim: '#e8ffe8' }), INK, .022));
+      const beads = [], blk = []; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, k = R(i / 26, .3); beads.push(at(ball(.062, C('#ffcf3f'), 1, 1, 1, 10), Math.cos(a) * (k + .01), Y(.3), -Math.sin(a) * (k + .01))); }
+      G.add(put(mesh(ring(.572, .035, '#2b2320'), M.mat(), null), 0, Y(.3) + .075, 0, Math.PI / 2)); G.add(mesh(join(beads), M.brass(), '#7a4a10', .009));
+      const spot = (a, v, r) => { const k = R(a / TAU, v); beads.length = 0; return at(ball(r, C('#ffcf3f'), 1, 1, 1, 12), Math.cos(a) * k, Y(v), Math.sin(a) * k); };
+      G.add(mesh(join([spot(1.1, .62, .055), spot(2.05, .62, .055), spot(1.25, .8, .05), spot(1.9, .8, .05), spot(.6, .72, .045), spot(2.55, .72, .045), spot(1.57, .7, .045)]), M.brass(), '#7a4a10', .008));
+      G.add(mesh(limb([V(0, .8, 0), V(0, .95, 0), V(.01, 1.06, 0)], [.05, .045, .08], C('#2b2320'), { nu: 8 }), M.mat(), null));
+      G.add(mesh(limb([V(-.95, 1.0, 0), V(-.4, 1.12, 0), V(.1, 1.1, 0), V(.6, 1.18, 0), V(.98, 1.1, 0)], [.055, .06, .06, .055, .035], C('#7a9a58'), { nu: 10 }), M.mat(), INK, .018));
+      for (const [x, y, rz, s] of [[-.93, .42, -.12, .78], [.98, .5, .12, .74]]) { const l = mesh(leafGeo('willow', '#5f9f4a', '#cde58f', s), M.mat(), INK, .014); put(l, x, y, .06, 1.45, 0, 0); l.rotation.set(Math.PI / 2, 0, 0); const h = new THREE.Group(); h.add(l); h.position.set(x, y, .06); l.rotation.set(Math.PI / 2 - .1, 0, 0); l.position.set(0, 0, 0); h.rotation.z = rz; G.add(h); }
+      G.rotation.z = -.05; return G;
+    },
+    // Cleveland sage: gray-green leaves in pairs and round whorls of violet flowers
+    sage() {
+      const G = new THREE.Group(); G.add(mesh(limb([V(0, -1.2, 0), V(.05, -.5, 0), V(0, .2, 0), V(.06, .95, 0)], [.06, .055, .05, .035], C('#8a7f66'), { nu: 8 }), M.mat(), INK, .016));
+      const lf = (y, s, L, ry = 0) => { const h = new THREE.Group(), l = mesh(leafGeo('round', '#8fae8c', '#d3e2c4', L), M.mat(), INK, .014); l.rotation.set(1.3, Math.PI, 0); l.position.y = L * .62; h.add(l); h.position.set(0, y, .05); h.rotation.z = -s * 1.05; h.rotation.y = ry; G.add(h); };
+      for (const s of [1, -1]) { lf(-.95, s, .85); lf(-.5, s, .75); lf(-.12, s, .5); }
+      for (const [y, r] of [[.1, .36], [.55, .3], [.95, .22]]) { const q = [], n = r > .33 ? 34 : r > .27 ? 26 : 16; for (let i = 0; i < n; i++) { const p = Math.acos(1 - 2 * (i + .5) / n), a = i * 2.4; q.push(at(ball(.09, i % 3 ? C('#8a78dc') : C('#b6a8f4'), 1, 1, 1, 9), Math.sin(p) * Math.cos(a) * r, y + Math.cos(p) * r * .7, Math.sin(p) * Math.sin(a) * r)); } q.push(at(ball(r * .9, C('#6b5a94'), 1, .7, 1, 14), 0, y, 0)); G.add(mesh(join(q), M.mat(), '#35285c', .014)); }
+      G.rotation.z = -.22; G.position.y = .08; return G;
+    },
+    // a flank feather from a California quail: slate blue, pale streak, chestnut edge, downy base
+    feather() {
+      const G = new THREE.Group(), w = curve([[0, .05], [.1, .2], [.3, .42], [.6, .5], [.85, .34], [1, .03]]);
+      G.add(mesh(sheet((u, v) => { const q = 1 - u * 2, notch = 1 - .16 * smooth(.02, 0, Math.abs(v - .42 - .05 * Math.sign(q))) - .1 * smooth(.02, 0, Math.abs(v - .7)); return V(q * w(v) * notch + .22 * Math.sin(v * 2.4), v * 1.85 - .75, -.2 * q * q * w(v) + .12 * Math.sin(v * 3)); }, 22, 60, .04, (u, v) => { const q = Math.abs(u * 2 - 1); let c = mix(C('#6d86a8'), C('#8ea6c4'), .5 + .5 * Math.sin((v * 1.5 - q * .35) * 60)); c = mix(c, C('#fff3dc'), smooth(.26, .12, q) * smooth(.12, .3, v)); c = mix(c, C('#9a5a36'), smooth(.72, .86, q) * smooth(.25, .4, v)); return mix(c, C('#eee6d8'), smooth(.24, .1, v)); }, C('#8a96a8')), M.mat(), INK, .02));
+      G.add(mesh(limb([V(-.06, -1.25, .05), V(0, -.75, .06), V(.14, .1, .12), V(.2, .9, .05)], [.045, .042, .03, .012], C('#f4e6c8'), { nu: 8 }), M.mat(), INK, .012));
+      const d = []; for (let i = 0; i < 9; i++) { const s = i % 2 ? 1 : -1, y = -.82 + i * .035; d.push(limb([V(0, y, .05), V(s * .16, y + .02, .1), V(s * (.3 + (i % 3) * .05), y - .08, .1)], [.03, .035, .012], C('#f7f0e2'), { nu: 6 })); } G.add(mesh(join(d), M.mat(), INK, .01));
+      G.rotation.z = -.42; G.scale.setScalar(1.05); return G;
+    },
+    // a milkweed pod splitting open, silk and seeds spilling out
+    fluff() {
+      const G = new THREE.Group(), w = curve([[0, .03], [.12, .24], [.4, .42], [.65, .36], [.88, .15], [1, .02]]);
+      const half = s => sheet((u, v) => { const a = (u - .5) * 2.5 * s, k = w(v); return V(s * (.2 * Math.sin(v * 3.1) + Math.cos(a) * k), v * 2 - 1, Math.sin(a) * k * .9); }, 18, 34, .07, (u, v) => mix(C('#7fae62'), C('#a9c983'), .5 + .5 * Math.sin(v * 40 + u * 20)), C('#efe6bd'));
+      for (const s of [1, -1]) G.add(mesh(half(s), paint({ rimK: .16, double: true }), INK, .018));
+      const sd = []; for (let i = 0; i < 16; i++) { const y = -.62 + i * .075, s = i % 2 ? 1 : -1; sd.push(at(ball(.13, i % 3 ? C('#8a5530') : C('#6d3f22'), .62, 1, .3, 12), s * .11, y, .22 + (i % 3) * .04, 0, 0, s * .5)); } G.add(mesh(join(sd), M.mat(), INK, .012));
+      const tuft = (x, y, z, s, rz) => { const g = new THREE.Group(), h = [], r = rng(Math.round(x * 90 + 400)); for (let i = 0; i < 24; i++) { const a = i / 23 * 2.7 - 1.35 + (r() - .5) * .08, L = .5 + r() * .12; h.push(limb([V(0, 0, 0), V(Math.sin(a) * L * .55, Math.cos(a) * L * .6, (r() - .5) * .2), V(Math.sin(a) * L, Math.cos(a) * L * .92, (r() - .5) * .34)], [.014, .017, .02], C('#fffdf4'), { nu: 5, nv: 6 })); } g.add(mesh(join(h), paint({ rimK: .1, glow: .12 }), '#a89f8c', .008)); g.add(mesh(at(ball(.11, C('#7a4726'), .7, 1.1, .4, 12), 0, -.1, 0), M.mat(), INK, .012)); put(g, x, y, z, 0, 0, rz, s); G.add(g); };
+      tuft(.0, .42, .35, 1.0, .1); tuft(-.42, .12, .42, .85, .75); tuft(.46, .2, .4, .85, -.8); tuft(.82, .92, .2, .7, -.35);
+      G.add(mesh(limb([V(0, -.95, 0), V(-.05, -1.15, 0), V(-.2, -1.32, 0)], [.06, .055, .06], C('#6f9a55'), { nu: 8 }), M.mat(), INK, .016)); G.rotation.z = .12; G.scale.setScalar(.94); return G;
+    },
+    // a California poppy, wide open
+    poppy() {
+      const G = new THREE.Group(), g = new THREE.Group(); G.add(g);
+      for (let i = 0; i < 4; i++) { const p = mesh(sheet((u, v) => { const q = u * 2 - 1, W = Math.sin(Math.min(1, v * 1.15) * 1.75) * .62 + .03, r = v * .98 * (1 - .1 * q * q); return V(q * W, .1 + .5 * Math.pow(v, 1.6) + (i % 2) * .03 - .06 * Math.cos(q * 7) * v, r); }, 20, 22, .035, (u, v) => mix(C('#f0701a'), C('#ffc22e'), smooth(.15, 1, v + .08 * Math.sin(u * 46))), C('#ffb021')), paint({ rimK: .25, spec: .2, gloss: 20, double: true }), '#7a3208', .018); p.rotation.y = i * Math.PI / 2 + .4; g.add(p); }
+      const st = []; for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .06 + (i % 4) * .045; st.push(limb([V(Math.cos(a) * r * .5, .1, Math.sin(a) * r * .5), V(Math.cos(a) * r, .28, Math.sin(a) * r), V(Math.cos(a) * r * 1.35, .44 - r * .3, Math.sin(a) * r * 1.35)], [.022, .026, .032], C(i % 2 ? '#ffe27a' : '#f7a81f'), { nu: 6 })); } g.add(mesh(join(st), M.mat(), '#7a3208', .009));
+      g.rotation.set(.85, 0, -.1); g.position.set(.05, .28, 0); g.scale.setScalar(1.05);
+      G.add(mesh(limb([V(.04, .1, -.1), V(.0, -.5, -.08), V(-.16, -1.2, 0)], [.05, .045, .05], C('#6d9a5a'), { nu: 8 }), M.mat(), INK, .016));
+      for (const [x, y, s] of [[-.12, -.95, 1], [-.08, -.8, -1]]) { const q = []; for (const a of [-.55, -.2, .15, .5]) q.push(limb([V(0, 0, 0), V(s * .3, .16 + a * .3, .06), V(s * .62, .24 + a * .75, .08)], [.03, .04, .022], C('#8fb58a'), { nu: 6 })); G.add(put(mesh(join(q), M.mat(), INK, .012), x, y, .02)); } return G;
+    },
+    // an oak apple gall on a valley oak leaf
+    gall() {
+      const G = new THREE.Group(); const l = mesh(leafGeo('oak', '#5a8f42', '#cfe08c', 1.7), M.mat(), INK, .018); const h = new THREE.Group(); l.rotation.set(Math.PI / 2 - .1, Math.PI, 0); h.add(l); h.rotation.z = -.75; h.position.set(.3, .3, -.35); G.add(h); const l2 = mesh(leafGeo('oak', '#7aa54e', '#dcea9c', 1.15), M.mat(), INK, .016), h2 = new THREE.Group(); l2.rotation.set(Math.PI / 2, Math.PI, 0); h2.add(l2); h2.rotation.z = .95; h2.position.set(-.6, .34, -.3); G.add(h2);
+      G.add(mesh(skin((u, v) => { const a = u * TAU, p = v * Math.PI, k = .66 * (1 + .02 * Math.sin(a * 5) * Math.sin(p * 5)); return V(Math.cos(a) * Math.sin(p) * k - .08, Math.cos(p) * k * .95 - .16, Math.sin(a) * Math.sin(p) * k + .15); }, 40, 28, (u, v, p) => { const f = Math.sin(p.x * 17 + p.y * 5) * Math.sin(p.y * 19 - p.z * 7) * Math.sin(p.z * 15); return mix(mix(C('#d9b05e'), C('#d8553d'), smooth(-.55, .55, p.x * .5 + p.y)), C('#f6dc9a'), smooth(.32, .5, f)); }), paint({ spec: .5, gloss: 26, rimK: .3 }), INK, .022));
+      G.add(mesh(at(ball(.075, C('#4a2818'), 1, 1, .4, 14), .2, -.3, .735), M.mat(), INK, .008)); G.add(mesh(limb([V(-.1, .42, .12), V(-.05, .66, .02), V(-.2, 1.02, -.1)], [.06, .06, .075], C('#8a6444'), { nu: 8 }), M.wood(), INK, .016)); return G;
+    },
+    // sticky monkeyflower, apricot trumpets that hummingbirds drink from
+    monkey() {
+      const G = new THREE.Group(); G.add(mesh(limb([V(-.15, -1.2, -.1), V(-.05, -.5, -.12), V(.02, .3, -.2)], [.06, .055, .05], C('#8a7a4e'), { nu: 8 }), M.mat(), INK, .016));
+      const bloom = (x, y, z, s, ry, rz) => { const g = new THREE.Group(); g.add(mesh(at(turned([[.09, -.75], [.13, -.5], [.2, -.2], [.28, 0]], (u, v) => mix(C('#e07a2c'), C('#ffb35c'), v), 24), 0, 0, 0, Math.PI / 2), paint({ rimK: .2, double: true }), INK, .016)); g.add(mesh(at(turned([[.14, -.95], [.15, -.6], [.17, -.45]], C('#7fa24a'), 16), 0, 0, 0, Math.PI / 2), M.mat(), INK, .014));
+        const lobes = [[1.05, 1], [2.09, 1], [-.35, .95], [3.49, .95], [-1.57, 1.1]]; for (const [a, k] of lobes) { const p = mesh(sheet((u, v) => { const q = 1 - u * 2, W = .1 + .25 * Math.sin(Math.min(1, v * 1.05) * 2.2) - .05 * Math.cos(q * 6) * v, r = .2 + v * .52 * k - (Math.abs(q) < .22 ? .07 * smooth(.6, 1, v) : 0); return V(q * W, r, .02 + .12 * Math.sin(v * 2.2) - .05 * q * q); }, 14, 14, .04, (u, v) => mix(C('#f58a2a'), C('#ffc47a'), smooth(.0, .8, v)), C('#ffb35c')), paint({ rimK: .22, double: true }), '#7a3a10', .014); p.rotation.z = a - Math.PI / 2; g.add(p); }
+        g.add(mesh(at(ball(.2, C('#a8431a'), 1, 1, .15, 18), 0, 0, .0), M.mat(), null)); g.add(mesh(at(ball(.075, C('#fff8e4'), .8, 1.25, .5, 12), 0, .05, .1), M.mat(), INK, .009)); put(g, x, y, z, 0, ry, rz, s); G.add(g); };
+      bloom(.18, .32, .35, 1.12, -.25, .05); bloom(-.62, -.3, .2, .72, .45, .3);
+      for (const [x, y, s, L] of [[.1, -.62, -1, .95], [-.12, -.85, 1, .85], [.05, .05, 1, .8]]) { const h = new THREE.Group(), l = mesh(leafGeo('willow', '#4f8f42', '#b9dc80', L), M.mat(), INK, .013); l.rotation.set(Math.PI / 2 - .2, Math.PI, 0); l.position.y = L * .6; h.add(l); h.position.set(x, y, -.1); h.rotation.z = s * 1.05; G.add(h); } return G;
+    },
+    // a buckeye seed in its split husk
+    buckeye() {
+      const G = new THREE.Group(); const hk = (a0, col) => sheet((u, v) => { const a = a0 + (u - .5) * 1.85, p = .32 + v * 2.55, k = .95 * (1 + .025 * Math.sin(a * 9) * Math.sin(p * 9)); return V(Math.cos(a) * Math.sin(p) * k, -Math.cos(p) * k * 1.0 - .08, Math.sin(a) * Math.sin(p) * k); }, 22, 26, .13, (u, v, p) => mix(C('#b59a5a'), C('#8b7440'), .5 + .5 * Math.sin(u * 21) * Math.sin(v * 19)), C('#f2e3b4'));
+      for (const [a, t] of [[-1.57, .1], [.35, .42], [2.79, .42]]) { const m = mesh(hk(a), paint({ rimK: .14, double: true }), INK, .02), g = new THREE.Group(); g.add(m); m.position.y = .85; g.position.y = -.85; g.rotation.set(Math.sin(a) * t, 0, -Math.cos(a) * t); G.add(g); }
+      G.add(mesh(skin((u, v) => { const a = u * TAU, p = v * Math.PI; return V(Math.cos(a) * Math.sin(p) * .72, Math.cos(p) * .68 + .06, Math.sin(a) * Math.sin(p) * .7 + .12); }, 40, 28, (u, v, p) => { const d = Math.hypot(p.x - .16, (p.y - .42) * 1.1, p.z - .62); return d < .27 ? C('#ecd2a0') : mix(C('#7a3515'), C('#b4602a'), .5 + .5 * Math.sin(p.y * 13 + Math.sin(p.x * 5) * 1.5)); }), paint({ spec: 1, gloss: 50, rimK: .35 }), INK, .022));
+      G.add(mesh(limb([V(0, -.95, 0), V(-.06, -1.1, 0), V(-.02, -1.26, 0)], [.07, .06, .07], C('#7d6740'), { nu: 8 }), M.mat(), INK, .016)); G.rotation.set(.18, .1, .12); return G;
+    },
+    // a river stone that has sat in the sun, with a fence lizard warming up on it
+    stone() {
+      const G = new THREE.Group(); const st = (w, h, d, y, a, b) => mesh(skin((u, v) => { const t = u * TAU, p = v * Math.PI, k = 1 + .05 * Math.sin(t * 2 + 1) + .03 * Math.sin(t * 3); return V(Math.cos(t) * Math.pow(Math.sin(p), .8) * w * k, Math.cos(p) * h + y, Math.sin(t) * Math.pow(Math.sin(p), .8) * d * k); }, 48, 26, (u, v, p) => { const s = Math.sin(p.y * 24 + Math.sin(p.x * 2.4) * 1.4); return mix(mix(C(a), C(b), smooth(-h, h, p.y - y)), C('#fff0cf'), smooth(.93, .98, s) * .75); }), paint({ spec: .25, gloss: 16, rimK: .35, rim: '#ffd98a' }), INK, .022);
+      G.add(st(1.1, .42, .82, -.58, '#8d7b78', '#e8a968')); G.add(put(st(.42, .24, .34, 0, '#7d7a86', '#c9b7a4'), .78, -.86, .5));
+      const li = []; for (const [x, z, r] of [[-.72, .42, .14], [-.56, .55, .1], [-.82, .24, .09]]) li.push(at(ball(r, C('#f0902c'), 1, .3, 1, 12), x, -.38, z)); G.add(mesh(join(li), M.mat(), INK, .01));
+      const L = new THREE.Group(), top = (u, v) => { const s = Math.sin(v * 34) > .25 && Math.abs(Math.sin(u * TAU)) > .3; return s ? C('#5a4a3e') : mix(C('#94806a'), C('#b8a487'), v); }; L.add(mesh(limb([V(-1.0, .02, .28), V(-.78, .0, .02), V(-.5, .05, -.06), V(-.2, .1, 0), V(.12, .13, .04), V(.32, .17, .05), V(.48, .24, .06), V(.7, .27, .08)], [.018, .045, .085, .15, .155, .1, .13, .05], top, { nu: 16, nv: 60, flat: .8 }), M.mat(), INK, .015));
+      const lg = []; for (const s of [1, -1]) { lg.push(limb([V(.2, .1, s * .1), V(.3, .12, s * .27), V(.42, -.02, s * .33)], [.05, .045, .03], C('#94806a'), { nu: 7 })); lg.push(limb([V(-.3, .07, s * .1), V(-.24, .1, s * .3), V(-.42, -.02, s * .38)], [.055, .05, .03], C('#94806a'), { nu: 7 })); } L.add(mesh(join(lg), M.mat(), INK, .013)); L.add(mesh(join([at(ball(.032, C('#1c1512'), 1, 1, 1, 10), .56, .32, .15), at(ball(.032, C('#1c1512'), 1, 1, 1, 10), .56, .32, -.03)]), M.wet(), null)); L.add(mesh(at(ball(.07, C('#3f7fd0'), 1.1, .5, .7, 10), .42, .15, .13), M.mat(), null));
+      put(L, .02, -.14, .12, .25, -.35, 0, 1.18); G.add(L);
+      const sun = new THREE.Group(); sun.add(mesh(ball(.2, C('#ffd24a'), 1, 1, .5, 18), paint({ glow: .25 }), '#a86410', .016)); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; sun.add(mesh(limb([V(Math.cos(a) * .29, Math.sin(a) * .29, 0), V(Math.cos(a) * .42, Math.sin(a) * .42, 0)], [.036, .02], C('#ffb52e'), { nu: 7 }), paint({ glow: .25 }), '#a86410', .012)); } put(sun, -.62, .66, -.1); G.add(sun); G.position.y = .1; return G;
+    },
+    // acorns tucked into a hollow stump, with a scrub jay's feather left behind
+    stash() {
+      const G = new THREE.Group(); G.add(mesh(skin((u, v) => { const a = u * TAU, R = curve([[0, .02], [.1, .72], [.25, .8], [.6, .68], [.8, .7], [.88, .66], [.93, .54], [1, .5]])(v) * (1 + (.035 * Math.sin(a * 9) + .03 * Math.sin(a * 4 + 1)) * smooth(0, .2, v) * smooth(.95, .8, v)) * (1 + .1 * smooth(.35, .1, v) * Math.sin(a * 5)); const y = v < .1 ? -.95 : v < .88 ? -.95 + (v - .1) / .78 * 1.02 : .07 - (v - .88) * 1.2; return V(Math.cos(a) * R, y, -Math.sin(a) * R); }, 72, 50, (u, v) => v > .84 ? C('#e6c48c') : mix(C('#8a603f'), C('#5f3f2b'), smooth(.1, .9, .5 + .5 * Math.sin(u * TAU * 18 + Math.sin(v * 14)))), true), paint({ rimK: .14, double: true }), INK, .022));
+      G.add(mesh(at(ball(.52, C('#4a2f20'), 1, .25, 1, 18), 0, -.02, 0), M.mat(), null));
+      for (const [x, y, z, rx, rz, s, c] of [[-.3, .3, -.12, -.35, .5, .6, '#b06c2c'], [.12, .42, -.12, -.3, 2.5, .6, '#c98238'], [-.24, .2, .3, -.5, 1.9, .54, '#c07a34'], [.27, .17, .26, -.4, -1.0, .54, '#d38f42']]) G.add(put(acorn(s, c), x, y, z, rx, 0, rz)); G.add(put(acorn(.55, '#c98238'), .85, -.74, .5, -.3, 0, 1.1));
+      const f = mesh(sheet((u, v) => { const q = 1 - u * 2, w = curve([[0, .02], [.15, .12], [.5, .2], [.85, .17], [1, .03]])(v); return V(q * w + .1 * Math.sin(v * 2), v * 1.35, -q * q * w * .3 + .08 * Math.sin(v * 3)); }, 12, 40, .03, (u, v) => { const q = Math.abs(u - .5); return q < .05 ? C('#e9f1fa') : Math.sin(v * 62) > .72 ? C('#27508f') : mix(C('#3f7fd0'), C('#7fb4f0'), v); }, C('#5a93d8')), M.mat(), INK, .015); put(f, .36, .1, -.2, -.1, 0, -.42); G.add(f);
+      const ms = []; for (const [x, y, z, r] of [[-.62, -.86, .5, .24], [-.8, -.9, .2, .2], [-.42, -.9, .72, .18]]) ms.push(at(ball(r, (u, v, p) => mix(C('#4a8638'), C('#9ccb58'), smooth(-.1, .15, p.y)), 1.1, .6, 1, 14), x, y, z)); G.add(mesh(join(ms), M.mat(), INK, .014)); G.position.y = .1; return G;
+    },
+    // blue ceanothus, the wild lilac of the chaparral
+    ceanothus() {
+      const G = new THREE.Group(), r = rng(23); G.add(mesh(limb([V(-.18, -1.25, 0), V(-.05, -.8, 0), V(.02, -.3, 0)], [.065, .06, .05], C('#7a6248'), { nu: 8 }), M.wood(), INK, .016));
+      const cl = (x, y, z, h, w, n, rz) => { const q = [], g = new THREE.Group(); for (let i = 0; i < n; i++) { const t = (i + .5) / n, a = i * 2.4, k = Math.pow(Math.sin(Math.PI * Math.pow(t, .62)), .75) * w; const c = C(['#3d63d0', '#5b86ea', '#8fb0fa', '#4a72dc'][i % 4]); q.push(at(ball(.085 + r() * .03, c, 1, 1, 1, 9), Math.cos(a) * k, t * h, Math.sin(a) * k)); if (i % 4 === 2) q.push(at(ball(.026, C('#fff1a8'), 1, 1, 1, 6), Math.cos(a) * (k + .09), t * h + .02, Math.sin(a) * (k + .09))); } q.push(at(ball(w * .82, C('#2c4aa4'), 1, h / w * .5, 1, 14), 0, h * .48, 0)); g.add(mesh(join(q), M.mat(), '#1d2f70', .013)); put(g, x, y, z, 0, 0, rz); G.add(g); };
+      cl(.02, -.42, .05, 1.55, .42, 120, -.06); cl(-.3, -.5, .12, .95, .27, 56, .72); cl(.3, -.5, .12, .95, .27, 56, -.8);
+      for (const [x, y, s, L, z] of [[-.05, -.95, 1, .85, .1], [0, -.85, -1, .85, .12], [-.02, -.62, 1, .6, .32], [.05, -.62, -1, .6, .34]]) { const h = new THREE.Group(), l = mesh(leafGeo('round', '#2f7a45', '#93cf7f', L), M.wet(), INK, .014); l.rotation.set(Math.PI / 2 - .3, Math.PI, 0); l.position.y = L * .6; h.add(l); h.position.set(x, y, z); h.rotation.z = s * 1.35; G.add(h); } return G;
     },
   };
 

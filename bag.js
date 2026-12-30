@@ -1,5 +1,6 @@
-/* The bag: six items found in trail caches and rewards, their effects, and the 3D cache opening (Roman, Dec 30 2026).
-   index.html hands over the app's own functions with NGBag.init(app) and lets this file wrap drop(), wCacheRoll(), incAdd() and the quiz screen.
+/* The bag: 16 items found in trail caches and rewards, their effects, and the 3D cache opening (Roman, Dec 30 2026; ten more items the same day).
+   index.html hands over the app's own functions with NGBag.init(app) and lets this file wrap drop(), wCacheRoll(), incAdd(), buddyXP(), wSpot() and the quiz screen.
+   The app also asks NGBag.plus(key) how many extra swaps, rerolls or ranked quizzes today's items gave.
    Counts live in META.items as totals that only grow (g = got, s = used), so syncing two phones can't bring back a used item.
    For other features (map stops, challenges):
      NGBag.give(key, n, source)                      put items in the bag
@@ -14,14 +15,24 @@
   const ITEMS = {
     lens: { n: 'Hand Lens', r: 1, d: 'Missed a question? Take a second look and try again.', use: 'Works in ID quizzes and Study quizzes. When you miss, the quiz offers it before showing the answer.' },
     mix: { n: 'Trail Mix', r: 1, d: 'Gives your buddy 50 XP right away.', btn: 'Give to' },
+    sage: { n: 'Sage Sprig', r: 1, d: 'Clears two wrong answers from a quiz question.', use: 'Works in ID quizzes and Study quizzes. Look for the sage button under the answers.' },
+    feather: { n: 'Quail Feather', r: 1, d: 'One more target swap on every hunt today.', btn: 'Use it today' },
+    fluff: { n: 'Milkweed Fluff', r: 1, d: 'One more reroll of today\'s daily challenges.', btn: 'Use it today', use: 'Works until you claim a daily challenge. The reroll button is on the Goals tab.' },
+    poppy: { n: 'Golden Poppy', r: 1, d: 'Your next trail clue is worth 30 more XP.', btn: 'Save it for the next clue' },
     compass: { n: 'Leaf Compass', r: 2, d: 'Your next trail marker is sure to have a cache.', btn: 'Set the compass' },
     nest: { n: 'Moss Nest', r: 2, d: 'Your hatching egg or seed counts double for the next 2 km.', btn: 'Tuck it in' },
+    gall: { n: 'Oak Gall', r: 2, d: 'Your next trail cache is silver or better.', btn: 'Save it for the next cache' },
+    monkey: { n: 'Monkeyflower', r: 2, d: 'Your buddy earns double XP for 20 minutes.', btn: 'Start 20 minutes' },
+    buckeye: { n: 'Buckeye', r: 2, d: 'One more ranked ID quiz and one more ranked Study quiz today.', btn: 'Use it today' },
     comb: { n: 'Honeycomb', r: 3, d: 'Double XP from everything for 10 minutes.', btn: 'Start 10 minutes' },
-    amber: { n: 'Ant in Amber', r: 3, d: 'Raises an egg or seed in your bay by one rarity, up to Rare.', btn: 'Choose an egg or seed' } };
+    amber: { n: 'Monarch Chrysalis', r: 3, pic: 'chrysalis', d: 'Raises an egg or seed in your bay by one rarity, up to Rare.', btn: 'Choose an egg or seed' },
+    stone: { n: 'Sun-Warmed Stone', r: 3, d: 'Finishes the walk your hatching egg or seed is on.', btn: 'Warm it up' },
+    stash: { n: 'Acorn Stash', r: 3, d: 'Your next trail cache holds 2 more items.', btn: 'Save it for the next cache' },
+    ceanothus: { n: 'Ceanothus Bloom', r: 3, d: 'Your hatching egg or seed is sure to hatch in a rare color.', btn: 'Lay it beside the egg or seed', use: 'If the hatch can\'t take a new color, you get the bloom back.' } };
   const KEYS = Object.keys(ITEMS), RN = ['', 'Common', 'Uncommon', 'Rare'], CHANCE = { 1: [78, 20, 2], 2: [50, 40, 10], 3: [20, 50, 30] };
-  const COMB_MS = 10 * 60000, NEST_KM = 2, MIX_XP = 50;
+  const COMB_MS = 10 * 60000, NEST_KM = 2, MIX_XP = 50, MONKEY_MS = 20 * 60000, POPPY_XP = 30;
   let A = null, wrapDrop0 = null;
-  const pic = k => `${DIR}bag/${k}.webp`, img = (k, s) => `<img src="${pic(k)}" width="${s}" height="${s}" alt="" decoding="async">`;
+  const pic = k => `${DIR}bag/${ITEMS[k] && ITEMS[k].pic || k}.webp`, img = (k, s) => `<img src="${pic(k)}" width="${s}" height="${s}" alt="" decoding="async">`;
   const fx = k => { try { window.NGS && NGS.fx(k); } catch (e) {} };
   const calm = () => document.documentElement.classList.contains('aero-calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = s => A.esc(s), $ = (s, r) => (r || document).querySelector(s);
@@ -37,7 +48,15 @@
   const nestLeft = () => Math.max(0, (I().s.nest || 0) * NEST_KM - (I().nS || 0));
   const compassOn = () => (I().s.compass || 0) > (I().cS || 0);
   const combLeft = () => Math.max(0, (I().cE || 0) - Date.now());
-  function give(k, n, src) { if (!ITEMS[k]) return; const b = I(); b.g[k] = (b.g[k] || 0) + (n || 1); if (!b.f[k]) b.f[k] = Date.now(); b.nw = 1; A.hist('🎒', `Got ${n > 1 ? n + ' × ' : 'a '}${ITEMS[k].n}${src ? ' from ' + src : ''}`.replace('a Ant', 'an Ant')); paintBtn(); }
+  // used but not yet spent on anything: poppy, gall and stash wait for the next clue or cache. b.sp counts the ones that did their job
+  const waiting = k => (I().s[k] || 0) > ((I().sp || {})[k] || 0);
+  const settle = k => { const b = I(); b.sp = b.sp || {}; b.sp[k] = (b.sp[k] || 0) + 1; };
+  const monkeyLeft = () => Math.max(0, (I().mE || 0) - Date.now());
+  // items that last for the day: how many were used today
+  const dayId = k => k + '|' + (k === 'feather' ? A.todayKey() : A.dailyKey());
+  const plus = k => { try { return A && (I().d || {})[dayId(k)] || 0; } catch (e) { return 0; } };
+  const addDay = k => { const b = I(), d = b.d = b.d || {}, id = dayId(k); d[id] = (d[id] || 0) + 1; };
+  function give(k, n, src) { if (!ITEMS[k]) return; const b = I(); b.g[k] = (b.g[k] || 0) + (n || 1); if (!b.f[k]) b.f[k] = Date.now(); b.nw = 1; A.hist('🎒', `Got ${n > 1 ? n + ' × ' : 'a '}${ITEMS[k].n}${src ? ' from ' + src : ''}`.replace(/^Got a (?=[AEIO])/, 'Got an ')); paintBtn(); }
   function roll(level, not) { const w = CHANCE[level] || CHANCE[1]; let k; for (let i = 0; i < 12; i++) { const r = A.rollR(w), L = KEYS.filter(x => ITEMS[x].r === r); k = L[Math.floor(Math.random() * L.length)]; if (!not || !not.includes(k)) break; } return k; }
 
   /* ---------- rewards */
@@ -52,7 +71,8 @@
   const TIER_LOOT = { 1: () => ({ items: Math.random() < .3 ? 2 : 1, extra: .12 }), 2: () => ({ items: 2, extra: .25 }), 3: () => ({ items: 3, extra: .5 }) };
   function cacheRoll(force) {
     const W = A.WALK; if (!W) return; W.dry = W.dry || 0; const led = compassOn(), ch = .3 + .2 * W.dry; if (!force && !led && Math.random() >= ch) { W.dry++; return; } W.dry = 0; if (led) { I().cS = (I().cS || 0) + 1; A.hist('🧭', 'The Leaf Compass led to a trail cache'); }
-    const x = Math.random(), tier = x < .07 ? 3 : x < .32 ? 2 : 1, el = A.wElem(), xp = A.WC_XP[tier], T = A.WC_T[tier], got = loot(Object.assign({ level: tier, el, src: `a ${T.toLowerCase()} trail cache` }, TIER_LOOT[tier]()));
+    const x = Math.random(), gall = waiting('gall'), tier = x < .07 ? 3 : x < .32 || gall ? 2 : 1, stash = waiting('stash'), el = A.wElem(), xp = A.WC_XP[tier], T = A.WC_T[tier], L0 = Object.assign({ level: tier, el, src: `a ${T.toLowerCase()} trail cache` }, TIER_LOOT[tier]());
+    if (gall) { settle('gall'); A.hist('🎒', 'The Oak Gall brought a better trail cache'); } if (stash) { settle('stash'); L0.items += 2; A.hist('🎒', 'The Acorn Stash added 2 items to a trail cache'); } const got = loot(L0);
     for (const g of got) if (g.ty === 'egg' || g.ty === 'seed') W.eggs++; W.caches++; W.xp += xp; A.bonusXP(xp, 'Trail cache'); A.buddyXP(Math.round(xp / 2), true);
     const L = W.path[W.path.length - 1], rec = { t: Date.now(), la: L ? L[0] : null, lo: L ? L[1] : null, tier, el, xp, item: { ty: 'loot', got } }; W.cacheL = W.cacheL || []; W.cacheL.push(rec);
     A.hist('🎁', `Found a ${T.toLowerCase()} trail cache in ${A.CMP_EL[el][0].toLowerCase()} habitat`); A.fjWR('🎁', T + ' cache'); A.saveMeta(); A.checkRewards(); open(rec);
@@ -72,6 +92,13 @@
   /* ---------- effects */
   function wrapInc(fn) { return function (km) { try { const e = A.META.pet.inc, s = e && !e.ready && e.plan[e.st], left = nestLeft(); if (km > 0 && left > 0 && s && s.w) { const b = Math.min(km, left, Math.max(0, s.w - (e.km || 0) - km)); if (b > 0) { I().nS = (I().nS || 0) + b; km += b; if (left - b < .005) A.toast(img('nest', 34), 'Moss Nest used up', 'Walking counts as normal again.'); } } } catch (e) {} return fn(km); }; }
   // Honeycomb: whatever the XP total gains while it runs is added once more
+  // Monkeyflower: everything the buddy earns while it runs counts twice
+  function wrapBuddy(fn) { const w = function (x, quiet) { return fn(monkeyLeft() ? x * 2 : x, quiet); }; A.buddyXP = w; return w; }
+  // Golden Poppy: a bonus on the next trail clue that gets spotted
+  function wrapSpot(fn) { return function () { const W = A.WALK, c = W && W.clue, open = c && c.st === 'open'; const out = fn.apply(this, arguments); try { if (open && c.st === 'got' && waiting('poppy')) { settle('poppy'); W.xp += POPPY_XP; A.bonusXP(POPPY_XP, 'Golden Poppy'); A.hist('🎒', `Golden Poppy: +${POPPY_XP} XP for a trail clue`); A.saveMeta(); setTimeout(() => A.toast(img('poppy', 34), 'Golden Poppy', `+${POPPY_XP} XP for that clue`), 1800); } } catch (e) { console.error(e); } return out; }; }
+  // Ceanothus Bloom: hatch() asks for a rare color, and reports back if the pet already had one
+  function dye(muts) { const L = Object.entries(muts); let x = Math.random() * L.reduce((s, [, m]) => s + m.w, 0); for (const [k, m] of L) { x -= m.w; if (x <= 0) return k; } return L[0][0]; }
+  const undye = () => { give('ceanothus', 1, 'a hatch that already had a rare color'); setTimeout(() => A.toast(img('ceanothus', 34), 'Ceanothus Bloom returned', 'That one already has a rare color.'), 1500); };
   let fresh = true;
   function combTick() { const b = I(); if (!b.cE) return; const now = Date.now(), over = now >= b.cE; const x = A.xpNow();
     if (fresh || b.cL == null) { fresh = false; b.cL = Math.max(b.cL || 0, x); if (!over) return; }
@@ -81,20 +108,35 @@
   setInterval(() => { if (!A || document.hidden || !A.D) return; try { if (I().cE) combTick(); if (sheet) strip(); } catch (e) {} }, 1000);
 
   const can = { lens: () => 'Used from inside a quiz', mix: () => { const P = A.META.pet; return P.buddy && P.pets[P.buddy] ? '' : 'You need a buddy first. Hatch an egg or seed on the Pets tab.'; }, compass: () => compassOn() ? 'A compass is already set.' : '',
-    nest: () => { const P = A.META.pet; return !P.inc ? 'Start hatching an egg or seed on the Pets tab first.' : P.inc.ready ? 'Your egg or seed is ready to hatch.' : nestLeft() > 0 ? `One is already in use, with ${nestLeft().toFixed(1)} km left.` : ''; }, comb: () => combLeft() ? 'One is already running.' : '', amber: () => A.META.pet.bag.some(b => b.r < 3) ? '' : 'You need a Common or Uncommon egg or seed in your bay.' };
+    nest: () => { const P = A.META.pet; return !P.inc ? 'Start hatching an egg or seed on the Pets tab first.' : P.inc.ready ? 'Your egg or seed is ready to hatch.' : nestLeft() > 0 ? `One is already in use, with ${nestLeft().toFixed(1)} km left.` : ''; }, comb: () => combLeft() ? 'One is already running.' : '', sage: () => 'Used from inside a quiz', feather: () => '', buckeye: () => '', fluff: () => A.dailyClaimed() ? 'You already claimed one of today\'s challenges, so they can\'t be rerolled.' : '',
+    poppy: () => waiting('poppy') ? 'One is already waiting for your next clue.' : '', gall: () => waiting('gall') ? 'One is already waiting for your next cache.' : '', stash: () => waiting('stash') ? 'One is already waiting for your next cache.' : '',
+    monkey: () => monkeyLeft() ? 'One is already running.' : can.mix(),
+    stone: () => { const P = A.META.pet; if (!P.inc || P.inc.ready) return !P.inc ? 'Start hatching an egg or seed on the Pets tab first.' : 'Your egg or seed is ready to hatch.'; const s = P.inc.plan[P.inc.st]; return s && s.w ? '' : 'It\'s on a species task right now. Save the stone for the next walk.'; },
+    ceanothus: () => { const P = A.META.pet; return !P.inc ? 'Start hatching an egg or seed on the Pets tab first.' : P.inc.ready ? 'Your egg or seed is ready to hatch.' : P.inc.dye ? 'This one already has a bloom beside it.' : ''; }, amber: () => A.META.pet.bag.some(b => b.r < 3) ? '' : 'You need a Common or Uncommon egg or seed in your bay.' };
   function use(k, arg) {
     if (!have(k) || (can[k] && can[k]())) return false; const b = I(), P = A.META.pet;
     if (k === 'mix') { spend(k); const n = P.pets[P.buddy].name; A.hist('🎒', `Shared Trail Mix with ${n}`); A.buddyXP(MIX_XP); P.u = Date.now(); A.toast(img(k, 34), `${n} loved it`, `+${MIX_XP} buddy XP`); }
     if (k === 'compass') { spend(k); A.hist('🧭', 'Set a Leaf Compass'); A.toast(img(k, 34), 'Compass set', 'Your next trail marker will have a cache.'); }
     if (k === 'nest') { spend(k); A.hist('🎒', 'Tucked a Moss Nest around the hatching ' + (P.inc.k === 'a' ? 'egg' : 'seed')); A.toast(img(k, 34), 'Snug and warm', `The next ${NEST_KM} km of hatching count double.`); }
     if (k === 'comb') { b.cL = A.xpNow(); b.cT = 0; fresh = false; b.cE = Date.now() + COMB_MS; spend(k); A.hist('🍯', 'Started a Honeycomb: double XP for 10 minutes'); A.toast(img(k, 34), 'Double XP', 'For the next 10 minutes.'); }
-    if (k === 'amber') { const e = P.bag.find(x => x.u === arg); if (!e || e.r >= 3) return false; spend(k); const was = A.RAR[e.r]; e.r++; e.id = A.pickSpecies(e.k, e.r); P.u = Date.now(); A.hist('🎒', `Amber turned a ${was.toLowerCase()} ${A.kindWord(e.k)} into ${A.aRar(e.r)} one`.replace('a uncommon', 'an uncommon')); A.toast(A.eggSVG(e.k, e.r, 34), `Now ${A.RAR[e.r]}!`, `Your ${A.kindWord(e.k)} went up from ${was}.`); }
-    fx('levelup'); A.saveMeta(); paintBtn(); try { if (['hunt', 'pets'].includes(A.ui.view)) A.renderHunt(); } catch (e) {} return true;
+    if (k === 'amber') { const e = P.bag.find(x => x.u === arg); if (!e || e.r >= 3) return false; spend(k); const was = A.RAR[e.r]; e.r++; e.id = A.pickSpecies(e.k, e.r); P.u = Date.now(); A.hist('🎒', `A Monarch Chrysalis turned a ${was.toLowerCase()} ${A.kindWord(e.k)} into ${A.aRar(e.r)} one`); A.toast(A.eggSVG(e.k, e.r, 34), `Now ${A.RAR[e.r]}!`, `Your ${A.kindWord(e.k)} went up from ${was}.`); }
+    if (k === 'feather' || k === 'fluff' || k === 'buckeye') { spend(k); addDay(k); const m = { feather: ['One more swap', 'On every hunt today.', 'Used a Quail Feather: one more hunt swap today'], fluff: ['One more reroll', 'For today\'s daily challenges, on the Goals tab.', 'Used Milkweed Fluff: one more daily reroll'], buckeye: ['One more ranked quiz', 'Of each kind, for today.', 'Used a Buckeye: one more ranked quiz of each kind today'] }[k]; A.hist('🎒', m[2]); A.toast(img(k, 34), m[0], m[1]); }
+    if (k === 'poppy' || k === 'gall' || k === 'stash') { spend(k); const m = { poppy: ['Poppy ready', `Your next trail clue gives ${POPPY_XP} more XP.`], gall: ['Oak Gall ready', 'Your next trail cache is silver or better.'], stash: ['Stash ready', 'Your next trail cache holds 2 more items.'] }[k]; A.hist('🎒', `Used ${ITEMS[k].n}. ${m[1]}`); A.toast(img(k, 34), m[0], m[1]); }
+    if (k === 'monkey') { spend(k); b.mE = Date.now() + MONKEY_MS; const n = P.pets[P.buddy].name; A.hist('🎒', `Started a Monkeyflower: double buddy XP for 20 minutes`); A.toast(img(k, 34), `Double XP for ${n}`, 'For the next 20 minutes.'); }
+    if (k === 'stone') { spend(k); const e = P.inc; e.km = e.plan[e.st].w; P.u = Date.now(); A.hist('🎒', `A Sun-Warmed Stone finished a walk for the hatching ${A.kindWord(e.k)}`); A.toast(img(k, 34), 'Warm all the way through', 'That walk is finished.'); A.checkInc(); }
+    if (k === 'ceanothus') { spend(k); P.inc.dye = 1; P.u = Date.now(); A.hist('🎒', `Laid a Ceanothus Bloom beside the hatching ${A.kindWord(P.inc.k)}`); A.toast(img(k, 34), 'A rare color is coming', `You'll see it when the ${A.kindWord(P.inc.k)} hatches.`); }
+    fx('levelup'); A.saveMeta(); paintBtn(); try { if (A.ui.view === 'goals') A.renderGoals(); else if (['hunt', 'pets'].includes(A.ui.view)) A.renderHunt(); } catch (e) {} return true;
   }
 
   /* ---------- Hand Lens in quizzes: a miss waits before the answer shows */
   function miss(q, v, redraw) { if (q.lens || q.ty === 'nat' || !have('lens') || v === '') return false; q.lens = { v }; q.pick = null; q.ok = null; redraw(); return true; }
-  function wrapQuiz(fn) { return function (B) { fn(B); try { const R = A.QRUN; if (!R || R.done) return; const q = R.qs[R.i], L = q.lens; if (!L) return;
+  // Sage Sprig: takes two wrong answers off the screen, always leaving at least two to pick from
+  function sageRow(B, q) { const box = $('.qzopts', B); if (!box || q.ty === 'type' || q.ty === 'nat') return; const L = q.lens, all = [...box.querySelectorAll('.qzopt')], at = b => q.opts[+b.dataset.i];
+    if (q.sage) { for (const b of all) if (q.sage.includes(at(b))) { b.disabled = true; b.classList.add('ngb-out'); } return; }
+    const wrong = q.opts.filter(o => o !== q.ans && !(L && o === L.v)), n = Math.min(2, wrong.length - 1); if (n < 1 || !have('sage')) return;
+    const b = document.createElement('button'); b.className = 'ngb-sage'; b.innerHTML = `${img('sage', 34)}<span><b>Use a Sage Sprig</b><small>Clears ${n === 2 ? 'two wrong answers' : 'a wrong answer'}. You have ${have('sage')}.</small></span>`; box.insertAdjacentElement('afterend', b);
+    b.onclick = () => { if (!have('sage') || q.sage) return; spend('sage'); q.sage = wrong.map(o => [Math.random(), o]).sort((x, y) => x[0] - y[0]).slice(0, n).map(x => x[1]); A.saveMeta(); fx('levelup'); paintBtn(); A.renderHunt(); }; }
+  function wrapQuiz(fn) { return function (B) { fn(B); try { const R = A.QRUN; if (!R || R.done) return; const q = R.qs[R.i], L = q.lens; if (q.pick == null && (!L || L.on)) sageRow(B, q); if (!L) return;
     if (q.pick != null) { const r = $('.qzres', B); if (r && L.on && q.ok) r.textContent = '✓ Got it on the second look!'; return; }
     const o = q.ty === 'type' ? null : [...B.querySelectorAll('.qzopts .qzopt')]; if (o) for (const b of o) { if (q.opts[+b.dataset.i] === L.v) { b.disabled = true; b.classList.add('no', 'ngb-out'); } else if (!L.on) b.disabled = true; }
     if (L.on) return; const box = document.createElement('div'); box.className = 'ngb-ask'; box.innerHTML = `${img('lens', 52)}<span><b>Not quite. Look again?</b><small>Use a Hand Lens for a second try. You have ${have('lens')}.</small></span><div><button class="primary sm" data-y>Use a lens</button><button class="ghost sm" data-n>Show the answer</button></div>`;
@@ -113,6 +155,8 @@
   function hide() { if (!sheet) return; sheet.remove(); sheet = null; fx('back'); if (from && from.isConnected) from.focus({ preventScroll: true }); }
   addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) { if (sel) { sel = null; paint(); } else hide(); } });
   function strip() { const s = sheet && $('.ngb-on', sheet); if (!s) return; const L = []; if (combLeft()) L.push(['comb', 'Double XP', clock(combLeft()) + ' left']); if (nestLeft() > 0) L.push(['nest', 'Hatching ×2', nestLeft().toFixed(1) + ' km left']); if (compassOn()) L.push(['compass', 'Compass set', 'Next marker has a cache']);
+    if (monkeyLeft()) L.push(['monkey', 'Buddy XP ×2', clock(monkeyLeft()) + ' left']); if (waiting('gall')) L.push(['gall', 'Oak Gall', 'Next cache is silver or better']); if (waiting('stash')) L.push(['stash', 'Acorn Stash', 'Next cache has 2 more items']); if (waiting('poppy')) L.push(['poppy', 'Golden Poppy', `Next clue +${POPPY_XP} XP`]);
+    const inc = A.META.pet.inc; if (inc && inc.dye) L.push(['ceanothus', 'Ceanothus Bloom', 'Rare color when it hatches']); if (plus('feather')) L.push(['feather', 'Quail Feather', `+${plus('feather')} hunt swap${plus('feather') > 1 ? 's' : ''} today`]); if (plus('fluff')) L.push(['fluff', 'Milkweed Fluff', `+${plus('fluff')} daily reroll${plus('fluff') > 1 ? 's' : ''}`]); if (plus('buckeye')) L.push(['buckeye', 'Buckeye', `+${plus('buckeye')} ranked quiz${plus('buckeye') > 1 ? 'zes' : ''} today`]);
     const h = L.map(([k, a, b]) => `<span>${img(k, 30)}<b>${a}<small>${b}</small></b></span>`).join(''); if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; } s.hidden = !L.length; }
   function paint() {
     const el = $('.ngb', sheet), b = I();
@@ -124,7 +168,7 @@
       el.querySelectorAll('[data-egg]').forEach(x => x.onclick = () => { if (use('amber', x.dataset.egg)) done(); }); const u = $('.ngb-use', el); if (u) u.onclick = () => { if (sel === 'amber') { choosing = true; paint(); } else if (use(sel)) done(); };
       return; }
     const kinds = KEYS.filter(k => b.f[k]).length;
-    el.innerHTML = `<div class="ngb-h"><b>Bag</b><small>${kinds} of ${KEYS.length} kinds found</small><button class="ngb-x" data-c aria-label="Close">×</button></div><div class="ngb-on" hidden></div>` + [1, 2, 3].map(r => `<h3 class="ngb-row r${r}">${RN[r]}</h3><div class="ngb-g">${KEYS.filter(k => ITEMS[k].r === r).map(k => { const n = have(k), f = b.f[k]; return `<button class="ngb-t r${r}${f ? n ? '' : ' none' : ' unk'}" data-k="${k}"${f ? '' : ' disabled'} aria-label="${f ? `${ITEMS[k].n}, ${n}` : 'Not found yet'}">${f ? `<i>×${n}</i>` : ''}${img(k, 104)}<b>${f ? ITEMS[k].n : '???'}</b></button>`; }).join('')}</div>`).join('') + '<p class="cap">Items turn up in trail caches, challenges, hunts and quizzes.</p>';
+    el.innerHTML = `<div class="ngb-h"><b>Bag</b><small>${kinds} of ${KEYS.length} kinds found</small><button class="ngb-x" data-c aria-label="Close">×</button></div><div class="ngb-on" hidden></div>` + [1, 2, 3].map(r => `<h3 class="ngb-row r${r}">${RN[r]}</h3><div class="ngb-g">${KEYS.filter(k => ITEMS[k].r === r).map(k => { const n = have(k), f = b.f[k]; return `<button class="ngb-t r${r}${f ? n ? '' : ' none' : ' unk'}" data-k="${k}"${f ? '' : ' disabled'} aria-label="${f ? `${ITEMS[k].n}, ${n}` : 'Not found yet'}">${f ? `<i>×${n}</i>` : ''}${img(k, 88)}<b>${f ? ITEMS[k].n : '???'}</b></button>`; }).join('')}</div>`).join('') + '<p class="cap">Items turn up in trail caches, challenges, hunts and quizzes.</p>';
     $('[data-c]', el).onclick = hide; el.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { sel = x.dataset.k; choosing = false; paint(); fx('pop'); }); strip();
   }
   function done() { choosing = false; const b = sheet && $('.ngb-big', sheet); if (!b || calm()) { sel = null; if (sheet) paint(); return; } b.classList.add('go'); setTimeout(() => { if (!sheet) return; sel = null; paint(); }, 650); }
@@ -173,7 +217,7 @@
     const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: .5, map: gt, vertexColors: true, transparent: true, depthWrite: false, depthTest: false })); pts.frustumCulled = false; pts.renderOrder = 5; sc.add(pts); let pi = 0;
     const burst = (x, y, z, n, col, sp) => { const c = new THREE.Color(col); for (let i = 0; i < n; i++) { const p = pv[pi], k = pi * 3; pi = (pi + 1) % N; const a = Math.random() * 6.28, u = Math.random(); Object.assign(p, { life: .7 + Math.random() * .6, vx: Math.cos(a) * sp * u, vy: sp * (.6 + Math.random()), vz: Math.sin(a) * sp * u * .6 }); ps.set([x, y, z], k); pc.set([c.r, c.g, c.b], k); } };
     const things = got.map((g, i) => { const h = new THREE.Group(); h.visible = false; sc.add(h); const t = { g, h, i }; if (g.ty === 'item') { h.add(B3.item(g.k)); h.traverse(m => { m.castShadow = false; }); } else face(g).then(s => h.add(s)); return t; });
-    const slots = things.length, gap = Math.min(1.5, 4.3 / slots), size = slots > 3 ? .42 : .5;
+    const slots = things.length, gap = Math.min(1.5, 4.3 / slots), size = slots > 4 ? .36 : slots > 3 ? .42 : .5;
     const leaves = C.leaves.map((o, i) => ({ o, p: o.position.clone(), r: o.rotation.clone(), ph: i * 1.7, v: null })); let phase = 'leaves', t0 = performance.now(), tp = t0, taps = 0, need = soft ? 1 : 3, rattle = 0, lidK = 0, stop = false, last = t0, touch = t0, latchV = null, ended = false, prev = null, swish = 0;
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v3 = new THREE.Vector3(); const secs = () => (performance.now() - tp) / 1000;
     const go = p => { phase = p; tp = performance.now(); };
@@ -216,8 +260,8 @@
 .ngb-x{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.85);box-shadow:0 1px 4px rgba(30,60,40,.2);font-size:24px;line-height:1;color:#22352a;flex:none}
 .ngb-row{margin:12px 2px 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--rc)}
 .ngb .r1,.ngb-res .r1{--rc:#3d7f34;--rb:#6fb35e;--ra:#dff2d2}.ngb .r2,.ngb-res .r2{--rc:#2f65b0;--rb:#5b93dd;--ra:#dbeafb}.ngb .r3,.ngb-res .r3{--rc:#8f6206;--rb:#e3a92c;--ra:#fff0c4}.ngb-res .r4{--rc:#6c35b4;--rb:#9a63e0;--ra:#eedfff}
-.ngb-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ngb-t{position:relative;border:2px solid var(--rb);background:radial-gradient(circle at 50% 38%,#fff 0,var(--ra) 75%);border-radius:20px;padding:10px 6px 9px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#22352a;font:inherit}
-.ngb-t b{font-size:15px}.ngb-t i{position:absolute;top:7px;right:7px;background:var(--rc);color:#fff;font:800 13px/1 system-ui,sans-serif;border-radius:10px;padding:4px 7px}.ngb-t.none img{opacity:.45}.ngb-t.none i{background:#6f7d74}.ngb-t.unk{border-style:dashed;border-color:#a9b8ac;background:rgba(255,255,255,.4)}.ngb-t.unk img{filter:brightness(0);opacity:.16}.ngb-t.unk b{color:#5b6f61}.ngb-t:not(:disabled):active{transform:scale(.97)}
+.ngb-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ngb-t{position:relative;border:2px solid var(--rb);background:radial-gradient(circle at 50% 38%,#fff 0,var(--ra) 75%);border-radius:18px;padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#22352a;font:inherit}.ngb-t img{width:min(88px,86%);height:auto}
+.ngb-t b{font-size:13.5px;line-height:1.2;text-align:center;min-height:2.4em;display:grid;place-items:center}.ngb-sage{display:flex;align-items:center;gap:10px;width:100%;margin-top:9px;padding:7px 12px;text-align:left;border:1.5px dashed #8a78dc;background:#f3f0fd;color:#2b2550;border-radius:14px;font:inherit;font-size:14px}.ngb-sage small{display:block;color:#5d5686;font-size:12px}.ngb-t i{position:absolute;top:7px;right:7px;background:var(--rc);color:#fff;font:800 13px/1 system-ui,sans-serif;border-radius:10px;padding:4px 7px}.ngb-t.none img{opacity:.45}.ngb-t.none i{background:#6f7d74}.ngb-t.unk{border-style:dashed;border-color:#a9b8ac;background:rgba(255,255,255,.4)}.ngb-t.unk img{filter:brightness(0);opacity:.16}.ngb-t.unk b{color:#5b6f61}.ngb-t:not(:disabled):active{transform:scale(.97)}
 .ngb-on{display:flex;gap:8px;overflow-x:auto;margin:8px 0 2px}.ngb-on[hidden]{display:none}.ngb-on span{display:flex;gap:6px;align-items:center;background:#fff;border:1.5px solid #e3c069;border-radius:14px;padding:5px 11px 5px 6px;flex:none;font-size:13px}.ngb-on small{display:block;font-weight:500;color:#5b6f61;font-variant-numeric:tabular-nums}
 .ngb-one{text-align:center;padding:4px 4px 0}.ngb-one p{margin:8px 0;font-size:16px}.ngb-one .cap{font-size:13.5px;margin:8px auto 0;max-width:330px}.ngb-big{margin:4px auto;width:220px;height:216px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--ra) 60%,transparent 72%)}.ngb-r{display:inline-block;background:var(--ra);border:1.5px solid var(--rb);color:var(--rc);font-weight:700;font-size:12.5px;border-radius:10px;padding:3px 10px}.ngb-n{color:#5b6f61}.ngb-use{width:100%;margin-top:6px;min-height:46px}.ngb-use:disabled{opacity:.4;filter:grayscale(.7);box-shadow:none}
 .ngb-big.go img{animation:ngbgo .65s cubic-bezier(.3,1.4,.5,1) forwards}@keyframes ngbgo{30%{transform:scale(1.18) rotate(-6deg)}100%{transform:scale(.1) translateY(-260px) rotate(20deg);opacity:0}}
@@ -230,10 +274,10 @@
 .ngb-hint{font-size:18px;font-weight:700;min-height:28px;margin:4px 0;text-align:center}.ngb-hint[hidden],.ngb-skip[hidden]{display:none}.ngb-skip{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fffdf2;border-radius:16px;min-height:40px;padding:0 22px;font:600 15px system-ui,sans-serif}
 .ngb-res{width:100%;background:#fbfaf0;color:#22352a;border-radius:22px;padding:12px 14px 14px;animation:wrUp .35s cubic-bezier(.2,.9,.3,1.2);display:flex;flex-direction:column;flex:0 1 auto;min-height:190px}.ngb-res[hidden]{display:none}.ngb-res .jrow{flex:none}.ngb-xp{margin:0 0 6px;text-align:center;font-weight:800;font-size:18px;color:#3d7f34}.ngb-res ul{list-style:none;margin:0;padding:0;display:grid;gap:7px;overflow:auto;min-height:0}.ngb-res li{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,var(--ra,#eef3ea),#fff);border:1.5px solid var(--rb,#cfdccb);border-radius:15px;padding:6px 10px}.ngb-res li span{flex:1;min-width:0}.ngb-res li b,.ngb-res li small{display:block}.ngb-res li small{color:#4c5f52;font-size:13px;line-height:1.3}.ngb-res li em{font:700 12px system-ui,sans-serif;color:var(--rc)}.ngb-res li>img,.ngb-res li>.egg2,.ngb-res li>i{flex:none}.ngb-res .jrow{display:flex;gap:8px;margin-top:10px}.ngb-res .jrow button{flex:1;min-height:46px}.ngb-res .ghost{color:#22352a;background:#fff;border-color:#b9c9b6}`;
 
-  window.NGBag = { ITEMS, have, give, roll, loot, grant, name: g => gotName(g), open, show, use, itemTxt, miss, pic,
+  window.NGBag = { ITEMS, have, give, roll, loot, grant, name: g => gotName(g), open, show, use, itemTxt, miss, pic, plus, dye, undye,
     init(app) {
       A = app; const st = document.createElement('style'); st.textContent = css; document.head.append(st);
       const h = $('#helpBtn'); if (h) h.before(btn('')); mapBtn(); new MutationObserver(mapBtn).observe(document.body, { childList: true }); paintBtn();
-      return { cacheRoll, wrapDrop, wrapInc, wrapCheck, wrapQuiz };
+      return { cacheRoll, wrapDrop, wrapInc, wrapCheck, wrapQuiz, wrapBuddy, wrapSpot };
     } };
 })();
