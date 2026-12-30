@@ -189,7 +189,9 @@ function build(p,o){o=o||{};const q=P.pos(p,X.UZ);const V=P.visits(p,{q,log:X.LO
   /* 4. photo readings nobody confirmed: shown as "maybe" */
   for(const c of P.cluesAt(p)){const id=+c.sp[0][0];if(!SP[id]||nodes.has("s"+id))continue;mk("s"+id,{maybe:c.k,pc:c.sp[0][1],last:c.t,src:"photo"})}
   /* a plain group ("Earwigs") gives way once he logs which one it is */
-  for(const t in TAX)if(!nodes.has("g:"+t)){const L=[...nodes.values()].filter(n=>n.src==="find"&&inTax(n,t)).sort((a,b)=>b.seen-a.seen);if(L.length)soft["g:"+t]=L[0].k}
+  /* or once a note names the species; what the group was linked to moves over */
+  for(const t in TAX){const g="g:"+t;const L=[...nodes.values()].filter(n=>n.id&&!n.maybe&&inTax(n,t)).sort((a,b)=>b.seen-a.seen);if(!L.length)continue;soft[g]=L[0].k;if(!nodes.delete(g))continue;
+    for(const [k,e] of [...edges])if(e.a===g||e.b===g){edges.delete(k);const {k:_k,a,b,t:ty,ev,...x}=e;addE(a,b,ty,ev,x)}}
   /* 5. things he added himself */
   for(const [k,x] of Object.entries(WN))if(x.cx&&!x.as&&!soft[k]){const n=mk(k,{nm:x.nm,kind:x.kd,max:x.n||0,src:"you"});if(x.q)n.unsure=1}
   for(const [k,x] of Object.entries(WN))if(x.as){const n=mk("s"+x.as,{src:"you"});if(!n.seen&&x.sn)n.seen=x.sn}
@@ -214,7 +216,7 @@ function build(p,o){o=o||{};const q=P.pos(p,X.UZ);const V=P.visits(p,{q,log:X.LO
   for(const n of A)if(n.d&&n.d.c==="spring")for(const m of A)if(m.id&&sG(m.id)==="slime")addE(n.k,m.k,"eat","likely",{lb:"may graze on"});
   for(const n of A)if(n.d&&n.d.r.includes("m"))for(const m of A)if(m.kind==="f"&&m.id&&sG(m.id)==="fungus"&&n.d.c==="spring")addE(n.k,m.k,"eat","likely",{lb:"may graze on"});
   /* 8. what he taught it in his other webs, then his changes here, which beat everything */
-  for(const o2 of P.all()){if(o2.id===p.id||!o2.web||!o2.web.e)continue;for(const e of Object.values(o2.web.e)){if(!e||!e.a)continue;if(e.on)addE(e.a,e.b,e.t,"away",{lb:e.lb||"",at:o2.name});else if(e.all)edges.delete(ek(al(e.a),al(e.b),e.t))}}
+  for(const o2 of P.all()){if(o2.id===p.id||!o2.web||!o2.web.e)continue;for(const e of Object.values(o2.web.e)){if(!e||!e.a)continue;if(e.on)addE(e.a,e.b,e.t,"away",{lb:e.lb||"",at:o2.name});else if(e.all){/* unless he has since noted it at this place himself */const k=ek(al(e.a),al(e.b),e.t),x=edges.get(k);if(x&&x.ev!=="seen")edges.delete(k)}}}
   for(const e of Object.values(WE)){if(!e||!e.a)continue;const a=al(e.a),b=al(e.b),k=ek(a,b,e.t);if(!e.on){edges.delete(k);continue}if(b.startsWith("r:")&&!hid(b))mk(b,{src:"base"});if(!nodes.has(a)||!nodes.has(b))continue;const old=edges.get(k);edges.set(k,Object.assign({n:1},old,{k,a,b,t:e.t,ev:"you",more:0,lb:e.lb!=null?e.lb:old&&old.lb||"",was:old&&old.ev}))}
   for(const [k,x] of Object.entries(WN)){const n=nodes.get(k);if(n){if(x.nm)n.name=x.nm;if(x.x!=null){n.x=x.x;n.y=x.y}}}
   /* a food base nothing uses any more goes away */
