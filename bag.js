@@ -152,9 +152,13 @@
   } catch (e) { console.error(e); } }; }
 
   /* ---------- the bag button and the bag */
-  const BAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 0 1 12 0v8.5a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9.5 4.6V4a2.5 2.5 0 0 1 5 0v.6M9 20.5V15h6v5.5M9 10h6"/></svg>';
-  function btn(cls) { const b = document.createElement('button'); b.className = 'iconbtn ngb-btn ' + cls; b.setAttribute('aria-label', 'Open your bag'); b.innerHTML = BAG + '<i hidden></i>'; b.onclick = show; return b; }
-  function mapBtn() { const m = $('#mapOv .mapbar'); if (m && !$('.ngb-btn', m)) { m.appendChild(btn('ngb-map')); paintBtn(); } }
+  // a little backpack in color, so it stands out from the app's line icons
+  const BAG = '<svg viewBox="0 0 32 32" aria-hidden="true" data-noicon><g stroke="#4a2a12" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 7V5.6a4 4 0 0 1 8 0V7" fill="none" stroke-width="2.2"/><path d="M6.5 17H4.6A1.6 1.6 0 0 0 3 18.600v6A1.6 1.6 0 0 0 4.600 26.200h2zM25.500 17h1.900a1.600 1.600 0 0 1 1.600 1.600v6a1.600 1.600 0 0 1-1.600 1.600h-2z" fill="#a8602c"/><path d="M6 15.500a10 9.500 0 0 1 20 0V26a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#5f9a4e"/><path d="M6.300 13.500A10 9.500 0 0 1 25.700 13.500c0 3-4.300 4.500-9.700 4.500s-9.700-1.500-9.700-4.500z" fill="#8cc46a"/><path d="M10 21h12v5.500a1.500 1.500 0 0 1-1.500 1.500h-9a1.500 1.500 0 0 1-1.500-1.500z" fill="#d9974c"/><path d="M14.300 16h3.400v4h-3.400z" fill="#ffd75e"/></g></svg>';
+  function btn(cls) { const b = document.createElement('button'); b.className = 'ngb-btn ' + cls; b.setAttribute('aria-label', 'Open your bag'); b.innerHTML = BAG + '<span>Bag</span><i hidden></i>'; b.onclick = show; return b; }
+  // it sits beside the Map button and hides whenever that one does
+  function place() { const m = $('#vMap'), b = $('.ngb-fab'); if (m && b && m.offsetWidth) b.style.setProperty('--mapw', m.offsetWidth + 'px'); }
+  function mapBtn() { const v = $('#vMap'); if (v && !$('.ngb-fab')) { v.before(btn('mapfab ngb-fab')); place(); paintBtn(); if (window.ResizeObserver) new ResizeObserver(place).observe(v); }
+     const m = $('#mapOv .mapbar'); if (m && !$('.ngb-btn', m)) { m.appendChild(btn('ngb-map')); paintBtn(); } }
   function paintBtn() { if (!A) return; const L = combLeft(), n = I().nw; document.querySelectorAll('.ngb-btn i').forEach(i => { i.hidden = !L && !n; i.className = L ? 'tm' : 'dot'; i.textContent = L ? clock(L) : ''; }); }
   const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   let sheet = null, sel = null, choosing = false, from = null;
@@ -260,7 +264,7 @@
   }
 
   /* ---------- look */
-  const css = `.ngb-btn{position:relative}.ngb-btn svg{width:21px!important;height:21px!important}.ngb-btn i{position:absolute;font:700 10px/1 system-ui,sans-serif;font-style:normal}.ngb-btn i[hidden]{display:none!important}.ngb-btn i.dot{top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#e0503a;border:2px solid var(--surface,#fff)}.ngb-btn i.tm{bottom:-7px;left:50%;transform:translateX(-50%);background:#f2b52c;color:#3b2a00;border-radius:9px;padding:3px 5px;font-variant-numeric:tabular-nums}.ngb-map{margin-left:auto}
+  const css = `.ngb-btn{position:relative;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.6);border-radius:999px;color:#3b2408;font:700 15px/1 inherit;font-family:inherit;background:linear-gradient(180deg,#ffe28c,#f5b335);cursor:pointer}.ngb-btn svg{width:26px!important;height:26px!important;flex:none}.ngb-btn:active{transform:scale(.96)}.ngb-btn.ngb-fab{position:fixed;right:calc(24px + var(--mapw,88px));padding:5px 14px 5px 9px;min-height:41px;background:linear-gradient(180deg,#ffe28c,#f5b335);border:1px solid rgba(255,255,255,.6);color:#3b2408;font-weight:700;animation:none;box-shadow:0 5px 16px rgba(190,120,10,.38),inset 0 1px 0 rgba(255,255,255,.7)}body:has(#huntView:not([hidden]) .cmpboard) .ngb-fab{display:none}.ngb-btn.ngb-fab{min-height:43px;box-sizing:border-box}@media(max-width:900px){:root.aero-tabs body:not(.mapon) .toasts{bottom:calc(var(--tabh) + 74px + env(safe-area-inset-bottom))}}.ngb-btn.ngb-map{padding:3px 12px 3px 8px;min-height:36px;flex:none;box-shadow:0 2px 8px rgba(190,120,10,.3)}.ngb-btn i{position:absolute;font:700 10px/1 system-ui,sans-serif;font-style:normal}.ngb-btn i[hidden]{display:none!important}.ngb-btn i.dot{top:-3px;right:1px;width:12px;height:12px;border-radius:50%;background:#e0503a;border:2px solid var(--surface,#fff)}.ngb-btn i.tm{bottom:-7px;left:50%;transform:translateX(-50%);background:#4a2a12;color:#ffe9a8;border-radius:9px;padding:3px 6px;font-variant-numeric:tabular-nums}.ngb-map{margin-left:auto}
 .ngb-bg{position:fixed;inset:0;z-index:9650;background:rgba(10,30,20,.5);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;animation:wrIn .2s ease}
 .ngb{background:linear-gradient(180deg,#eaf6df,#fbfaf0 60%);color:#22352a;width:min(460px,100%);max-height:92dvh;overflow:auto;border-radius:26px 26px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);outline:0;animation:wrUp .32s cubic-bezier(.2,.9,.3,1.15)}
 @media(min-width:600px){.ngb-bg{align-items:center}.ngb{border-radius:26px}}
@@ -285,7 +289,7 @@
   window.NGBag = { ITEMS, have, give, roll, loot, grant, name: g => gotName(g), open, show, use, itemTxt, miss, pic, plus, dye, undye,
     init(app) {
       A = app; const st = document.createElement('style'); st.textContent = css; document.head.append(st);
-      const h = $('#helpBtn'); if (h) h.before(btn('')); mapBtn(); new MutationObserver(mapBtn).observe(document.body, { childList: true }); paintBtn();
+      mapBtn(); addEventListener('resize', place); new MutationObserver(mapBtn).observe(document.body, { childList: true }); paintBtn();
       return { cacheRoll, wrapDrop, wrapInc, wrapCheck, wrapQuiz, wrapBuddy, wrapSpot };
     } };
 })();
