@@ -29,10 +29,11 @@ function around(la,lo,r){const out=[],a=Math.ceil(r/221)+0,b=Math.ceil(r/184);co
 /* stops whose areas touch */
 const links=s=>{if(!lk.has(s.key))lk.set(s.key,around(s.la,s.lo,AREA*2).filter(x=>x[0]!==s).map(x=>x[0]));return lk.get(s.key)};
 const img=s=>"stops/"+(s.pl||s.k)+".webp";
-const isDone=s=>{const g=got[s.key];return !!(g&&g.t&&new Date(g.t).toDateString()===today())};
+const WX=()=>window.NGWX;/* weather drops (wxdrops.js) use the same markers, page and spin */
+const isDone=s=>{if(s.wx)return WX().done(s);const g=got[s.key];return !!(g&&g.t&&new Date(g.t).toDateString()===today())};
 const reach=()=>RANGE+Math.min(15,Math.max(0,(S.acc||0)-8)*.5);
 const far=s=>S.la==null?1e9:dist(S.la,S.lo,s.la,s.lo);
-const inRange=s=>!S.demo&&S.la!=null&&(S.acc==null||S.acc<=60)&&far(s)<=reach();
+const inRange=s=>!S.demo&&!(s.wx&&WX().gone(s))&&S.la!=null&&(S.acc==null||S.acc<=60)&&far(s)<=reach();
 const on=()=>S.f.stops!==0;
 
 /* ---------- what gets logged around a stop ---------- */
@@ -56,25 +57,26 @@ function draw(){const map=X.map;if(!map||!map.getSource)return;if(!on()||map.get
   const z=map.getZoom(),b=map.getBounds(),c=map.getCenter(),pad=.0006;const max=z<15?26:40;
   const L=around(c.lat,c.lng,Math.min(3200,dist(b.getSouth(),b.getWest(),b.getNorth(),b.getEast())/2+80)).filter(([s])=>s.la>b.getSouth()-pad&&s.la<b.getNorth()+pad&&s.lo>b.getWest()-pad&&s.lo<b.getEast()+pad);
   /* zoomed out, stops that would pile up on each other wait until you zoom in; yours and landmarks go first */
-  const gap=z<15?46:z<16?40:0,sh=[],want=new Map();for(const [s] of L.sort((p,q)=>(q[0].own?2:q[0].k?1:0)-(p[0].own?2:p[0].k?1:0)||p[1]-q[1])){if(want.size>=max)break;if(gap){const a=map.project([s.lo,s.la]);if(sh.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<gap*gap))continue;sh.push(a)}want.set(s.key,s)}
+  const gap=z<15?46:z<16?40:0,sh=[],want=new Map();
+  /* weather drops always show, on their rainbow circle */let D=[];try{if(WX()){D=WX().list();WX().hello(D)}}catch(e){console.warn("weather drops",e)}for(const s of D)if(s.la>b.getSouth()-pad&&s.la<b.getNorth()+pad&&s.lo>b.getWest()-pad&&s.lo<b.getEast()+pad){want.set(s.key,s);sh.push(map.project([s.lo,s.la]))}for(const [s] of L.sort((p,q)=>(q[0].own?2:q[0].k?1:0)-(p[0].own?2:p[0].k?1:0)||p[1]-q[1])){if(want.size>=max+D.length)break;if(gap){const a=map.project([s.lo,s.la]);if(sh.some(o=>(o.x-a.x)**2+(o.y-a.y)**2<gap*gap))continue;sh.push(a)}want.set(s.key,s)}
   for(const [k,m] of MK)if(!want.has(k)||m.s!==want.get(k)){m.m.remove();MK.delete(k)}
   const box=map.getCanvasContainer();
-  for(const [k,s] of want){let m=MK.get(k);if(!m){const el=document.createElement("div");el.className="stopm"+(BIG[s.k]?" big":"");el.setAttribute("role","button");el.tabIndex=0;el.innerHTML=`<i class="sg"></i><i class="sd"></i><img alt="" src="${img(s)}"><b class="sc"></b>`;const go=e=>{e.stopPropagation();if(e.preventDefault)e.preventDefault();open(k)};el.addEventListener("click",go);el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")go(e)});
+  for(const [k,s] of want){let m=MK.get(k);if(!m){const el=document.createElement("div");el.className="stopm"+(BIG[s.k]?" big":s.wx?" wxm":"");el.setAttribute("role","button");el.tabIndex=0;el.innerHTML=`<i class="sg"></i><i class="sd"></i><img alt="" src="${img(s)}"><b class="sc"></b>`;const go=e=>{e.stopPropagation();if(e.preventDefault)e.preventDefault();open(k)};el.addEventListener("click",go);el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")go(e)});
       /* a plant marker or a find on the same spot stays visible beside it */
       m={s,el,m:new maplibregl.Marker({element:el,anchor:"bottom",offset:s.pl?[-22,3]:[0,4],pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat([s.lo,s.la]).addTo(map)};
       const f=box.querySelector(".maplibregl-marker:not(.stopm)");if(f)box.insertBefore(el,f);MK.set(k,m)}
-    const d=isDone(s),r=inRange(s);const cl=(d?"done":"")+(r?" near":"");if(m.cl!==cl){m.cl=cl;m.el.classList.toggle("done",d);m.el.classList.toggle("near",r);m.el.setAttribute("aria-label",`${s.name}${s.pl?" patch":""}, map stop${d?", gathered today":r?", in range":""}`)}}
-  const W=[...want.values()];ring(W.filter(s=>inRange(s)||V&&V.s===s)[0]||null,z>=16?W:[])}
+    const d=isDone(s),r=inRange(s);const cl=(d?"done":"")+(r?" near":"");if(m.cl!==cl){m.cl=cl;m.el.classList.toggle("done",d);m.el.classList.toggle("near",r);m.el.setAttribute("aria-label",`${s.name}${s.pl?" patch":""}, ${s.wx?"weather drop":"map stop"}${d?", gathered today":r?", in range":""}`)}}
+  const W=[...want.values()];ring(W.filter(s=>!s.wx&&(inRange(s)||V&&V.s===s))[0]||null,z>=16?W:[])}
 /* area circles: the markers keep one size at every zoom, so the circle on the ground is what shows how far a stop reaches. Close up, every stop has a
    faint one; the stop you're at gets a stronger one, joined to the ones it touches */
 let ringK="";
-function ring(s,all){const map=X.map;if(!map)return;all=all||[];const k=(s?s.key:"")+"|"+all.map(t=>t.key).join();if(k===ringK)return;try{if(!map.getSource("stopr")){if(!s&&!all.length)return;map.addSource("stopr",{type:"geojson",data:{type:"FeatureCollection",features:[]}});map.addLayer({id:"stopr-f",type:"fill",source:"stopr",filter:["==",["geometry-type"],"Polygon"],paint:{"fill-color":"#1e88f0","fill-opacity":["get","o"]}});map.addLayer({id:"stopr-l",type:"line",source:"stopr",paint:{"line-color":"#1e88f0","line-width":2.5,"line-opacity":["get","l"],"line-dasharray":[.1,2]},layout:{"line-cap":"round"}})}
-    const F=[],near=s?links(s):[],P=(q,o,l)=>F.push({type:"Feature",properties:{o,l},geometry:{type:"Polygon",coordinates:[X.circ(q.la,q.lo,AREA,40)]}});
-    for(const t of new Set([...all,...near]))if(t!==s)P(t,.05,.35);if(s){P(s,.13,.8);for(const t of near)F.push({type:"Feature",properties:{o:0,l:.8},geometry:{type:"LineString",coordinates:[[s.lo,s.la],[t.lo,t.la]]}})}
+function ring(s,all){const map=X.map;if(!map)return;all=all||[];const k=(s?s.key:"")+"|"+all.map(t=>t.key).join();if(k===ringK)return;try{if(!map.getSource("stopr")){if(!s&&!all.length)return;map.addSource("stopr",{type:"geojson",data:{type:"FeatureCollection",features:[]}});map.addLayer({id:"stopr-f",type:"fill",source:"stopr",filter:["==",["geometry-type"],"Polygon"],paint:{"fill-color":["get","c"],"fill-opacity":["get","o"]}});map.addLayer({id:"stopr-l",type:"line",source:"stopr",paint:{"line-color":["get","c"],"line-width":2.5,"line-opacity":["get","l"],"line-dasharray":[.1,2]},layout:{"line-cap":"round"}})}
+    const F=[],near=s?links(s):[],P=(q,o,l)=>F.push({type:"Feature",properties:{o,l,c:q.wx?"#a04fe0":"#1e88f0"},geometry:{type:"Polygon",coordinates:[X.circ(q.la,q.lo,q.wx?RANGE:AREA,40)]}});
+    for(const t of new Set([...all,...near]))if(t!==s)P(t,t.wx?.1:.05,t.wx?.7:.35);if(s){P(s,.13,.8);for(const t of near)F.push({type:"Feature",properties:{o:0,l:.8,c:"#1e88f0"},geometry:{type:"LineString",coordinates:[[s.lo,s.la],[t.lo,t.la]]}})}
     map.getSource("stopr").setData({type:"FeatureCollection",features:F});ringK=k}catch(e){}}
 const later=()=>{clearTimeout(drawT);drawT=setTimeout(()=>{try{draw()}catch(e){console.warn("stops",e)}},120)};
 let hooked=false,buzz=new Set();
-function near(){hook();later();if(!on())return;for(const [s] of S.la==null?[]:around(S.la,S.lo,120)){const r=inRange(s);if(r&&!buzz.has(s.key)){buzz.add(s.key);if(!isDone(s)&&!document.hidden)try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}else if(!r&&far(s)>reach()+25)buzz.delete(s.key)}if(V)V.range()}
+function near(){hook();later();if(!on())return;const N=S.la==null?[]:around(S.la,S.lo,120);if(S.la!=null)for(const m of MK.values())if(m.s.wx&&far(m.s)<150)N.push([m.s]);for(const [s] of N){const r=inRange(s);if(r&&!buzz.has(s.key)){buzz.add(s.key);if(!isDone(s)&&!document.hidden)try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}else if(!r&&far(s)>reach()+25)buzz.delete(s.key)}if(V)V.range()}
 function hook(){if(hooked||!X.map)return;hooked=true;X.map.on("moveend",later);if(X.map.loaded())later();else X.map.once("idle",later)}
 
 /* ---------- the page of one stop ---------- */
@@ -85,13 +87,13 @@ function guests(id){const out=[];const M=S.lastCalc&&S.lastCalc.by;for(const b i
 const SKY=`<svg class="sthill" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60c70-42 140-28 210-8s120 8 180-18v86H0z" class="h1"/><path d="M0 84c80-24 150-6 230-10s110-18 160-8v54H0z" class="h2"/></svg>`;
 const PET=12;const petals=()=>`<svg class="stpet" viewBox="-60 -60 120 120" aria-hidden="true">${Array.from({length:PET},(_,i)=>`<g transform="rotate(${i*360/PET})"><path d="M0-34c7-6 7-17 0-22-7 5-7 16 0 22z"/></g>`).join("")}</svg>`;
 function close(){if(!V)return;const v=V;V=null;try{v.gl&&v.gl.dispose()}catch(e){}v.dead=true;v.el.remove();ringK="?";later()}
-function open(key){const s=ALL.find(x=>x.key===key);if(!s)return;close();fx("tap");const el=document.createElement("div");el.id="stv";el.className=document.body.dataset.light==="night"?"night":"";el.setAttribute("role","dialog");el.setAttribute("aria-label",s.name);
-  el.innerHTML=`<div class="stsc">${SKY}<img class="stph" alt="" src="${img(s)}"><canvas></canvas><button type="button" class="stx" aria-label="Close">✕</button><div class="stt"><h2>${esc(s.name)}</h2><p>${s.pl?`<i>${esc(sS(s.pl))}</i> · native patch`:esc(KINDS[s.k][0])}</p></div><div class="stm"></div><div class="stfly" aria-live="polite"></div></div><div class="stb"></div>`;
+function open(key){const s=ALL.find(x=>x.key===key)||(WX()&&WX().find(key));if(!s)return;close();fx("tap");const el=document.createElement("div");el.id="stv";el.className=(document.body.dataset.light==="night"||s.wx==="night"?"night":"")+(s.wx?" wxp wx-"+s.wx:"");el.setAttribute("role","dialog");el.setAttribute("aria-label",s.name);
+  el.innerHTML=`<div class="stsc">${SKY}<img class="stph" alt="" src="${img(s)}"><canvas></canvas><button type="button" class="stx" aria-label="Close">✕</button><div class="stt"><h2>${esc(s.name)}</h2><p>${s.pl?`<i>${esc(sS(s.pl))}</i> · native patch`:s.wx?esc(WX().KIND[s.wx].s):esc(KINDS[s.k][0])}</p></div><div class="stm"></div><div class="stfly" aria-live="polite"></div></div><div class="stb"></div>`;
   document.body.appendChild(el);const v=V={s,el,k:0,gl:null,busy:false};const cv=el.querySelector("canvas");el.querySelector(".stx").onclick=close;
-  v.range=()=>{const st=isDone(s)?"done":inRange(s)?"in":"out";const d=Math.round(Math.max(0,far(s)-RANGE));const tx=st+(st==="out"?S.demo||S.la==null?"x":d:"")+(v.got?"g":"")+(v.plain?"p":"");if(v.tx===tx)return;v.tx=tx;meter(v,st,d)};
+  v.range=()=>{const st=isDone(s)?"done":s.wx&&WX().gone(s)?"gone":inRange(s)?"in":"out";const d=Math.round(Math.max(0,far(s)-RANGE));const tx=st+(st==="out"?S.demo||S.la==null?"x":d:"")+(v.got?"g":"")+(v.plain?"p":"");if(v.tx===tx)return;v.tx=tx;meter(v,st,d)};
   v.range();body(v);later();
-  window.NGS3Load=window.NGS3Load||new Promise((ok,no)=>{const j=document.createElement("script");j.src="stops3d.js?v=2";j.onload=()=>ok();j.onerror=()=>{window.NGS3Load=null;j.remove();no()};document.head.appendChild(j)});
-  window.NGS3Load.then(()=>v.dead?null:window.NGS3.view(cv,s.m,{lost(){flat(v)},spin(a){v.spin(a)},mote:s.pl?"#ffe08a":"#f6b45a"})).then(g=>{if(!g)return;if(v.dead){g.dispose();return}v.gl=g;el.classList.add("live")}).catch(e=>{console.warn("stop 3D",e);flat(v)});
+  window.NGS3Load=window.NGS3Load||new Promise((ok,no)=>{const j=document.createElement("script");j.src="stops3d.js?v=3";j.onload=()=>ok();j.onerror=()=>{window.NGS3Load=null;j.remove();no()};document.head.appendChild(j)});
+  window.NGS3Load.then(()=>v.dead?null:window.NGS3.view(cv,s.m,{lost(){flat(v)},spin(a){v.spin(a)},mote:{rain:"#8fd0ee",storm:"#ffe35a",night:"#d9ccff",frost:"#ffffff",fog:"#eef6f8",cloud:"#ffffff"}[s.wx]||(s.pl?"#ffe08a":"#f6b45a")})).then(g=>{if(!g)return;if(v.dead){g.dispose();return}v.gl=g;el.classList.add("live")}).catch(e=>{console.warn("stop 3D",e);flat(v)});
   /* spinning: swipe left or right, or flick it and let it run. Every turn shakes something loose; up and down only scrolls the page */
   let px=0,x0=0,y0=0,down=false,trail=[],hum=0;const sc=el.querySelector(".stsc");
   v.spin=a=>{if(isDone(s)||!inRange(s)||v.busy)return;const n=Math.floor(v.k*PET);v.k=Math.min(1,v.k+a/SPIN);if(Math.floor(v.k*PET)>n){fill(v);if(v.gl)v.gl.motes(4);try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}if(++hum%2)fx("bubble")}if(v.k>=1)gather(v)};
@@ -101,20 +103,23 @@ function open(key){const s=ALL.find(x=>x.key===key);if(!s)return;close();fx("tap
 /* no 3D on this phone right now: the picture stays, and a button gathers */
 function flat(v){if(v.dead)return;v.gl=null;v.plain=true;v.el.classList.remove("live");v.tx="";v.range()}
 function meter(v,st,d){const m=v.el.querySelector(".stm");m.className="stm "+st;
-  if(st==="done")m.innerHTML=`<span class="stok">✓</span><b>${v.got?"Gathered":"Gathered today"}</b><small>Fresh again tomorrow</small>`;
+  if(st==="done")m.innerHTML=`<span class="stok">✓</span><b>${v.got?"Gathered":"Gathered today"}</b><small>${v.s.wx?"This one is used up now":"Fresh again tomorrow"}</small>`;
+  else if(st==="gone")m.innerHTML=`<b>This one has faded</b><small>The weather moved on. More will turn up</small>`;
   else if(st==="in"){m.innerHTML=petals()+(v.plain||calm()?`<button type="button" class="stgo">Gather</button>`:`<b>Give it a spin</b><small>Flick left or right to gather</small>`);const b=m.querySelector(".stgo");if(b)b.onclick=()=>gather(v);fill(v)}
   else{const w=S.demo||S.la==null?"Turn on your location to gather here":S.acc>60?"Waiting for a better GPS signal":`Walk ${d>=1000?(d/1000).toFixed(1)+" km":Math.max(1,d)+" m"} closer to gather`;m.innerHTML=`<b>${w}</b><small>Flick to spin it, tap to see it move</small>`}}
 function fill(v){const n=Math.floor(v.k*PET+.001);v.el.querySelectorAll(".stpet g").forEach((g,i)=>g.classList.toggle("on",i<n))}
 function gather(v){const s=v.s;if(v.busy||isDone(s)||!inRange(s))return;v.busy=true;const P=PAR();const B=P&&P.NGBag;if(!B||!B.grant){v.busy=false;v.k=0;fill(v);toast("Open the map from inside the app to gather items");return}
-  got=LS.get(DONE,{});const g=got[s.key]||{n:0};const n0=Object.values(got).filter(x=>x.t&&new Date(x.t).toDateString()===today()).length;g.n++;g.t=tnow();got[s.key]=g;LS.set(DONE,got);
-  let r={xp:0,got:[]};try{r=B.grant({src:s.pl?`a ${s.name} patch`:s.name,why:"Map stop",xp:s.pl?8:5,items:n0<DAYFULL||Math.random()<.5?1:0,weights:s.pl?[82,17,1]:[85,15,0],seed:s.pl?.05:.03,plant:1})}catch(e){console.error("stop reward",e)}
-  try{const W=P.__FJ&&P.__FJ.WALK;if(W){W.stopL=W.stopL||[];W.stopL.push({t:g.t,la:s.la,lo:s.lo,n:s.name,i:s.pl||s.k,sub:r.got.map(x=>B.name(x)).join(", ")||`+${r.xp} XP`});W.xp=(W.xp||0)+r.xp}}catch(e){}
-  try{if(P.fjWR)P.fjWR("🌼",s.name)}catch(e){}
+  let r={xp:0,got:[]},t=tnow();
+  if(s.wx){try{r=WX().gather(s,B)||r}catch(e){console.error("weather drop",e)}}
+  else{got=LS.get(DONE,{});const g=got[s.key]||{n:0};const n0=Object.values(got).filter(x=>x.t&&new Date(x.t).toDateString()===today()).length;g.n++;g.t=tnow();got[s.key]=g;t=g.t;LS.set(DONE,got);
+  try{r=B.grant({src:s.pl?`a ${s.name} patch`:s.name,why:"Map stop",xp:s.pl?8:5,items:n0<DAYFULL||Math.random()<.5?1:0,weights:s.pl?[82,17,1]:[85,15,0],seed:s.pl?.05:.03,plant:1})}catch(e){console.error("stop reward",e)}}
+  try{const W=P.__FJ&&P.__FJ.WALK;if(W){W.stopL=W.stopL||[];W.stopL.push({t,la:s.la,lo:s.lo,n:s.name,i:s.pl||s.k,sub:r.got.map(x=>B.name(x)).join(", ")||`+${r.xp} XP`});W.xp=(W.xp||0)+r.xp}}catch(e){}
+  try{if(P.fjWR)P.fjWR(s.wx?"🌈":"🌼",s.name)}catch(e){}
   v.got=true;if(v.gl){v.gl.act();v.gl.motes(26)}fx("find");const f=v.el.querySelector(".stfly");const pic=x=>{if(x.ty==="item"){try{return `<img alt="" src="${esc(B.pic(x.k))}">`}catch(e){}}return x.ty==="seed"?'<span class="stseed"></span>':x.ty==="egg"?'<span class="stseed e"></span>':"<span>★</span>"};
   f.innerHTML=r.got.map((x,i)=>`<div class="stgot" style="--i:${i}"><em>${pic(x)}</em><b>${esc(B.name(x))}</b></div>`).join("")+`<div class="stgot xp" style="--i:${r.got.length}"><em>+${r.xp}</em><b>XP</b></div>`;
   setTimeout(()=>{if(!v.dead){v.el.classList.add("won");v.range();body(v)}},500);later()}
 
-function body(v){const s=v.s,b=v.el.querySelector(".stb"),y=v.el.scrollTop;const F=findsAt(s),seen=new Map();for(const e of F)if(!seen.has(e.id))seen.set(e.id,e);const L=links(s),g=got[s.key];const G=s.pl?guests(s.pl):[];
+function body(v){const s=v.s,b=v.el.querySelector(".stb"),y=v.el.scrollTop;if(s.wx){b.innerHTML=`<div class="stact"><button type="button" data-a="trk">Track it</button></div>`+WX().body(s,esc);b.querySelector("[data-a]").onclick=()=>{close();X.trackSet({la:s.la,lo:s.lo,n:s.name,key:"T"+s.key});S.follow=true;toast("Tracking "+s.name)};v.el.scrollTop=y;return}const F=findsAt(s),seen=new Map();for(const e of F)if(!seen.has(e.id))seen.set(e.id,e);const L=links(s),g=got[s.key];const G=s.pl?guests(s.pl):[];
   const ob=s.pl?(X.peakTxt(s.pl)||""):"";const near=!s.pl&&around(s.la,s.lo,400).filter(x=>x[0].pl).slice(0,3)||[];
   const notes=F.filter(e=>e.note).slice(0,3),ph=F.filter(e=>e.ph||(e.xph&&e.xph.length)).slice(0,8);
   b.innerHTML=`<div class="stact"><button type="button" data-a="log">Log a find here</button>${s.pl?`<button type="button" data-a="see">I can see it</button>`:""}<button type="button" data-a="trk">Track it</button></div>

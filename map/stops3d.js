@@ -4,7 +4,7 @@
 "use strict";
 const DIR=(document.currentScript&&document.currentScript.src||"").replace(/[^/]*$/,"");
 const LM=["library","little","park","museum","garden","center","station","art","view","sign","own"];
-let ready=null;
+let ready=null,HELP=null;
 const js=f=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=DIR+f;s.onload=ok;s.onerror=()=>{s.remove();no(new Error(f))};document.head.appendChild(s)});
 function load(){return ready||(ready=(async()=>{if(!window.THREE)await js("lib/three.min.js");if(!window.PetLib3D)await js("../pets3d/core.js");if(!window.PetLib3D.list[53405])await js("../pets3d/plants.js");landmarks()})().catch(e=>{ready=null;throw e}))}
 
@@ -23,7 +23,7 @@ function landmarks(){const S=window.PetLib3D,K=S.K,{V,C,mix,smooth,TAU,rng,paint
   function blooms(list,col){const L=[];for(const [x,y,z,r] of list){for(let k=0;k<5;k++){const a=k/5*TAU;L.push(at(ball(r*.62,C(col),1,.45,1,10),x+Math.cos(a)*r*.62,y,z+Math.sin(a)*r*.62))}L.push(at(ball(r*.4,C("#f4c93a"),1,.8,1,8),x,y+r*.12,z))}return M(join(L),leafM(),.009)}
   function stage(make,o={}){return()=>{const G=new THREE.Group(),A=new THREE.Group(),act=actor(o.d||2.2);const base=puck(1.95,o.top||"#a9c26a",o.dark||"#86a552",o.side||"#8a6a46",o.seed||7);base.add(pebbles([[1.45,.75,.12],[-1.5,.5,.1],[-.9,1.35,.09]],["#cfc6b4","#b7ad9a"]));G.add(base,A);const upd=make(A)||(()=>{});let now=0;
     return {group:G,base,act(d){act.start(d||o.d||2.2)},get acting(){return act.on},update(t){now=t;const a=act.at(t),h=a.on?Math.exp(-a.e*2.4)*Math.sin(a.e*13)*.09:0;A.scale.set(1-h*.6,1+h,1-h*.6);upd(t,a.on?a.e:-1,a.k)}}}}
-  const R=(k,f,o)=>S.reg("L:"+k,stage(f,o));
+  const R=(k,f,o)=>S.reg("L:"+k,stage(f,o));HELP={M,R,tuft,blooms,box,cyl};
   const books=["#c2533f","#3f7f8c","#e0a93b","#6a8f4e","#8a5a9a","#d98a5a"];
 
   R("library",A=>{const st=new THREE.Group();A.add(st);let y=.02;const P=[];[[2.1,.36,1.45,0,"#3f7f8c"],[1.9,.32,1.35,.22,"#c2533f"],[1.98,.36,1.3,-.16,"#6a8f4e"]].forEach(([w,h,d,r,c],i)=>{const g=new THREE.Group();g.position.y=y+h/2;g.rotation.y=r;g.add(M(box(w,h,d,c,.05),plain()));g.add(M(box(w*.97,h*.66,d*.94,"#f6ecd2",.03).translate(.06,0,.06),plain(),.004));g.add(M(box(.09,h+.02,d*.7,"#f0c85a",.03).translate(-w*.36,0,.18),plain(),.006));st.add(g);P.push([g,y+h/2]);y+=h});
@@ -101,7 +101,7 @@ function setup(canvas,id,o){const S=window.PetLib3D,K=S.K,LMK=String(id).startsW
   const fit=()=>{const h=(B.max.y-B.min.y)/2,w=Math.max(-B.min.x,B.max.x,-B.min.z,B.max.z)*1.04,t=Math.tan(cam.fov*Math.PI/360),y=B.min.y+h,d=Math.max((h*Math.sin(ph)+w*Math.cos(ph))/t,w/(t*cam.aspect))*(o.pad||1.1)+w*.5;cam.position.set(0,y+Math.cos(ph)*d,Math.sin(ph)*d);cam.near=.1;cam.far=d*3;cam.updateProjectionMatrix();cam.lookAt(0,y,0);cam.updateMatrixWorld();S.LIGHT.value.copy(sun.position).normalize().transformDirection(cam.matrixWorldInverse)};
   return {gl,m,sc,cam,G,B,th,fit}}
 /* these two are built with a visiting insect from the other file */
-const BUGGY=new Set([56851,57137]);const need=async id=>{await load();if(BUGGY.has(+id)&&!window.PetLib3D.list[52158])await js("../pets3d/bugs.js")};
+const BUGGY=new Set([56851,57137]);const need=async id=>{await load();/* the weather drops */if(/^L:wx-/.test(id)&&!window.PetLib3D.list[id])await js("wx3d.js?v=1");if(BUGGY.has(+id)&&!window.PetLib3D.list[52158])await js("../pets3d/bugs.js")};
 async function view(canvas,id,o={}){await need(id);const v=setup(canvas,id,o),{gl,m,sc,cam,G,B}=v;const M=motes(o.mote||"#ffe7a3");sc.add(M.o);let W=0,H=0,dead=false,raf=0,last=0,t=5,turn=v.th,vel=0,slow=0,px=Math.min(devicePixelRatio||1,2),held=false,pend=0;
   const step=now=>{if(dead)return;raf=requestAnimationFrame(step);const dt=last?Math.min(.05,(now-last)/1000):.016;const real=last?now-last:16;last=now;
     if(canvas.clientWidth!==W||canvas.clientHeight!==H){W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;gl.setPixelRatio(px);gl.setSize(W,H,false);cam.aspect=W/H;v.fit()}
@@ -112,5 +112,5 @@ async function view(canvas,id,o={}){await need(id);const v=setup(canvas,id,o),{g
   return {hold(){held=true;vel=0},drag(dx){pend+=dx*.012},fling(v){held=false;vel=Math.max(-17,Math.min(17,v*.012))},get turn(){return turn},motes(n){M.spawn(n,B.max.y,Math.max(B.max.x,.8))},act(){if(!m.acting)m.act()},dispose(){if(dead&&!gl)return;dead=true;cancelAnimationFrame(raf);free(sc);gl.dispose();try{gl.forceContextLoss()}catch(e){}}}}
 /* one still picture, used by the build to make the marker images */
 async function still(id,size,o={}){await need(id);const c=document.createElement("canvas");const v=setup(c,id,Object.assign({keep:true,q:1,pad:1.02},o));v.gl.setPixelRatio(1);v.gl.setSize(size,size,false);v.fit();v.G.rotation.y=v.th;v.m.update(6,.016);v.gl.render(v.sc,v.cam);const u=c.toDataURL("image/png");free(v.sc);v.gl.dispose();v.gl.forceContextLoss();return u}
-window.NGS3={load,view,still,LM};
+window.NGS3={load,view,still,LM,get H(){return HELP}};
 })();
