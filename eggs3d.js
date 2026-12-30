@@ -136,6 +136,7 @@
       let gl; try { gl = new THREE.WebGLRenderer({ alpha: true, antialias: true }); } catch (e) { return; }
       live = Object.assign({ gl, G: null, key: '', hit: 0, flare: 0, t0: performance.now() }, stage()); gl.setClearColor(0, 0);
       const loop = () => { if (!live) return; if (!document.body.contains(live.gl.domElement)) { live.gl.dispose(); if (live.G) dispose(live.G); live = null; return; }
+        if (document.hidden || document.body.classList.contains('mapon')) { requestAnimationFrame(loop); return; }
         const t = (performance.now() - live.t0) / 1000, G = live.G; live.hit *= .9; live.flare *= .96;
         if (G) { const b = G.userData.body, q = calm() ? 0 : 1; const rock = Math.sin(t * 2.2) * .06 * q * (1 + live.key.slice(-1) * .6);
           b.rotation.z = rock + Math.sin(t * 40) * .18 * live.hit; b.rotation.y = -.35 + Math.sin(t * .7) * .25 * q; b.position.y = (G.userData.by || 0) + Math.abs(Math.sin(t * 2.2)) * .04 * q;

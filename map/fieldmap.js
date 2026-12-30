@@ -286,7 +286,11 @@ function viewPhoto(src,cap){const ov=document.createElement("div");ov.className=
   const close=()=>{ov.remove();document.removeEventListener("keydown",k)};const k=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",k);ov.querySelector(".pvx").onclick=close;ov.onclick=e=>{if(e.target===ov)close()}}
 /* finds go to the Field Journal (check-offs, XP, goals and challenges); queued so they also work when the map is opened on its own */
 function queueJ(x){try{const q=JSON.parse(localStorage.getItem("fj-map-queue")||"[]");q.push(x);localStorage.setItem("fj-map-queue",JSON.stringify(q.slice(-500)))}catch(e){}try{const P=window.parent;if(P&&P!==window&&P.fjDrainMap)P.fjDrainMap()}catch(e){}}
-let map=null,mapReady=false;
+let map=null,mapReady=false,mapT0=0;
+/* app mode (modes.js in the app around the map): how often the map redraws, recenters and recalculates. Opened on its own, it runs at the Discovery pace. */
+const MP0={ease:1,easeMs:600,move:25,calc:45e3,hab:10e3,tick:60e3,live:180e3,wx:900e3,head:0,dpr:0};
+function MP(){try{const P=window.parent;if(P!==window&&P.NGM&&P.NGM.p)return P.NGM.p}catch(e){}return MP0}
+function mpApply(){if(!map||!map.setPixelRatio)return;const d=window.devicePixelRatio||1,w=MP().dpr?Math.min(d,MP().dpr):d;if(Math.abs(map.getPixelRatio()-w)>.01)map.setPixelRatio(w)}
 function initMap(la,lo){
   map=new maplibregl.Map({container:"map",style:style(),center:[lo,la],zoom:16,pitch:S.pitch?50:0,bearing:0,maxPitch:65,attributionControl:false,
     maxBounds:[[HB[1]-.05,HB[0]-.04],[HB[3]+.05,HB[2]+.04]],minZoom:11,fadeDuration:0});
@@ -294,7 +298,7 @@ function initMap(la,lo){
   map.on("load",()=>{setTimeout(()=>{try{if(RT)drawRoute(false)}catch(e){}},800);const at=document.querySelector(".maplibregl-ctrl-attrib");if(at)at.classList.remove("maplibregl-compact-show");const ring=HULL.map(p=>[p[1],p[0]]);ring.push(ring[0]);
     map.getSource("region").setData({type:"FeatureCollection",features:[{type:"Feature",properties:{k:"mask"},geometry:{type:"Polygon",coordinates:[[[-119.5,33.5],[-117.5,33.5],[-117.5,35],[-119.5,35],[-119.5,33.5]],ring.slice().reverse()]}},{type:"Feature",properties:{k:"edge"},geometry:{type:"LineString",coordinates:ring}}]});
     map.getSource("spots").setData({type:"FeatureCollection",features:F.areas.flatMap(a=>a.spots.map(s=>({type:"Feature",properties:{n:s[1]},geometry:{type:"Point",coordinates:[s[3],s[2]]}})))});
-    loadEcoLayers();try{commLayers()}catch(e){}mapReady=true;setTimeout(()=>{try{if(window.SPST&&!S.offline)window.SPST.ensure(Object.keys(SP))}catch(e){}},90000);try{terrPaint()}catch(e){}{const t=LS.get("fm_trk",null);if(t)setTimeout(()=>trackSet(t),500)}habDirty=true;recalc(true)});
+    loadEcoLayers();try{commLayers()}catch(e){}mapReady=true;mapT0=tnow();mpApply();setTimeout(()=>{try{if(window.SPST&&!S.offline)window.SPST.ensure(Object.keys(SP))}catch(e){}},90000);try{terrPaint()}catch(e){}{const t=LS.get("fm_trk",null);if(t)setTimeout(()=>trackSet(t),500)}habDirty=true;recalc(true)});
   map.on("sourcedata",e=>{if(e.sourceId==="ofm"&&e.isSourceLoaded){habDirty=true;clearTimeout(habT);habT=setTimeout(()=>{if(S.la!=null)recalc()},700)}});
   map.on("styleimagemissing",e=>{const id=e.id||"";if(id==="seedarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#1c7ed6";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id==="migarrow"&&!map.hasImage(id)){try{const c=document.createElement("canvas");c.width=c.height=32;const g=c.getContext("2d");g.fillStyle="#7b3fe4";g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(26,16);g.lineTo(8,6);g.lineTo(12,16);g.lineTo(8,26);g.closePath();g.stroke();g.fill();map.addImage(id,g.getImageData(0,0,32,32),{pixelRatio:2})}catch(x){}return}if(id.startsWith("pat-")&&!map.hasImage(id)){try{map.addImage(id,makePat(id.slice(4)),{pixelRatio:2})}catch(x){}}});
   map.on("click",e=>{const oe=e.originalEvent;if(oe&&oe.target&&oe.target.closest&&oe.target.closest(".bub,.plant,.maplibregl-marker"))return;setTimeout(()=>{if(oe.__fm)return;if(S.custom){openLogSheet(e.lngLat.lat,e.lngLat.lng);return}if(S.mode==="traps"){trapHere(e.lngLat.lat,e.lngLat.lng);return}if(S.demo){setPos(e.lngLat.lat,e.lngLat.lng,10,0);toast("Moved here")}tapHab(e)},0)});
@@ -606,7 +610,9 @@ function scoutBtn(){const el=$("#scoutBtn");if(!el||!map||S.la==null)return;cons
   if(S.scout){el.innerHTML="🔭 Showing odds here · <b>📍 Back to me</b>";el.classList.remove("hidden");el.onclick=()=>{S.scout=null;S.follow=true;$("#btnMe").classList.add("on");map.easeTo({center:[S.lo,S.la]});recalc(true);scoutBtn()};return}
   const far=dist(c.lat,c.lng,S.la,S.lo)>R*1.2&&inRegion(c.lat,c.lng);el.classList.toggle("hidden",!far);if(far){el.innerHTML="🔭 <b>Show what's likely here</b>";el.onclick=()=>{const c2=map.getCenter();S.scout=[c2.lat,c2.lng];recalc(true);scoutBtn()}}}
 function recalc0(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S.lo;
-  if(!force&&lastAt&&dist(la,lo,lastAt[0],lastAt[1])<25&&tnow()-calcT<45000&&!habDirty)return;
+  if(!force&&lastAt){if(LV&&dist(la,lo,lastAt[0],lastAt[1])<60)return;const M=MP(),moved=dist(la,lo,lastAt[0],lastAt[1])>=M.move,age=tnow()-calcT;if(!moved&&age<M.calc&&!habDirty)return;
+    /* following you, the map pulls in tiles with every step; that alone doesn't need a new calculation each time */
+    if(!moved&&age<M.hab&&S.follow!==false&&tnow()-mapT0>30e3){clearTimeout(habT);habT=setTimeout(()=>{if(S.la!=null)recalc()},M.hab-age+50);return}}
   if(habDirty)buildHab();lastAt=[la,lo];calcT=tnow();
   const R=S.drive?Math.max(S.f.rad,1200):S.f.rad;const d=new Date(tnow());
   learnMine();if(HABX.length)learnFromView();loadTargets(la,lo);try{shadeCalc(la,lo,R)}catch(e){}
@@ -1350,17 +1356,21 @@ let toastT=0;function toast(t){const el=$("#toast");el.textContent=t;el.classLis
 const TRAIL=[];function dwellMin(la,lo){const now=tnow();let t0=now;for(let i=TRAIL.length-1;i>=0;i--){const q=TRAIL[i];if(dist(la,lo,q[1],q[2])>40)break;t0=q[0]}return (now-t0)/60e3}
 function setPos(la,lo,acc,spd){const first=S.la==null;S.la=la;S.lo=lo;S.acc=acc;S.spd=spd||0;{const now=tnow();TRAIL.push([now,la,lo]);while(TRAIL.length&&now-TRAIL[0][0]>40*60e3)TRAIL.shift()}
   S.custom=S.mode==="custom";S.drive=!S.custom&&(S.mode==="drive"||((S.mode==="auto"||S.mode==="hunt"||S.mode==="seeds"||S.mode==="micro")&&S.spd>6.5));$("#btnMode").textContent=S.custom?"📌":S.mode==="hunt"?"🎯":S.mode==="seeds"?"🌰":S.mode==="micro"?"🔍":S.mode==="traps"?"🪤":S.drive?"🚗":"🚶";document.body.classList.toggle("custom",!!S.custom);$("#btnMode").classList.toggle("on",S.mode!=="auto");
-  if(!map){initMap(la,lo)}drawMe();if(S.follow!==false&&!first)map.easeTo({center:[lo,la],duration:600});
+  if(!map){initMap(la,lo)}drawMe();if(S.follow!==false&&!first&&!LV){const M=MP(),c=map.getCenter();if(dist(la,lo,c.lat,c.lng)>=M.ease)map.easeTo({center:[lo,la],duration:M.easeMs})}
   refreshData();recalc()}
 let dataT=0;
 function refreshData(force){if(S.la==null)return;const t=tnow();
-  if(force||t-S.liveAt>180e3)fetchLive().then(()=>recalc(true));
-  if(force||!S.nearAt||t-S.nearT>600e3||dist(S.la,S.lo,S.nearAt[0],S.nearAt[1])>800)fetchNear().then(()=>recalc(true));
-  if(force||!S.wx||t-(S.wx.t||0)>900e3)fetchWx().then(()=>recalc(true));
+  const M=MP();/* no signal: try again every 30 s, not with every GPS fix */const tr=S.tries=S.tries||{},due=k=>{if(!force&&t-(tr[k]||0)<30e3)return false;tr[k]=t;return true};if((force||t-S.liveAt>M.live)&&due("live"))fetchLive().then(()=>recalc(true));
+  if((force||!S.nearAt||t-S.nearT>600e3||dist(S.la,S.lo,S.nearAt[0],S.nearAt[1])>800)&&due("near"))fetchNear().then(()=>recalc(true));
+  if((force||!S.wx||t-(S.wx.t||0)>M.wx)&&due("wx"))fetchWx().then(()=>recalc(true));
   if(!refBusy&&!S.refAsked&&refDue()){S.refAsked=1;setTimeout(()=>refreshRecords(false),20000)}}
 function startGps(auto){if(!navigator.geolocation){if(auto===true)return;toast("No GPS here, so starting in explore mode");return startDemo()}
-  let got=false;navigator.geolocation.watchPosition(p=>{if(!got)try{localStorage.setItem("fm_gps","1")}catch(e){}got=true;try{const P=window.parent;if(P&&P!==window&&P.fjGpsFeed)P.fjGpsFeed(p.coords.latitude,p.coords.longitude,p.coords.accuracy)}catch(e){}$("#start").classList.add("hidden");const f=smoothFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed,p.timestamp);if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&(p.coords.speed||0)>.8)headTo(p.coords.heading,"gps");if(!f)return;setPos(f[0],f[1],f[2],p.coords.speed)},
-    e=>{if(!got){if(auto===true){try{localStorage.removeItem("fm_gps")}catch(e){}return}toast("Location is off, so starting in explore mode. Tap the map to move.");startDemo()}},{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}
+  let got=false;const watch=()=>navigator.geolocation.watchPosition(p=>{if(GPSW.off)return;if(!got)try{localStorage.setItem("fm_gps","1")}catch(e){}got=true;try{const P=window.parent;if(P&&P!==window&&P.fjGpsFeed)P.fjGpsFeed(p.coords.latitude,p.coords.longitude,p.coords.accuracy)}catch(e){}$("#start").classList.add("hidden");const f=smoothFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed,p.timestamp);if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&(p.coords.speed||0)>.8)headTo(p.coords.heading,"gps");if(!f)return;setPos(f[0],f[1],f[2],p.coords.speed)},
+    e=>{if(!got){if(auto===true){try{localStorage.removeItem("fm_gps")}catch(e){}return}toast("Location is off, so starting in explore mode. Tap the map to move.");startDemo()}},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});GPSW.watch=watch;if(!GPSW.off)GPSW.id=watch()}
+/* Recreation mode pauses the hidden map: no GPS, compass or odds until it's opened again (a walk keeps its own GPS) */
+const GPSW={id:null,watch:null,off:false};
+function mapPause(){if(GPSW.off)return;GPSW.off=true;if(GPSW.id!=null){navigator.geolocation.clearWatch(GPSW.id);GPSW.id=null}if(oriOn){oriOn=false;window.removeEventListener("deviceorientationabsolute",onOri);window.removeEventListener("deviceorientation",onOri);GPSW.ori=true}}
+function mapResume(){if(!GPSW.off)return;GPSW.off=false;if(GPSW.watch)GPSW.id=GPSW.watch();if(GPSW.ori){GPSW.ori=false;oriOn=true;if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",onOri);window.addEventListener("deviceorientation",onOri)}if(S.la!=null){refreshData();recalc(true)}}
 function startDemo(){S.demo=true;$("#start").classList.add("hidden");const s=F.areas[0].spots[1]||F.areas[0].spots[0];setPos(s[2],s[3],10,0);toast("Explore mode: tap the map to move your dot")}
 /* ---------- wiring ---------- */
 /* if the page reloaded while the live camera was open, the phone ran out of memory: switch the camera button to photo mode */
@@ -1384,8 +1394,8 @@ function wire(){$("#card").addEventListener("input",drField);$("#card").addEvent
   $("#btnWind").onclick=openWind;$("#btnWx").onclick=()=>{const w=S.wx&&S.wx.cur;toast(w?`${Math.round(w.temperature_2m)}°F, wind ${Math.round(w.wind_speed_10m)} mph, ${Math.round(S.wx.rain7)} mm rain this week`:"Weather unavailable")};
   $("#fRad").oninput=e=>{S.f.rad=+e.target.value;$("#fRadV").textContent=S.f.rad>=1000?(S.f.rad/1000).toFixed(1)+" km":S.f.rad+" m"};$("#fRad").onchange=()=>{saveF();recalc(true)};
   $("#fNative").onchange=e=>{S.f.native=e.target.checked;saveF();recalc(true)};$("#fPlants").onchange=e=>{S.f.plants=e.target.checked;saveF();recalc(true)};$("#fNests").onchange=e=>{S.f.nests=e.target.checked?1:0;saveF();recalc(true)};$("#fMig").onchange=e=>{S.f.mig=e.target.checked?1:0;saveF();recalc(true)};$("#fSeeds").onchange=e=>{S.f.seeds=e.target.checked?1:0;saveF();drawSeeds()};$("#fAlerts").onchange=e=>{S.f.alerts=e.target.checked?1:0;saveF()};{const c=$("#fShade");if(c)c.onchange=e=>{S.f.shade=e.target.checked?1:0;saveF();SHD.key="";recalc(true)}}
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshData()});
-  setInterval(()=>{if(!document.hidden&&S.la!=null&&!LV){refreshData();recalc(true)}},60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!GPSW.off)refreshData()});
+  setInterval(()=>{if(!document.hidden&&S.la!=null&&!LV&&!GPSW.off&&tnow()-calcT>=MP().tick-5e3){refreshData();recalc(true)}},60000);
   setInterval(()=>{if(S.liveAt)setStatus(S.offline)},30000);
   buildPanel();$("#logo").innerHTML=["tree","flower","mushroom"].map(t=>`<img src="${window.FM3D.icon(t)}" alt="">`).join("");
   if("serviceWorker" in navigator&&!TEST)navigator.serviceWorker.register("sw.js").catch(()=>{})}
@@ -1601,7 +1611,7 @@ function smoothFix(la,lo,acc,spd,t){acc=Math.max(3,acc||30);t=t||Date.now();RAWF
 const HD={h:null,src:null,t:0,ask:false};
 function headTo(h,src){if(h==null||isNaN(h))return;h=((h%360)+360)%360;if(src==="gps"&&HD.src==="compass"&&Date.now()-HD.t<5000)return;
   if(HD.h==null)HD.h=h;else{let d=((h-HD.h+540)%360)-180;HD.h=((HD.h+d*(src==="compass"?.25:.6))+360)%360}HD.src=src;HD.t=Date.now();paintHead()}
-let headRAF=0;function paintHead(){if(headRAF)return;headRAF=requestAnimationFrame(()=>{headRAF=0;if(!meM)return;const c=meM.getElement().querySelector(".cone");if(!c)return;
+let headRAF=0,headT=0;function paintHead(){if(headRAF)return;const hw=MP().head;if(hw&&Date.now()-headT<hw){headRAF=1;setTimeout(()=>{headRAF=0;paintHead()},hw);return}headRAF=requestAnimationFrame(()=>{headRAF=0;headT=Date.now();if(!meM)return;const c=meM.getElement().querySelector(".cone");if(!c)return;
   if(HD.h==null||Date.now()-HD.t>30000){c.style.display="none";return}c.style.display="";meM.setRotation(HD.h);trackPaint()})}
 function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
   const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;headTo(h+so,"compass")}
@@ -2417,7 +2427,7 @@ function zoneCheck(){if(S.la==null)return;const msgs=[];for(const u of COMMS){if
 {const _sp=setPos;setPos=function(){const r=_sp.apply(this,arguments);try{zoneCheck()}catch(e){}return r}}
 {const _su=saveUZ;saveUZ=function(){_su();try{zoneCheck()}catch(e){}}}
 
-window.__FMT={zoneCheck:()=>zoneCheck(),commHab:ids=>commHab(ids),get COMMS(){return COMMS},patchInfo:e=>patchInfo(e),fixAt:(a,b)=>fixAt(a,b),saveUZ:()=>saveUZ(),commCard:u=>commCard(u),get trkM(){return trkM},PANCH:()=>PANCH,camAdj:(g,st,ids)=>camAdj(g,st,ids),camLearn:(a,b)=>camLearn(a,b),get CFX(){return CFX},confirmLog:(...x)=>confirmLog(...x),openMine:b=>openMine(b),get LOG(){return LOG},camResult:(P,a,b)=>camResult(P,a,b),planWalk,get RT(){return RT},addStop,routeTick,refreshRecords:m=>refreshRecords(m),calCurve:()=>calCurve(),calP:p=>calP(p),missW:e=>missW(e),phenShift:()=>phenShift(),zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
+window.__FMT={mpApply,mapPause,mapResume,get paused(){return GPSW.off},calcAge:()=>tnow()-calcT,modeBusy:()=>!!(window.__fmBusy()||SV||LSN||!$("#card").classList.contains("hidden")),get liveOn(){return !!LV},zoneCheck:()=>zoneCheck(),commHab:ids=>commHab(ids),get COMMS(){return COMMS},patchInfo:e=>patchInfo(e),fixAt:(a,b)=>fixAt(a,b),saveUZ:()=>saveUZ(),commCard:u=>commCard(u),get trkM(){return trkM},PANCH:()=>PANCH,camAdj:(g,st,ids)=>camAdj(g,st,ids),camLearn:(a,b)=>camLearn(a,b),get CFX(){return CFX},confirmLog:(...x)=>confirmLog(...x),openMine:b=>openMine(b),get LOG(){return LOG},camResult:(P,a,b)=>camResult(P,a,b),planWalk,get RT(){return RT},addStop,routeTick,refreshRecords:m=>refreshRecords(m),calCurve:()=>calCurve(),calP:p=>calP(p),missW:e=>missW(e),phenShift:()=>phenShift(),zlCarry:(z,id,r,f)=>zlCarry(z,id,r,f),habAtF:(a,b)=>habAt(a,b),setMode:m=>window.__fmSetMode(m),openLogSheet:(a,b)=>openLogSheet(a,b),get UZ(){return UZ},ZL,get tnowF(){return tnow},trackSet,recalc:(...a)=>recalc(...a),openBubble:(b)=>openBubble(b),headTo,smoothFix,get TRK(){return TRK},camConfirm,get LOGX(){return LOG},openMicro,openSeedZone,testAlert(){const b=S.bub.find(x=>x.id&&!x.mine);if(b){alertQ.push({b,n:5});if(!alertOn)nextAlert()}return !!b},S,openWeek,MIGS:()=>MIGS,openNest,openMig,sK,SP,OID,OLA,OLO,score:id=>S.lastCalc&&S.lastCalc.by.get(+id),setPos,startDemo,openPlant,get map(){return map},habAt,buildHab,LOG,HABX:()=>HABX};
 
 /* the shade layer: every shadow painted once onto one picture, so overlaps don't stack into dark blotches; how dark it is follows how much shade counts right now */
 function shadeShow(){return S.f.shade!==0&&(SHD.polys.length>0||TSH.n>0)&&SHD.sun&&SHD.sun.alt>=2*D2R}
