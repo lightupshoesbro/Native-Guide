@@ -11,13 +11,24 @@ const CACHE="fm-model-v1",EMB="cam/label_emb_v1.bin",IDS="cam/label_ids_v1.json"
 const MEAN=[0.48145466,0.4578275,0.40821073],STD=[0.26862954,0.26130258,0.27577711];
 const SO={executionProviders:["wasm"],enableCpuMemArena:false,enableMemPattern:false,graphOptimizationLevel:"all"};// keep peak memory low on phones
 let ortP=null,imgS=null,emb=null,ids=null;
+/* Dec 30 2026: what each species looks like now ships with the app instead of being worked out on the phone.
+   cam/text_v2.bin  = the label vectors for every species and life stage (int8), so nothing has to be "taught" or downloaded for new species;
+   cam/heads_v2.bin = one classifier row per species, trained on real iNaturalist photos (see field-map-camera.md for how, and the held-out test);
+   cam/cam_v2.json  = ids, scales and settings. If any of them can't load, the old label-only way still works. */
+const D2="?v=1";let HD=null,hdP=null;
+function loadHeads(){if(HD)return Promise.resolve(HD);if(hdP)return hdP;hdP=(async()=>{const g=async(u,k)=>{const r=await fetch(u+D2);if(!r.ok)throw new Error(u);return r[k]()};
+    const [J,tb,hb]=await Promise.all([g("cam/cam_v2.json","json"),g("cam/text_v2.bin","arrayBuffer"),g("cam/heads_v2.bin","arrayBuffer")]);const D=512;
+    if(tb.byteLength!==J.ids.length*D||hb.byteLength!==J.sp.length*(D+8))throw new Error("size");
+    const ti=new Int8Array(tb),E=new Float32Array(ti.length);for(let i=0;i<J.ids.length;i++){let n=0;for(let k=0;k<D;k++)n+=ti[i*D+k]*ti[i*D+k];n=Math.sqrt(n)||1;for(let k=0;k<D;k++)E[i*D+k]=ti[i*D+k]/n}
+    const N=J.sp.length;return HD={w:new Int8Array(hb,0,N*D),s:new Float32Array(hb.slice(N*D,N*D+N*4)),b:new Float32Array(hb.slice(N*D+N*4)),sp:J.sp,at:new Map(J.sp.map((x,i)=>[x,i])),a:J.a,T:J.T,emb:E,ids:J.ids}})().catch(e=>{hdP=null;throw e});return hdP}
 function loadOrt(){if(window.ort)return Promise.resolve(window.ort);if(ortP)return ortP;ortP=new Promise((ok,no)=>{const s=document.createElement("script");s.src="lib/ort/ort.wasm.min.js";s.onload=()=>{const o=window.ort;o.env.wasm.wasmPaths=new URL("lib/ort/",location.href).href;o.env.wasm.numThreads=1;ok(o)};s.onerror=()=>{ortP=null;no(new Error("ort"))};document.head.appendChild(s)});return ortP}
 const ready=()=>{try{return localStorage.getItem("fm_cam_ready")===VER}catch(e){return false}};
 async function fetchBytes(url,onP,label){const r=await fetch(url);if(!r.ok)throw new Error(label+" "+r.status);const tot=+r.headers.get("content-length")||0;
   if(!r.body||!tot){const b=new Uint8Array(await r.arrayBuffer());onP&&onP(label,1);return b}
   const rd=r.body.getReader();const parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onP&&onP(label,got/tot)}
   const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
-async function setup(onP){const ort=await loadOrt();const c=await caches.open(CACHE);
+async function setup(onP){const ort=await loadOrt();const c=await caches.open(CACHE);let H=null;try{H=await loadHeads()}catch(e){}
+  if(H){emb=H.emb;ids=H.ids}else{
   // 1. label vectors from the text encoder
   const T=await (await fetch("cam/label_tokens.json")).json();
   let tb=await fetchBytes(TXT,onP,"Downloading the label model");
@@ -29,7 +40,7 @@ async function setup(onP){const ort=await loadOrt();const c=await caches.open(CA
     onP&&onP("Learning your "+N+" species",Math.min(1,(i+n)/N))}
   try{await ts.release()}catch(e){}ts=null;
   await c.put(new Request(new URL(EMB,location.href).href),new Response(E.buffer));await c.put(new Request(new URL(IDS,location.href).href),new Response(JSON.stringify(T.ids)));
-  emb=E;ids=T.ids;
+  emb=E;ids=T.ids;}
   // 2. image encoder, kept for offline use
   const ib=await fetchBytes(IMG,onP,"Downloading the camera model");
   onP&&onP("Saving the camera model for offline use",1);await c.put(new Request(IMG),new Response(ib));
@@ -37,7 +48,7 @@ async function setup(onP){const ort=await loadOrt();const c=await caches.open(CA
   try{localStorage.setItem("fm_cam_ready",VER)}catch(e){}onP&&onP("Ready",1);return true}
 /* one load at a time: two callers loading the ~170 MB model together used to double the memory and crash phones */
 let ensP=null;
-async function loadIds(){if(emb&&ids)return;const c=await caches.open(CACHE);
+async function loadIds(){if(emb&&ids)return;try{const H=await loadHeads();emb=H.emb;ids=H.ids;return}catch(e){}const c=await caches.open(CACHE);
   const r=await c.match(new Request(new URL(EMB,location.href).href)),q=await c.match(new Request(new URL(IDS,location.href).href));if(!r||!q)throw new Error("not set up");emb=new Float32Array(await r.arrayBuffer());ids=await q.json()}
 function ensure(){if(imgS&&emb)return Promise.resolve();if(ensP)return ensP;
   ensP=(async()=>{const ort=await loadOrt();await loadIds();
@@ -56,6 +67,8 @@ async function identify0(canvas){await ensure();const ort=window.ort;const x=pix
      which only narrow things to the genus). */
   const M=spIdx();const best=new Float32Array(M.n).fill(-1e9),bst=new Int32Array(M.n).fill(-1);
   for(let i=0;i<N;i++){const j=M.sp[i];const q=M.st[i];const l=q?lg[i]-(q.endsWith("~")?STAGE_PEN*1.6:STAGE_PEN):lg[i];if(l>best[j]){best[j]=l;bst[j]=i}}
+  /* the photo-trained row decides; the label (or its best life stage) only leans on it */
+  if(HD&&ids===HD.ids){for(let j=0;j<M.n;j++){const h=HD.at.get(+M.ids[j]);if(h==null){best[j]=-1e9;continue}let d=0;const o=h*D;for(let k=0;k<D;k++)d+=HD.w[o+k]*uv[k];best[j]=HD.T*(d*HD.s[h]+HD.b[h]+HD.a*best[j])}}
   memNudge(uv,M,best);
   for(let j=0;j<M.n;j++)if(best[j]>mx)mx=best[j];let z=0;const e=new Float32Array(M.n);for(let j=0;j<M.n;j++){e[j]=Math.exp(best[j]-mx);z+=e[j]}
   const res=[];for(let j=0;j<M.n;j++){const i=bst[j];res.push({id:M.ids[j],score:e[j]/z,stage:M.st[i]||null})}res.sort((a,b)=>b.score-a.score);return res}
@@ -87,7 +100,7 @@ function spIdx(){if(spM&&spFor===ids)return spM;const map=new Map(),sp=new Int32
   spM={n:out.length,ids:out,sp,st};spFor=ids;return spM}
 /* later species-list updates: embed only the labels this phone doesn't have yet (one text-model download, ~128 MB) */
 let missP=null;
-async function missing(){if(!ready())return [];if(missP)return missP;missP=(async()=>{try{await loadIds();const T=await (await fetch("cam/label_tokens.json",{cache:"no-cache"})).json();const have=new Set(ids);const out=[];T.ids.forEach((id,i)=>{if(!have.has(id))out.push([id,T.tok[i]])});return out}catch(e){return []}})();return missP}
+async function missing(){if(!ready()||HD)return [];if(missP)return missP;missP=(async()=>{try{await loadIds();if(HD&&ids===HD.ids)return [];const T=await (await fetch("cam/label_tokens.json",{cache:"no-cache"})).json();const have=new Set(ids);const out=[];T.ids.forEach((id,i)=>{if(!have.has(id))out.push([id,T.tok[i]])});return out}catch(e){return []}})();return missP}
 async function update(onP){const miss=await missing();if(!miss.length)return 0;const ort=await loadOrt();if(ensP)try{await ensP}catch(e){}if(imgS){try{await imgS.release()}catch(e){}imgS=null}const c=await caches.open(CACHE);
   let tb=await fetchBytes(TXT,onP,"Downloading the label model");onP&&onP("Loading the label model (1-3 min, keep the screen on)",1);
   let ts=await ort.InferenceSession.create(tb,SO);tb=null;const D=512,N=miss.length,E2=new Float32Array(N*D);const B=8;
