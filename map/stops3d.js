@@ -102,13 +102,14 @@ function setup(canvas,id,o){const S=window.PetLib3D,K=S.K,LMK=String(id).startsW
   return {gl,m,sc,cam,G,B,th,fit}}
 /* these two are built with a visiting insect from the other file */
 const BUGGY=new Set([56851,57137]);const need=async id=>{await load();if(BUGGY.has(+id)&&!window.PetLib3D.list[52158])await js("../pets3d/bugs.js")};
-async function view(canvas,id,o={}){await need(id);const v=setup(canvas,id,o),{gl,m,sc,cam,G,B}=v;const M=motes(o.mote||"#ffe7a3");sc.add(M.o);let W=0,H=0,dead=false,raf=0,last=0,t=5,turn=v.th,vel=0,slow=0,px=Math.min(devicePixelRatio||1,2);
+async function view(canvas,id,o={}){await need(id);const v=setup(canvas,id,o),{gl,m,sc,cam,G,B}=v;const M=motes(o.mote||"#ffe7a3");sc.add(M.o);let W=0,H=0,dead=false,raf=0,last=0,t=5,turn=v.th,vel=0,slow=0,px=Math.min(devicePixelRatio||1,2),held=false,pend=0;
   const step=now=>{if(dead)return;raf=requestAnimationFrame(step);const dt=last?Math.min(.05,(now-last)/1000):.016;const real=last?now-last:16;last=now;
     if(canvas.clientWidth!==W||canvas.clientHeight!==H){W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;gl.setPixelRatio(px);gl.setSize(W,H,false);cam.aspect=W/H;v.fit()}
     slow=slow*.95+(real>34?1:0)*.05;if(slow>.7&&px>1){px=1;W=0;slow=0}
-    t+=dt;turn+=vel*dt;vel*=Math.pow(.04,dt);G.rotation.y=turn;m.update(t,dt);M.step(dt);gl.render(sc,cam)};
+    /* only ever turns around the upright axis; a flick keeps spinning and slows down by itself */
+    t+=dt;let d=pend;pend=0;if(!held){d+=vel*dt;vel*=Math.pow(.42,dt);if(Math.abs(vel)<.12)vel=0}turn+=d;G.rotation.y=turn;if(d&&o.spin)o.spin(Math.abs(d));m.update(t,dt);M.step(dt);gl.render(sc,cam)};
   raf=requestAnimationFrame(step);canvas.addEventListener("webglcontextlost",()=>{dead=true;cancelAnimationFrame(raf);if(o.lost)o.lost()});
-  return {drag(dx){turn+=dx*.012;vel=dx*.35},motes(n){M.spawn(n,B.max.y,Math.max(B.max.x,.8))},act(){if(!m.acting)m.act()},dispose(){if(dead&&!gl)return;dead=true;cancelAnimationFrame(raf);free(sc);gl.dispose();try{gl.forceContextLoss()}catch(e){}}}}
+  return {hold(){held=true;vel=0},drag(dx){pend+=dx*.012},fling(v){held=false;vel=Math.max(-17,Math.min(17,v*.012))},get turn(){return turn},motes(n){M.spawn(n,B.max.y,Math.max(B.max.x,.8))},act(){if(!m.acting)m.act()},dispose(){if(dead&&!gl)return;dead=true;cancelAnimationFrame(raf);free(sc);gl.dispose();try{gl.forceContextLoss()}catch(e){}}}}
 /* one still picture, used by the build to make the marker images */
 async function still(id,size,o={}){await need(id);const c=document.createElement("canvas");const v=setup(c,id,Object.assign({keep:true,q:1,pad:1.02},o));v.gl.setPixelRatio(1);v.gl.setSize(size,size,false);v.fit();v.G.rotation.y=v.th;v.m.update(6,.016);v.gl.render(v.sc,v.cam);const u=c.toDataURL("image/png");free(v.sc);v.gl.dispose();v.gl.forceContextLoss();return u}
 window.NGS3={load,view,still,LM};
