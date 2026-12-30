@@ -70,6 +70,7 @@ const CLUE=.55;
 function clues(f){const o=pl();const out=[];for(const [k,x] of Object.entries(o.r)){if(x.id||x.ok||x.no||x.la==null&&!x.pj||!x.sp||!x.sp[0])continue;if(x.sp[0][1]<CLUE)continue;if(f&&!f(x))continue;out.push(Object.assign({k},x))}return out.sort((a,b)=>b.t-a.t)}
 function cluesAt(p){const q=pos(p);return clues(x=>x.pj===p.id||x.la!=null&&dist(x.la,x.lo,q.la,q.lo)<=q.r+6)}
 function settle(k,id){const o=pl();const x=o.r[k];if(!x)return null;if(id)x.ok=+id;else x.no=1;x.u=Date.now();plPut(o);return x}
+const plSpots=id=>Object.values(pl().r).filter(x=>!x.nmh&&!x.bad&&x.mh&&+(x.ok||x.id||0)===+id).map(x=>x.mh[0][0]);
 /* microhabitats: what notes, tags and photos say this place is made of */
 function ground(p,V){const c={};const add=(k,w)=>{if(k)c[k]=(c[k]||0)+w};for(const v of V)for(const m of v.mh)if(!String(m).startsWith("x:"))add(m,1);const N=window.NGN;if(N&&N.parse)for(const v of V)for(const t of v.tx)try{for(const m of N.parse(t,0).mh)add(m,1)}catch(e){}
   const q=pos(p);for(const x of Object.values(pl().r))if(!x.nmh&&(x.pj===p.id||x.la!=null&&dist(x.la,x.lo,q.la,q.lo)<=q.r+6))for(const [m,s] of x.mh||[])add(m,.6*s);
@@ -86,5 +87,5 @@ function daily(name,force){const now=Date.now();let lt=0;for(const e of LSget("f
   const o={day:d0.toDateString(),at:now,lines};if(lines.length||force)LSset("fj-learned",o);return o}
 /* visits as observations for the species cards (notes.js collect). The first sighting is also a map find, so it isn't counted twice. */
 function obs(){const out=[];const L=LSget("fm_log",[]);for(const p of all()){const q=pos(p);for(const v of p.v||[])for(const x of v.n||[]){if(L.some(e=>e.pj===p.id&&e.t===v.t&&+e.id===+x[0]))continue;out.push({sid:+x[0],ts:v.t,la:q.la,lo:q.lo,text:"",ob:{n:+x[1]},src:"pj",ref:p.id+"-"+v.t})}}return out}
-window.NGP={all,get,save,del,pos,at,visits,stats,rate,patterns,know,night,damp,pl,plPut,clues,cluesAt,settle,ground,daily,obs,dist,CLUE};
+window.NGP={all,get,save,del,pos,at,visits,stats,rate,patterns,know,night,damp,pl,plPut,clues,cluesAt,plSpots,settle,ground,daily,obs,dist,CLUE};
 })();
