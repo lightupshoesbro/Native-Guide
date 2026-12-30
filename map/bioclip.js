@@ -15,7 +15,7 @@ let ortP=null,imgS=null,emb=null,ids=null;
    cam/text_v2.bin  = the label vectors for every species and life stage (int8), so nothing has to be "taught" or downloaded for new species;
    cam/heads_v2.bin = one classifier row per species, trained on real iNaturalist photos (see field-map-camera.md for how, and the held-out test);
    cam/cam_v2.json  = ids, scales and settings. If any of them can't load, the old label-only way still works. */
-const D2="?v=1";let HD=null,hdP=null;
+const D2="?v=2";let HD=null,hdP=null;
 function loadHeads(){if(HD)return Promise.resolve(HD);if(hdP)return hdP;hdP=(async()=>{const g=async(u,k)=>{const r=await fetch(u+D2);if(!r.ok)throw new Error(u);return r[k]()};
     const [J,tb,hb]=await Promise.all([g("cam/cam_v2.json","json"),g("cam/text_v2.bin","arrayBuffer"),g("cam/heads_v2.bin","arrayBuffer")]);const D=512;
     if(tb.byteLength!==J.ids.length*D||hb.byteLength!==J.sp.length*(D+8))throw new Error("size");
@@ -68,10 +68,10 @@ async function identify0(canvas){await ensure();const ort=window.ort;const x=pix
   const M=spIdx();const best=new Float32Array(M.n).fill(-1e9),bst=new Int32Array(M.n).fill(-1);
   for(let i=0;i<N;i++){const j=M.sp[i];const q=M.st[i];const l=q?lg[i]-(q.endsWith("~")?STAGE_PEN*1.6:STAGE_PEN):lg[i];if(l>best[j]){best[j]=l;bst[j]=i}}
   /* the photo-trained row decides; the label (or its best life stage) only leans on it */
-  if(HD&&ids===HD.ids){for(let j=0;j<M.n;j++){const h=HD.at.get(+M.ids[j]);if(h==null){best[j]=-1e9;continue}let d=0;const o=h*D;for(let k=0;k<D;k++)d+=HD.w[o+k]*uv[k];best[j]=HD.T*(d*HD.s[h]+HD.b[h]+HD.a*best[j])}}
+  if(HD&&ids===HD.ids){for(let j=0;j<M.n;j++){const h=HD.at.get(typeof M.ids[j]==="string"?M.ids[j]:+M.ids[j]);if(h==null){best[j]=-1e9;continue}let d=0;const o=h*D;for(let k=0;k<D;k++)d+=HD.w[o+k]*uv[k];best[j]=HD.T*(d*HD.s[h]+HD.b[h]+HD.a*best[j])}}
   memNudge(uv,M,best);
   for(let j=0;j<M.n;j++)if(best[j]>mx)mx=best[j];let z=0;const e=new Float32Array(M.n);for(let j=0;j<M.n;j++){e[j]=Math.exp(best[j]-mx);z+=e[j]}
-  const res=[];for(let j=0;j<M.n;j++){const i=bst[j];res.push({id:M.ids[j],score:e[j]/z,stage:M.st[i]||null})}res.sort((a,b)=>b.score-a.score);return res}
+  const res=[];for(let j=0;j<M.n;j++){const i=bst[j];res.push({id:M.ids[j],score:e[j]/z,stage:M.st[i]||null})}ownMerge(res);res.sort((a,b)=>b.score-a.score);return res}
 /* ---------- memory of your own photos (Dec 30 2026) ----------
    The model itself never changes. For each photo whose species you confirmed, the phone keeps the picture's 512-number summary, and a new photo that looks
    like one of them gives that species a small lift (Tip-Adapter: exp(-5.5*(1-similarity))). The lift is capped (at most about 4x the odds) and only touches species
@@ -94,9 +94,15 @@ async function scene(canvas){const v=VEC.get(canvas);if(!v)return null;if(!scP)s
   const M=await scP;if(!M)return null;const s=M.k.map((_,j)=>{let d=M.b[j];for(let i=0;i<512;i++)d+=M.W[j*512+i]*v[i];return d});const mx=Math.max(...s);let z=0;const e=s.map(x=>{const q=Math.exp(x-mx);z+=q;return q});const i=s.indexOf(mx),p=e[i]/z;
   return SCMIN[M.k[i]]&&p>=SCMIN[M.k[i]]?[[M.k[i],Math.round(p*100)/100]]:[]}
 async function memPrune(keep){await memLoad();const n=mem.length;mem=mem.filter(x=>keep.get(x.k)===x.id);if(mem.length!==n)await memSave();return mem.length}
+/* droppings ("296456:frass") and second looks of one entry ("47684:alt1") have their own photo-trained row, because they look nothing like the animal or the main look.
+   Once the odds are worked out they fold back into their species, which then says it was matched by its droppings. */
+const OWNROW=/:(frass~?|alt\d)$/;
+function ownMerge(res){const at=new Map();for(const x of res)if(typeof x.id!=="string")at.set(+x.id,x);const top=new Map();
+  for(let i=res.length-1;i>=0;i--){const x=res[i];if(typeof x.id!=="string")continue;const k=x.id.indexOf(":"),b=at.get(+x.id.slice(0,k)),sg=x.id.slice(k+1);res.splice(i,1);if(!b)continue;
+    const m=top.has(b)?top.get(b):b.score;if(x.score>m){top.set(b,x.score);b.stage=/^frass/.test(sg)?sg:null}else top.set(b,m);b.score+=x.score}}
 const STAGE_PEN=0.6;let spM=null,spFor=null;
 function spIdx(){if(spM&&spFor===ids)return spM;const map=new Map(),sp=new Int32Array(ids.length),st=new Array(ids.length),out=[];
-  ids.forEach((raw,i)=>{let id=raw,stg=null;if(typeof raw==="string"){const k=raw.indexOf(":");id=+raw.slice(0,k);stg=raw.slice(k+1)}let j=map.get(id);if(j==null){j=out.length;out.push(id);map.set(id,j)}sp[i]=j;st[i]=stg});
+  ids.forEach((raw,i)=>{let id=raw,stg=null;if(typeof raw==="string"&&!OWNROW.test(raw)){const k=raw.indexOf(":");id=+raw.slice(0,k);stg=raw.slice(k+1)}let j=map.get(id);if(j==null){j=out.length;out.push(id);map.set(id,j)}sp[i]=j;st[i]=stg});
   spM={n:out.length,ids:out,sp,st};spFor=ids;return spM}
 /* later species-list updates: embed only the labels this phone doesn't have yet (one text-model download, ~128 MB) */
 let missP=null;
