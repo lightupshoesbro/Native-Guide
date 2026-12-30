@@ -171,6 +171,7 @@ function digest(id){const all=collect();const mine=all.filter(x=>x.sid===id);con
     if(ob.wx&&ob.wx.t!=null)D.temps.push(ob.wx.t);if(x.text||x.ob){const h=hourW(d.getHours());D.hours[h]=(D.hours[h]||0)+1;D.months[d.getMonth()]=(D.months[d.getMonth()]||0)+1}
     for(const r of (ob.rel||[]).concat(p.rel)){if(r.r==="eaten")addRel(D.inn,{r:"eats",id:r.id,tx:r.tx,g:r.g,st:r.st},x);else addRel(D.out,r,x)}
     for(const y of all)if(y.sid!==id&&near(x,y)){const w=D.with.get(y.sid)||{n:0,ts:0};w.n++;w.ts=Math.max(w.ts,y.ts);D.with.set(y.sid,w)}}
+  /* confirmed photos also show where it sits (leaf or flower), when the note didn't say */if(window.NGP&&NGP.plSpots)try{for(const m of NGP.plSpots(id)){D.mh[m]=(D.mh[m]||0)+1;D.mhp=(D.mhp||0)+1}}catch(e){}
   /* what other species' notes say about this one */
   for(const y of all){if(y.sid===id)continue;const p=parse(allText(y),y.sid);for(const r of ((y.ob||{}).rel||[]).concat(p.rel)){
     const hit=r.id===id||(r.g&&G&&r.g===G[2]&&mine.some(x=>near(x,y)));if(!hit)continue;
@@ -186,7 +187,7 @@ function digestHTML(id){const D=digest(id);const s=sp(id)||{};const k=s.k||"a";c
   const spB=(r)=>r.id?`<button class="obsp" data-sp="${r.id}">${esc(nm(r.id))}</button>`:`<span class="obpill">${esc(r.tx)}</span>`;const stW=(x,inn)=>x.st?(inn?` <small>(eating its ${x.st==="eggs"?"eggs":"young"})</small>`:` <small>(${esc(lab(STAGE,x.st).toLowerCase())})</small>`):"";
   const rows=[];const day=t=>new Date(t).toLocaleDateString([], {month:"short",day:"numeric"});
   if(D.pops.length)rows.push(["🪺","Populations",D.pops.sort((a,b)=>b.ts-a.ts).slice(0,4).map(p=>`<div class="obline"><b>${esc(COUNTW[p.n].replace(/^./,c=>c.toUpperCase()))}</b>${p.mh&&p.mh.length?", "+esc(p.mh.map(m=>mhL(id,m).toLowerCase()).join(", ")):""}<small>${aname(p.area)?esc(aname(p.area))+" · ":""}${day(p.ts)}</small>${trendHTML(p.key)}</div>`).join("")]);
-  if(Object.keys(D.mh).length)rows.push(["📍","Where you find it",`<div class="obpills">${top(D.mh,c=>mhL(id,c),6)}</div>`]);
+  if(Object.keys(D.mh).length)rows.push(["📍","Where you find it",`<div class="obpills">${top(D.mh,c=>mhL(id,c),6)}</div>${D.mhp?`<small>${D.mhp===1?"One of these was":D.mhp+" of these were"} read from your photos</small>`:""}`]);
   const cond=[];if(D.temps.length){const a=Math.min(...D.temps),b=Math.max(...D.temps);cond.push(a===b?a+"°F":a+"–"+b+"°F")}
   if(Object.keys(D.hours).length)cond.push(Object.entries(D.hours).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(" and "));
   if(Object.keys(D.months).length)cond.push(Object.keys(D.months).map(m=>MON[m]).join(", "));if(cond.length)rows.push(["🌡","Conditions",`<div class="obpills">${cond.map(c=>`<span class="obpill">${esc(c)}</span>`).join("")}</div>`]);

@@ -74,6 +74,12 @@ function memNudge(uv,M,best){if(!mem.length)return;const by=new Map();for(const 
   for(const [id,L] of by){const j=M.at.get(+id);if(j==null||best[j]<-1e8)continue;L.sort((a,b)=>b-a);best[j]+=Math.min(1.4,L.slice(0,3).reduce((a,b)=>a+b,0))}}
 async function remember(id,k,canvas){const v=canvas&&VEC.get(canvas);if(!v)return false;await memLoad();mem=mem.filter(x=>x.k!==k);mem.push({id:+id,k,v:Float32Array.from(v)});
   const same=mem.filter(x=>x.id===+id);if(same.length>12)mem.splice(mem.indexOf(same[0]),1);if(mem.length>700)mem.shift();await memSave();return true}
+/* what an insect or spider is sitting on, read from the same 512 numbers. A small classifier (cam/scene_v1.json) trained on 594 of the app's own photos,
+   labelled by eye. Cross-checked on photos it hadn't seen: leaf 72 of 76 right at 70%+, flower 87 of 92 at 55%+. Soil, wood and litter came out too shaky to use, so it stays quiet about them. */
+let scP=null;const SCMIN={leaf:.7,flower:.55};
+async function scene(canvas){const v=VEC.get(canvas);if(!v)return null;if(!scP)scP=fetch("cam/scene_v1.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const b=atob(j.w);return {k:j.k,b:j.b,W:Float32Array.from(b,ch=>((ch.charCodeAt(0)<<24)>>24)*j.s)}}).catch(()=>{scP=null;return null});
+  const M=await scP;if(!M)return null;const s=M.k.map((_,j)=>{let d=M.b[j];for(let i=0;i<512;i++)d+=M.W[j*512+i]*v[i];return d});const mx=Math.max(...s);let z=0;const e=s.map(x=>{const q=Math.exp(x-mx);z+=q;return q});const i=s.indexOf(mx),p=e[i]/z;
+  return SCMIN[M.k[i]]&&p>=SCMIN[M.k[i]]?[[M.k[i],Math.round(p*100)/100]]:[]}
 async function memPrune(keep){await memLoad();const n=mem.length;mem=mem.filter(x=>keep.get(x.k)===x.id);if(mem.length!==n)await memSave();return mem.length}
 const STAGE_PEN=0.6;let spM=null,spFor=null;
 function spIdx(){if(spM&&spFor===ids)return spM;const map=new Map(),sp=new Int32Array(ids.length),st=new Array(ids.length),out=[];
@@ -96,6 +102,6 @@ async function update(onP){const miss=await missing();if(!miss.length)return 0;c
 /* give the camera model's memory back (about 200 MB). Freeing the session alone leaves the WebAssembly heap at its full size, so the runtime goes too; the next ID loads both again from the phone's copy */
 let updating=0;
 async function release(){if(!imgS||ensP||using||updating)return false;const s=imgS;imgS=null;emb=null;ids=null;spM=null;spFor=null;missP=null;try{await s.release()}catch(e){}if(!imgS&&!ensP&&!using&&!updating){window.ort=undefined;ortP=null}return true}
-window.FM_CAM={get ready(){return ready()},get loaded(){return !!(imgS&&emb)},warm:()=>ensure(),vec:c=>VEC.get(c)||null,remember,memLoad,memPrune,get memory(){return {photos:mem.length,species:new Set(mem.map(x=>x.id)).size,keys:mem.map(x=>x.k)}},release,setup:async f=>{updating++;try{return await setup(f)}finally{updating--}},missing,update:async f=>{updating++;try{return await update(f)}finally{updating--}},async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
+window.FM_CAM={get ready(){return ready()},get loaded(){return !!(imgS&&emb)},warm:()=>ensure(),vec:c=>VEC.get(c)||null,scene,remember,memLoad,memPrune,get memory(){return {photos:mem.length,species:new Set(mem.map(x=>x.id)).size,keys:mem.map(x=>x.k)}},release,setup:async f=>{updating++;try{return await setup(f)}finally{updating--}},missing,update:async f=>{updating++;try{return await update(f)}finally{updating--}},async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
 window.FM_ID=async function(canvas){if(!ready())return null;return identify(canvas)};
 })();
