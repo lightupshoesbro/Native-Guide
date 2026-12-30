@@ -20,7 +20,7 @@ const calm=()=>{try{return matchMedia("(prefers-reduced-motion:reduce)").matches
 
 /* ---------- the list ---------- */
 let mine=LS.get(MINE,[]),got=LS.get(DONE,{});if(!Array.isArray(mine))mine=[];
-const FIX=DATA.p.filter(p=>SP[p[0]]).map(([id,la,lo,n,v,ym])=>({key:"p"+id+"@"+la.toFixed(4)+","+lo.toFixed(4),pl:id,la,lo,n,v,ym,m:id,name:sN(id)}))
+const FIX=DATA.p.filter(p=>SP[p[0]]).map(([id,la,lo,n,v,ym])=>({key:"p"+id+"@"+la.toFixed(4)+","+lo.toFixed(4),pl:id,la,lo,n,v,ym,m:id,pn:sN(id),name:sN(id)+" Marker"/* so a stop isn't mistaken for the map's own plant markers */}))
   .concat(DATA.l.map(([k,n,la,lo])=>({key:"l"+k+"@"+la.toFixed(4)+","+lo.toFixed(4),k,la,lo,m:"L:"+k,name:n?cap(n):UNN[k]||KINDS[k][0]})));
 let ALL=[];
 function rebuild(){ALL=FIX.concat(mine.filter(o=>o&&KINDS[o.k]&&o.la!=null).map(o=>({key:o.id,k:o.k,la:o.la,lo:o.lo,m:"L:"+o.k,name:o.n||KINDS[o.k][0],own:o})));GR.clear();ALL.forEach(s=>{const k=Math.floor(s.la/.002)+"_"+Math.floor(s.lo/.002);if(!GR.has(k))GR.set(k,[]);GR.get(k).push(s)});lk.clear();memo=""}
@@ -44,7 +44,7 @@ let memo="",byPlant=new Map(),byStop=new Map();
 function learn(){const l=LOG[LOG.length-1],k=LOG.length+"|"+(l?l.t+"|"+l.la:"")+"|"+ALL.length;if(k===memo)return;memo=k;byPlant=new Map();byStop=new Map();
   for(const e of LOG){if(!real(e)||sK(e.id)==="p")continue;for(const [s] of around(e.la,e.lo,AREA)){let m=byStop.get(s.key);if(!m)byStop.set(s.key,m=new Set());m.add(+e.id);if(s.pl){let q=byPlant.get(s.pl);if(!q)byPlant.set(s.pl,q=new Map());let w=q.get(+e.id);if(!w)q.set(+e.id,w=new Set());w.add(s.key)}}}}
 function calc(C){C.st=null;learn();if(!byStop.size||S.la==null)return;const M=new Map();const put=(id,v,ic,tx)=>{const o=M.get(id);if(!o||v>o.v)M.set(id,{v,ic,tx})};
-  for(const [s] of around(S.la,S.lo,C.R)){if(s.pl){const q=byPlant.get(s.pl);if(q)for(const [id,w] of q){const n=w.size-(w.has(s.key)?1:0);if(n>0)put(id,Math.min(.12,.04+.03*n),"🌿",`You've found it at ${n===1?"another":n+" other"} ${s.name} patch${n===1?"":"es"}`)}}
+  for(const [s] of around(S.la,S.lo,C.R)){if(s.pl){const q=byPlant.get(s.pl);if(q)for(const [id,w] of q){const n=w.size-(w.has(s.key)?1:0);if(n>0)put(id,Math.min(.12,.04+.03*n),"🌿",`You've found it at ${n===1?"another":n+" other"} ${s.pn} patch${n===1?"":"es"}`)}}
     for(const t of links(s)){const m=byStop.get(t.key);if(m)for(const id of m)if(!(byStop.get(s.key)||new Set()).has(id))put(id,.07,"🌿",`You found it at ${t.name}, right next to this area`)}}
   if(M.size)C.st=M}
 /* a nudge, never more than 12% */
@@ -65,7 +65,7 @@ function draw(){const map=X.map;if(!map||!map.getSource)return;if(!on()||map.get
       /* a plant marker or a find on the same spot stays visible beside it */
       m={s,el,m:new maplibregl.Marker({element:el,anchor:"bottom",offset:s.pl?[-22,3]:[0,4],pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat([s.lo,s.la]).addTo(map)};
       const f=box.querySelector(".maplibregl-marker:not(.stopm)");if(f)box.insertBefore(el,f);MK.set(k,m)}
-    const d=isDone(s),r=inRange(s);const cl=(d?"done":"")+(r?" near":"");if(m.cl!==cl){m.cl=cl;m.el.classList.toggle("done",d);m.el.classList.toggle("near",r);m.el.setAttribute("aria-label",`${s.name}${s.pl?" patch":""}, ${s.wx?"weather drop":"map stop"}${d?", gathered today":r?", in range":""}`)}}
+    const d=isDone(s),r=inRange(s);const cl=(d?"done":"")+(r?" near":"");if(m.cl!==cl){m.cl=cl;m.el.classList.toggle("done",d);m.el.classList.toggle("near",r);m.el.setAttribute("aria-label",`${s.name}, ${s.wx?"weather drop":"map stop"}${d?", gathered today":r?", in range":""}`)}}
   const W=[...want.values()];ring(W.filter(s=>!s.wx&&(inRange(s)||V&&V.s===s))[0]||null,z>=16?W:[])}
 /* area circles: the markers keep one size at every zoom, so the circle on the ground is what shows how far a stop reaches. Close up, every stop has a
    faint one; the stop you're at gets a stronger one, joined to the ones it touches */
@@ -88,7 +88,7 @@ const SKY=`<svg class="sthill" viewBox="0 0 390 120" preserveAspectRatio="none" 
 const PET=12;const petals=()=>`<svg class="stpet" viewBox="-60 -60 120 120" aria-hidden="true">${Array.from({length:PET},(_,i)=>`<g transform="rotate(${i*360/PET})"><path d="M0-34c7-6 7-17 0-22-7 5-7 16 0 22z"/></g>`).join("")}</svg>`;
 function close(){if(!V)return;const v=V;V=null;try{v.gl&&v.gl.dispose()}catch(e){}v.dead=true;v.el.remove();ringK="?";later()}
 function open(key){const s=ALL.find(x=>x.key===key)||(WX()&&WX().find(key));if(!s)return;close();fx("tap");const el=document.createElement("div");el.id="stv";el.className=(document.body.dataset.light==="night"||s.wx==="night"?"night":"")+(s.wx?" wxp wx-"+s.wx:"");el.setAttribute("role","dialog");el.setAttribute("aria-label",s.name);
-  el.innerHTML=`<div class="stsc">${SKY}<img class="stph" alt="" src="${img(s)}"><canvas></canvas><button type="button" class="stx" aria-label="Close">✕</button><div class="stt"><h2>${esc(s.name)}</h2><p>${s.pl?`<i>${esc(sS(s.pl))}</i> · native patch`:s.wx?esc(WX().KIND[s.wx].s):esc(KINDS[s.k][0])}</p></div><div class="stm"></div><div class="stfly" aria-live="polite"></div></div><div class="stb"></div>`;
+  el.innerHTML=`<div class="stsc">${SKY}<img class="stph" alt="" src="${img(s)}"><canvas></canvas><button type="button" class="stx" aria-label="Close">✕</button><div class="stt"><h2>${esc(s.name)}</h2><p>${s.pl?`<i>${esc(sS(s.pl))}</i> · native plant stop`:s.wx?esc(WX().KIND[s.wx].s):esc(KINDS[s.k][0])}</p></div><div class="stm"></div><div class="stfly" aria-live="polite"></div></div><div class="stb"></div>`;
   document.body.appendChild(el);const v=V={s,el,k:0,gl:null,busy:false};const cv=el.querySelector("canvas");el.querySelector(".stx").onclick=close;
   v.range=()=>{const st=isDone(s)?"done":s.wx&&WX().gone(s)?"gone":inRange(s)?"in":"out";const d=Math.round(Math.max(0,far(s)-RANGE));const tx=st+(st==="out"?S.demo||S.la==null?"x":d:"")+(v.got?"g":"")+(v.plain?"p":"");if(v.tx===tx)return;v.tx=tx;meter(v,st,d)};
   v.range();body(v);later();
@@ -112,7 +112,7 @@ function gather(v){const s=v.s;if(v.busy||isDone(s)||!inRange(s))return;v.busy=t
   let r={xp:0,got:[]},t=tnow();
   if(s.wx){try{r=WX().gather(s,B)||r}catch(e){console.error("weather drop",e)}}
   else{got=LS.get(DONE,{});const g=got[s.key]||{n:0};const n0=Object.values(got).filter(x=>x.t&&new Date(x.t).toDateString()===today()).length;g.n++;g.t=tnow();got[s.key]=g;t=g.t;LS.set(DONE,got);
-  try{r=B.grant({src:s.pl?`a ${s.name} patch`:s.name,why:"Map stop",xp:s.pl?8:5,items:n0<DAYFULL||Math.random()<.5?1:0,weights:s.pl?[82,17,1]:[85,15,0],seed:s.pl?.05:.03,plant:1})}catch(e){console.error("stop reward",e)}}
+  try{r=B.grant({src:s.pl?`a ${s.pn} patch`:s.name,why:"Map stop",xp:s.pl?8:5,items:n0<DAYFULL||Math.random()<.5?1:0,weights:s.pl?[82,17,1]:[85,15,0],seed:s.pl?.05:.03,plant:1})}catch(e){console.error("stop reward",e)}}
   try{const W=P.__FJ&&P.__FJ.WALK;if(W){W.stopL=W.stopL||[];W.stopL.push({t,la:s.la,lo:s.lo,n:s.name,i:s.pl||s.k,sub:r.got.map(x=>B.name(x)).join(", ")||`+${r.xp} XP`});W.xp=(W.xp||0)+r.xp}}catch(e){}
   try{if(P.fjWR)P.fjWR(s.wx?"🌈":"🌼",s.name)}catch(e){}
   v.got=true;if(v.gl){v.gl.act();v.gl.motes(26)}fx("find");const f=v.el.querySelector(".stfly");const pic=x=>{if(x.ty==="item"){try{return `<img alt="" src="${esc(B.pic(x.k))}">`}catch(e){}}return x.ty==="seed"?'<span class="stseed"></span>':x.ty==="egg"?'<span class="stseed e"></span>':"<span>★</span>"};
@@ -123,20 +123,20 @@ function body(v){const s=v.s,b=v.el.querySelector(".stb"),y=v.el.scrollTop;if(s.
   const ob=s.pl?(X.peakTxt(s.pl)||""):"";const near=!s.pl&&around(s.la,s.lo,400).filter(x=>x[0].pl).slice(0,3)||[];
   const notes=F.filter(e=>e.note).slice(0,3),ph=F.filter(e=>e.ph||(e.xph&&e.xph.length)).slice(0,8);
   b.innerHTML=`<div class="stact"><button type="button" data-a="log">Log a find here</button>${s.pl?`<button type="button" data-a="see">I can see it</button>`:""}<button type="button" data-a="trk">Track it</button></div>
-   <section><h3>${s.pl?"About this patch":"About this place"}</h3><p>${s.pl?`${esc(s.name)} was logged ${s.n===1?"once":s.n+" times"} within about 45 m of here on iNaturalist, most recently in ${ymT(s.ym)}. ${s.v>1?"It keeps being seen, so it's a good bet it's still here.":"Is it still here? Tell the map if you see it."}`:esc(KINDS[s.k][1])}</p>${ob?`<p class="sts">Most often logged in ${esc(ob)}.</p>`:""}${s.pl===51080?`<p class="stw"><b>Poison oak causes a rash.</b> Look, but don't touch any part of it.</p>`:s.pl===58331?`<p class="stw"><b>Every part of sacred datura is poisonous.</b> Look, but don't touch your eyes or mouth after handling it.</p>`:""}</section>
+   <section><h3>${s.pl?"About this patch":"About this place"}</h3><p>${s.pl?`${esc(s.pn)} was logged ${s.n===1?"once":s.n+" times"} within about 45 m of here on iNaturalist, most recently in ${ymT(s.ym)}. ${s.v>1?"It keeps being seen, so it's a good bet it's still here.":"Is it still here? Tell the map if you see it."}`:esc(KINDS[s.k][1])}</p>${ob?`<p class="sts">Most often logged in ${esc(ob)}.</p>`:""}${s.pl===51080?`<p class="stw"><b>Poison oak causes a rash.</b> Look, but don't touch any part of it.</p>`:s.pl===58331?`<p class="stw"><b>Every part of sacred datura is poisonous.</b> Look, but don't touch your eyes or mouth after handling it.</p>`:""}</section>
    <section><h3>Found around here <small>${seen.size?`${seen.size} species`:""}</small></h3>${seen.size?`<div class="stfs">${[...seen.values()].slice(0,12).map(e=>`<button type="button" data-sp="${e.id}">${thumb(e.id)}<b>${esc(sN(e.id))}</b><small>${day(e.t)}</small></button>`).join("")}</div>`:`<p class="sts">Nothing yet. Finds, notes and photos you log within ${AREA} m show up here and help the map learn this spot.</p>`}
     ${ph.length?`<div class="stphs">${ph.map((e,i)=>`<button type="button" data-ph="${i}" aria-label="Your photo of ${esc(sN(e.id))}"></button>`).join("")}</div>`:""}${notes.map(e=>`<p class="stn">“${esc(e.note)}” <small>${esc(sN(e.id))}, ${day(e.t)}</small></p>`).join("")}</section>
    ${G.length?`<section><h3>Check it for</h3><div class="stl">${G.map(x=>`<button type="button" data-sp="${x[0]}">${thumb(x[0])}<span><b>${esc(sN(x[0]))}</b><small>${esc(REL[x[1]]||"uses it")}${x[2]>=.28?" · "+esc(X.oddsTxt(x[2]).toLowerCase()):""}</small></span></button>`).join("")}</div></section>`:""}
    ${L.length?`<section><h3>Touches ${L.length===1?"another stop":L.length+" other stops"}</h3><p class="sts">Their areas meet, so what you find at one also raises the odds a little at the next.</p>${rows(L.slice(0,4))}</section>`:""}
    ${near.length&&!L.length?`<section><h3>Native patches nearby</h3>${rows(near.map(x=>x[0]))}</section>`:""}
-   <div class="stft">${s.pl?`<button type="button" data-a="card">Open the ${esc(s.name)} card</button>`:""}${s.own?`<button type="button" data-a="edit">Rename or move</button><button type="button" class="rm" data-a="del">Remove this stop</button>`:""}${g&&g.n?`<p>You've gathered here ${g.n===1?"once":g.n+" times"}.</p>`:""}${!s.pl&&!s.own?`<p>Place from © OpenStreetMap contributors</p>`:""}</div>`;
+   <div class="stft">${s.pl?`<button type="button" data-a="card">Open the ${esc(s.pn)} card</button>`:""}${s.own?`<button type="button" data-a="edit">Rename or move</button><button type="button" class="rm" data-a="del">Remove this stop</button>`:""}${g&&g.n?`<p>You've gathered here ${g.n===1?"once":g.n+" times"}.</p>`:""}${!s.pl&&!s.own?`<p>Place from © OpenStreetMap contributors</p>`:""}</div>`;
   b.querySelectorAll("[data-sp]").forEach(x=>x.onclick=()=>X.openInfo(+x.dataset.sp));b.querySelectorAll("[data-st]").forEach(x=>x.onclick=()=>open(x.dataset.st));
   b.querySelectorAll("[data-ph]").forEach(x=>{const e=ph[+x.dataset.ph];Promise.resolve(e.ph?X.photoURL(e.ph):X.xphURL(e.xph[0])).then(u=>{if(!u){x.remove();return}x.style.backgroundImage=`url("${u}")`;x.onclick=()=>X.viewPhoto(u,sN(e.id))}).catch(()=>x.remove())});
   b.querySelectorAll("[data-a]").forEach(x=>x.onclick=()=>{const a=x.dataset.a;const la=S.la!=null&&far(s)<=AREA*1.5&&!S.demo?S.la:s.la,lo=la===s.la?s.lo:S.lo;
     if(a==="log"){close();X.openLogSheet(la,lo);$("#card").classList.remove("hidden")}else if(a==="see"){close();X.confirmLog(s.pl,la,lo,X.near(la,lo));$("#card").classList.remove("hidden")}
     else if(a==="trk"){close();X.trackSet({la:s.la,lo:s.lo,n:s.name,key:"T"+s.key});S.follow=true;toast("Tracking "+s.name)}else if(a==="card")X.openInfo(s.pl);
     else if(a==="edit"){close();placer(s.own)}else if(a==="del"){if(!x.dataset.sure){x.dataset.sure=1;x.textContent="Tap again to remove it";return}mine=mine.filter(o=>o.id!==s.own.id);LS.set(MINE,mine);rebuild();close();toast("Stop removed. Your finds there are kept")}});v.el.scrollTop=y}
-const rows=L=>`<div class="stl">${L.map(t=>`<button type="button" data-st="${esc(t.key)}"><img alt="" src="${img(t)}"><span><b>${esc(t.name)}</b><small>${t.pl?"native patch":esc(KINDS[t.k][0].toLowerCase())}${isDone(t)?" · gathered today":""}</small></span></button>`).join("")}</div>`;
+const rows=L=>`<div class="stl">${L.map(t=>`<button type="button" data-st="${esc(t.key)}"><img alt="" src="${img(t)}"><span><b>${esc(t.name)}</b><small>${t.pl?"native plant stop":esc(KINDS[t.k][0].toLowerCase())}${isDone(t)?" · gathered today":""}</small></span></button>`).join("")}</div>`;
 const MO=["January","February","March","April","May","June","July","August","September","October","November","December"];const ymT=ym=>MO[ym%100-1]+" "+(2000+Math.floor(ym/100));
 
 /* ---------- adding your own: slide the map under the pin, choose a kind, place ---------- */
