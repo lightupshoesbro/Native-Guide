@@ -121,12 +121,12 @@ window.fjSugg=function(id){const s=D.sp[id];if(!s)return [];
 function findBack(){try{const d=JSON.parse(localStorage.getItem("ng-fdraft")||"null");return !!d&&Date.now()-(d.u||0)<30*60e3&&(d.n||0)<4}catch(e){return false}}
 /* ---------- Field Map as its own screen ---------- */
 function mapScreen(bg){let ov=document.getElementById("mapOv");if(!ov){ov=document.createElement("div");ov.id="mapOv";
-    ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation; camera; microphone; web-share"></iframe>`;
-    document.body.appendChild(ov);document.getElementById("mapBack").onclick=mapClose}
+    ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b><button type="button" class="ngmpill" data-ngm aria-label="App mode"></button></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation; camera; microphone; web-share"></iframe>`;
+    document.body.appendChild(ov);document.getElementById("mapBack").onclick=mapClose;if(window.NGM)NGM.paint()}
   if(bg===true)return;ov.classList.add("on");document.body.classList.add("mapon");fjAlertHide();chipUpd()}
 function mapClose(){const ov=document.getElementById("mapOv");if(!ov)return;fjDrainMap();ov.classList.remove("on");document.body.classList.remove("mapon");try{history.replaceState(null,"",location.pathname)}catch(e){}chipUpd()}
 /* the map keeps running in the background once it has had a GPS fix, so its alerts can show on any screen */
-setTimeout(()=>{try{if(localStorage.getItem("fm_gps")==="1"&&!document.getElementById("mapOv"))mapScreen(true)}catch(e){}},4000);
+setTimeout(()=>{try{if(localStorage.getItem("fm_gps")==="1"&&!document.getElementById("mapOv")&&!(window.NGM&&NGM.mode==="rec"))mapScreen(true)}catch(e){}},4000);
 /* ---------- walk step chip on the map screen ---------- */
 let chipRw=null,chipRwT=0;
 function chipEl(){let c=document.getElementById("walkChip");if(!c){c=document.createElement("button");c.id="walkChip";c.className="walkchip";c.setAttribute("aria-label","Back to your walk");
@@ -134,7 +134,7 @@ function chipEl(){let c=document.getElementById("walkChip");if(!c){c=document.cr
 function chipUpd(){let w=null;try{w=window.__FJ&&window.__FJ.walkNow()}catch(e){}const on=!!w&&document.body.classList.contains("mapon");const c=document.getElementById("walkChip");
   if(!on){if(c)c.classList.remove("show");return}const el=chipEl();el.classList.add("show");el.classList.toggle("paused",!!w.paused);
   if(chipRw&&Date.now()<chipRwT){el.classList.add("rw");el.innerHTML=`<span class="wci">${chipRw.ic}</span><small>${chipRw.t}</small>`}
-  else{chipRw=null;el.classList.remove("rw");const n=w.n;el.innerHTML=`<span class="wcn">${n>=10000?(n/1000).toFixed(1)+"k":n.toLocaleString()}</span><small>${w.paused?"paused":"steps"}</small>`}}
+  else{chipRw=null;el.classList.remove("rw");const n=w.n;const sg=n+"|"+!!w.paused;if(el.dataset.sg===sg&&el.querySelector(".wcn"))return;el.dataset.sg=sg;el.innerHTML=`<span class="wcn">${n>=10000?(n/1000).toFixed(1)+"k":n.toLocaleString()}</span><small>${w.paused?"paused":"steps"}</small>`}}
 window.addEventListener("fjwalk",e=>{chipRw=e.detail;chipRwT=Date.now()+15000;chipUpd()});
 setInterval(chipUpd,1000);
 /* ---------- map alerts on every other screen ---------- */

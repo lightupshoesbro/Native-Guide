@@ -46,7 +46,8 @@ function ensure(){if(imgS&&emb)return Promise.resolve();if(ensP)return ensP;
 function pixels(src){const S=224;const w=src.width,h=src.height,sc=S/Math.min(w,h);const rw=Math.round(w*sc),rh=Math.round(h*sc);
   const c=document.createElement("canvas");c.width=S;c.height=S;const g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(src,(S-rw)/2,(S-rh)/2,rw,rh);
   const d=g.getImageData(0,0,S,S).data;const f=new Float32Array(3*S*S);for(let i=0;i<S*S;i++)for(let ch=0;ch<3;ch++)f[ch*S*S+i]=(d[i*4+ch]/255-MEAN[ch])/STD[ch];return f}
-async function identify(canvas){await ensure();const ort=window.ort;const x=pixels(canvas);
+let using=0;async function identify(canvas){using++;try{return await identify0(canvas)}finally{using--}}
+async function identify0(canvas){await ensure();const ort=window.ort;const x=pixels(canvas);
   const out=await imgS.run({[imgS.inputNames[0]]:new ort.Tensor("float32",x,[1,3,224,224])});const v=out[imgS.outputNames[0]].data;const D=512;
   let s=0;for(let k=0;k<D;k++)s+=v[k]*v[k];s=Math.sqrt(s)||1;const N=ids.length;const uv=new Float32Array(D);for(let k=0;k<D;k++)uv[k]=v[k]/s;VEC.set(canvas,uv);if(!memP)memLoad();const lg=new Float32Array(N);let mx=-1e9;
   for(let i=0;i<N;i++){let d=0;const o=i*D;for(let k=0;k<D;k++)d+=emb[o+k]*v[k];lg[i]=100*d/s}
@@ -92,6 +93,9 @@ async function update(onP){const miss=await missing();if(!miss.length)return 0;c
   const all=new Float32Array(emb.length+E2.length);all.set(emb,0);all.set(E2,emb.length);const nids=ids.concat(miss.map(m=>m[0]));
   await c.put(new Request(new URL(EMB,location.href).href),new Response(all.buffer));await c.put(new Request(new URL(IDS,location.href).href),new Response(JSON.stringify(nids)));
   emb=all;ids=nids;missP=null;onP&&onP("Ready",1);return N}
-window.FM_CAM={get ready(){return ready()},get loaded(){return !!(imgS&&emb)},warm:()=>ensure(),vec:c=>VEC.get(c)||null,remember,memLoad,memPrune,get memory(){return {photos:mem.length,species:new Set(mem.map(x=>x.id)).size,keys:mem.map(x=>x.k)}},async release(){if(!imgS)return;if(ensP)try{await ensP}catch(e){}const s=imgS;imgS=null;try{await s.release()}catch(e){}},setup,missing,update,async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
+/* give the camera model's memory back (about 200 MB). Freeing the session alone leaves the WebAssembly heap at its full size, so the runtime goes too; the next ID loads both again from the phone's copy */
+let updating=0;
+async function release(){if(!imgS||ensP||using||updating)return false;const s=imgS;imgS=null;emb=null;ids=null;spM=null;spFor=null;missP=null;try{await s.release()}catch(e){}if(!imgS&&!ensP&&!using&&!updating){window.ort=undefined;ortP=null}return true}
+window.FM_CAM={get ready(){return ready()},get loaded(){return !!(imgS&&emb)},warm:()=>ensure(),vec:c=>VEC.get(c)||null,remember,memLoad,memPrune,get memory(){return {photos:mem.length,species:new Set(mem.map(x=>x.id)).size,keys:mem.map(x=>x.k)}},release,setup:async f=>{updating++;try{return await setup(f)}finally{updating--}},missing,update:async f=>{updating++;try{return await update(f)}finally{updating--}},async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
 window.FM_ID=async function(canvas){if(!ready())return null;return identify(canvas)};
 })();
