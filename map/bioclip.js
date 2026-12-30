@@ -48,15 +48,32 @@ function pixels(src){const S=224;const w=src.width,h=src.height,sc=S/Math.min(w,
   const d=g.getImageData(0,0,S,S).data;const f=new Float32Array(3*S*S);for(let i=0;i<S*S;i++)for(let ch=0;ch<3;ch++)f[ch*S*S+i]=(d[i*4+ch]/255-MEAN[ch])/STD[ch];return f}
 async function identify(canvas){await ensure();const ort=window.ort;const x=pixels(canvas);
   const out=await imgS.run({[imgS.inputNames[0]]:new ort.Tensor("float32",x,[1,3,224,224])});const v=out[imgS.outputNames[0]].data;const D=512;
-  let s=0;for(let k=0;k<D;k++)s+=v[k]*v[k];s=Math.sqrt(s)||1;const N=ids.length;const lg=new Float32Array(N);let mx=-1e9;
+  let s=0;for(let k=0;k<D;k++)s+=v[k]*v[k];s=Math.sqrt(s)||1;const N=ids.length;const uv=new Float32Array(D);for(let k=0;k<D;k++)uv[k]=v[k]/s;VEC.set(canvas,uv);if(!memP)memLoad();const lg=new Float32Array(N);let mx=-1e9;
   for(let i=0;i<N;i++){let d=0;const o=i*D;for(let k=0;k<D;k++)d+=emb[o+k]*v[k];lg[i]=100*d/s}
   /* life stages and signs ("61355:larva") all point back to their species: each species takes its best-matching prompt, so stages never
      split or crowd out a species. Stage prompts get a small handicap so a normal adult photo still lands on the adult label (a bigger one for "~" stages,
      which only narrow things to the genus). */
   const M=spIdx();const best=new Float32Array(M.n).fill(-1e9),bst=new Int32Array(M.n).fill(-1);
   for(let i=0;i<N;i++){const j=M.sp[i];const q=M.st[i];const l=q?lg[i]-(q.endsWith("~")?STAGE_PEN*1.6:STAGE_PEN):lg[i];if(l>best[j]){best[j]=l;bst[j]=i}}
+  memNudge(uv,M,best);
   for(let j=0;j<M.n;j++)if(best[j]>mx)mx=best[j];let z=0;const e=new Float32Array(M.n);for(let j=0;j<M.n;j++){e[j]=Math.exp(best[j]-mx);z+=e[j]}
   const res=[];for(let j=0;j<M.n;j++){const i=bst[j];res.push({id:M.ids[j],score:e[j]/z,stage:M.st[i]||null})}res.sort((a,b)=>b.score-a.score);return res}
+/* ---------- memory of your own photos (Dec 30 2026) ----------
+   The model itself never changes. For each photo whose species you confirmed, the phone keeps the picture's 512-number summary, and a new photo that looks
+   like one of them gives that species a small lift (Tip-Adapter: exp(-5.5*(1-similarity))). The lift is capped (at most about 4x the odds) and only touches species
+   you have confirmed photos of, so it settles close calls and can't push a wrong ID past a clear picture. */
+const VEC=new WeakMap(),MEMC="fm-learn",MEMU="cam/my_photos_v1.json";let mem=[],memP=null;
+const memKey=()=>new Request(new URL(MEMU,location.href).href);
+function memLoad(){if(!memP)memP=(async()=>{try{const c=await caches.open(MEMC);const r=await c.match(memKey());const L=r?await r.json():[];mem=L.map(x=>({id:x.id,k:x.k,v:Float32Array.from(atob(x.v),ch=>((ch.charCodeAt(0)<<24)>>24)/127)})).filter(x=>x.v.length===512)}catch(e){mem=[]}return mem})();return memP}
+async function memSave(){const c=await caches.open(MEMC);await c.put(memKey(),new Response(JSON.stringify(mem.map(x=>{let b="";for(let i=0;i<512;i++)b+=String.fromCharCode(Math.max(-127,Math.min(127,Math.round(x.v[i]*127)))&255);return {id:x.id,k:x.k,v:btoa(b)}}))))}
+/* int8 copies lose a little length, so the match is a true cosine */
+function memSim(a,x){let d=0,n=0;for(let k=0;k<512;k++){d+=a[k]*x[k];n+=x[k]*x[k]}return d/(Math.sqrt(n)||1)}
+function memNudge(uv,M,best){if(!mem.length)return;const by=new Map();for(const x of mem){const c=memSim(uv,x.v);if(c>.9995)continue;/* the very same photo */const a=Math.exp(-5.5*(1-c));let L=by.get(x.id);if(!L)by.set(x.id,L=[]);L.push(a)}
+  if(!M.at){M.at=new Map();M.ids.forEach((id,j)=>M.at.set(+id,j))}
+  for(const [id,L] of by){const j=M.at.get(+id);if(j==null||best[j]<-1e8)continue;L.sort((a,b)=>b-a);best[j]+=Math.min(1.4,L.slice(0,3).reduce((a,b)=>a+b,0))}}
+async function remember(id,k,canvas){const v=canvas&&VEC.get(canvas);if(!v)return false;await memLoad();mem=mem.filter(x=>x.k!==k);mem.push({id:+id,k,v:Float32Array.from(v)});
+  const same=mem.filter(x=>x.id===+id);if(same.length>12)mem.splice(mem.indexOf(same[0]),1);if(mem.length>700)mem.shift();await memSave();return true}
+async function memPrune(keep){await memLoad();const n=mem.length;mem=mem.filter(x=>keep.get(x.k)===x.id);if(mem.length!==n)await memSave();return mem.length}
 const STAGE_PEN=0.6;let spM=null,spFor=null;
 function spIdx(){if(spM&&spFor===ids)return spM;const map=new Map(),sp=new Int32Array(ids.length),st=new Array(ids.length),out=[];
   ids.forEach((raw,i)=>{let id=raw,stg=null;if(typeof raw==="string"){const k=raw.indexOf(":");id=+raw.slice(0,k);stg=raw.slice(k+1)}let j=map.get(id);if(j==null){j=out.length;out.push(id);map.set(id,j)}sp[i]=j;st[i]=stg});
@@ -75,6 +92,6 @@ async function update(onP){const miss=await missing();if(!miss.length)return 0;c
   const all=new Float32Array(emb.length+E2.length);all.set(emb,0);all.set(E2,emb.length);const nids=ids.concat(miss.map(m=>m[0]));
   await c.put(new Request(new URL(EMB,location.href).href),new Response(all.buffer));await c.put(new Request(new URL(IDS,location.href).href),new Response(JSON.stringify(nids)));
   emb=all;ids=nids;missP=null;onP&&onP("Ready",1);return N}
-window.FM_CAM={get ready(){return ready()},get loaded(){return !!(imgS&&emb)},warm:()=>ensure(),setup,missing,update,async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
+window.FM_CAM={get ready(){return ready()},get loaded(){return !!(imgS&&emb)},warm:()=>ensure(),vec:c=>VEC.get(c)||null,remember,memLoad,memPrune,get memory(){return {photos:mem.length,species:new Set(mem.map(x=>x.id)).size,keys:mem.map(x=>x.k)}},async release(){if(!imgS)return;if(ensP)try{await ensP}catch(e){}const s=imgS;imgS=null;try{await s.release()}catch(e){}},setup,missing,update,async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
 window.FM_ID=async function(canvas){if(!ready())return null;return identify(canvas)};
 })();

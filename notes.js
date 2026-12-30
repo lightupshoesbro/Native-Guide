@@ -48,7 +48,7 @@ const GROUPS=[
  [/\b(millipedes?)\b/,"cl","Diplopoda","millipedes"],[/\b(centipedes?)\b/,"cl","Chilopoda","centipedes"],[/\b(snails?|slugs?)\b/,"cl","Gastropoda","snails and slugs"],
  [/\b(earthworms?|worms?)\b/,"cl","Clitellata","earthworms"],[/\b(scales?|mealybugs?)\b/,"o","Hemiptera","scale insects"],[/\b(leafhoppers?|true bugs?|stink ?bugs?)\b/,"o","Hemiptera","true bugs"],
  [/\b(scorpions?)\b/,"o","Scorpiones","scorpions"],[/\b(dragonfl(y|ies)|damselfl(y|ies))\b/,"o","Odonata","dragonflies"],[/\b(lacewings?)\b/,"o","Neuroptera","lacewings"]];
-const inGroup=(id,g)=>{const s=sp(id);if(!s)return false;const v=g[1]==="o"?s.o:g[1]==="f"?s.f:s.cl;return v===g[2]};
+const inGroup=(id,g)=>{const s=sp(id);if(!s)return false;const v=g[1]==="o"?s.o:g[1]==="f"?s.f:s.cl;/* some springtails are filed under the older class name */if(g[2]==="Collembola")return v===g[2]||(v==="Entognatha"&&s.o!=="Diplura");if(g[3]==="mites")return v===g[2]&&!/^(Araneae|Scorpiones|Opiliones|Solifugae|Pseudoscorpiones|Amblypygi|Uropygi)$/.test(s.o||"");return v===g[2]};
 const STAGEW=[[/\b(bab(y|ies)|young|juveniles?|nymphs?|larva[e]?|larvae|mancae|instars?|hatchlings?|spiderlings?|broods?)\b/,"young"],[/\b(eggs?|egg ?sacs?|ootheca[e]?)\b/,"eggs"]];
 const BEHW=[[/\b(feed|feeding|fed|eat|eating|ate|eats|munching|chewing|scaveng\w*|grazing|sucking|drinking|nectaring)\b/,"feed"],[/\b(hunt\w*|ambush\w*|stalk\w*|prey(ing)?|attack\w*|caught|catching|killed|killing)\b/,"hunt"],
  [/\b(mating|mated|copulat\w*|courtship|courting|in cop)\b/,"mate"],[/\b(laying eggs|egg laying|ovipositing|oviposit\w*|laid eggs)\b/,"eggs"],[/\b(guard\w*|brooding|tending)\b/,"guard"],[/\b(with (her |their |its )?(young|babies|brood|nymphs))\b/,"young"],
@@ -146,6 +146,8 @@ function collect(){const out=[];const f=FJ();
   if(f&&f.notesAll)for(const x of f.notesAll()){const n=x.n;out.push({sid:x.id,ts:n.ts,area:n.area,text:n.text||"",ob:n.ob||null,src:"note",ref:n.id})}
   for(const e of LSget("fm_log",[])){if(e.miss||e.auto||!e.id||!e.la)continue;out.push({sid:e.id,ts:e.t,la:e.la,lo:e.lo,area:areaNear(e.la,e.lo),text:e.note||"",ob:e.ob||null,src:"map",ref:e.t})}
   for(const n of fnAll()){const p=(n.pins||[])[0];for(const sid of n.sp||[])out.push({sid,ts:n.ts,la:p?p.la:null,lo:p?p.lo:null,area:p?areaNear(p.la,p.lo):n.area||null,text:n.text||"",ob:n.ob||null,src:"fn",ref:n.id})}
+  /* counts from project visits (projects.js) */
+  if(window.NGP)try{for(const x of NGP.obs()){x.area=areaNear(x.la,x.lo);out.push(x)}}catch(e){}
   return out}
 /* field notes page entries (Journal › Field notes): {id,ts,text,ob,sp:[ids],pins:[{la,lo,t,l}],ph:[asset ids],area} */
 function fnAll(){const a=LSget("fj-fnotes",[]);return Array.isArray(a)?a:[]}
@@ -293,7 +295,7 @@ function prefill(root,ob){if(!root||!ob)return;const tog=root.querySelector(".ob
   if(ob.n)set("n",[ob.n]);set("mh",ob.mh||[]);set("bh",ob.bh||[]);
   const o=(f,v)=>{if(!v)return;const i=root.querySelector(`.obo[data-for="${f}"]`);if(i){i.value=v;i.hidden=false;const c=root.querySelector(`.obchips[data-ob="${f}"] .oboc`);if(c)c.classList.add("on")}};o("mh",ob.mho);o("bh",ob.bho);
   if((ob.rel||[]).length){root._obrel=ob.rel.slice();const list=root.querySelector(".obrl");if(list)list.innerHTML=ob.rel.map(r=>`<span class="obt rel">${esc(r.r)} ${esc(r.id?nm(r.id):r.tx)}</span>`).join("")}}
-const NGN=window.NGN={LSTG,LSW,lsFromCam,lsStage,prefill,form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,COUNTW,MHALL,BHALL,host:null,_reset(){NIDX=null;BHC=null},fnAll,fnPut,rvList,rvMark,rvSnooze,rvStop,rvNear,RVW,bhSeen,bhCounts,walkNotes,searchSp,areaNear,nm,mhL,bhL,allText};
+const NGN=window.NGN={inGroup,groupsIn:t=>GROUPS.filter(g=>g[0].test(" "+norm(t)+" ")),LSTG,LSW,lsFromCam,lsStage,prefill,form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,COUNTW,MHALL,BHALL,host:null,_reset(){NIDX=null;BHC=null},fnAll,fnPut,rvList,rvMark,rvSnooze,rvStop,rvNear,RVW,bhSeen,bhCounts,walkNotes,searchSp,areaNear,nm,mhL,bhL,allText};
 /* the offline assistant on species cards also reads your notes */
 function hookAnswer(){if(!window.fjAnswer||window.fjAnswer._ngn)return false;const orig=window.fjAnswer;const f=function(id,q){if(/what have i noted/i.test(q)){let b="";try{b=answerAdd(id,"my notes")}catch(e){}if(b)return b}const a=orig(id,q);let b="";try{b=answerAdd(id,q)}catch(e){}return b?(/^I couldn't find/.test(a)?b:a+"\n\n"+b):a};f._ngn=1;window.fjAnswer=f;
   const os=window.fjSugg;if(os)window.fjSugg=function(id){const r=os(id);try{if(digest(id).n)r.unshift("What have I noted about it?")}catch(e){}return r};return true}

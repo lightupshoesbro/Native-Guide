@@ -593,6 +593,7 @@ function score(id,C){const why=[];const s=SP[id];const k=s[2];
   const z=(1.5*loc*Math.sqrt(bF*tF)+1.0*ar*Math.min(1.5,hf)*bF*tF*hostF*natF*Math.min(2.5,fF)+.05*Math.min(3,fF))*trF*seedF;
   let p=(1-Math.exp(-z))*(ht>=15&&ms<.15?.5:1)*Math.min(1.25,act)*cal(id)*(fF<1?fF:1);
   if(cal(id)!==1){const n=LOG.filter(e=>e.id===id);why.push(["✅",`Your log: found ${n.filter(e=>!e.miss).length}, missed ${n.filter(e=>e.miss).length}`])}
+  if(C.pj)try{p=NGPM.score(id,C,p,act,why)}catch(e){}
   p=Math.max(0,Math.min(.97,p));const p0=p;p=calP(p);
   const fb=freshBoost(id,C);if(fb&&fb.v>p){p=fb.v;why.unshift(["📸",fb.txt])}
   return {id,p,p0,loc,ar,hf,bF,tF,hostF,sw,act,tr,why,best,nR,last,fF,nMine,seedF}}
@@ -611,6 +612,7 @@ function recalc0(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S
   const C={R,mon:d.getMonth(),yy:d.getFullYear()-2000,sig:S.drive?300:Math.max(120,R*.35),W:areaW(la,lo),H:habMix(la,lo,R),byS:new Map(),plantNear:new Map(),hostAt:new Map(),trend:new Map(),trK:S.nearAt?S.nearAt[2]:2,mine:new Map()};C.hB=hereBuilt(C.H);try{terrLoad(la,lo,R);C.T=terrMix(la,lo,R)}catch(e){C.T=null}
   for(const e of myFinds()){const dd=dist(la,lo,e.la,e.lo);if(dd>Math.max(R*1.6,500))continue;let a=C.mine.get(e.id);if(!a)C.mine.set(e.id,a=[]);a.push(Object.assign({d:dd},e))}
   C.zoneAt=new Map();for(const u of UZ){if(dist(la,lo,u.la,u.lo)>R)continue;for(const id of u.sp||[])if(SP[id]&&!C.zoneAt.has(id))C.zoneAt.set(id,u)}
+  /* area projects and photo clues (projects.js, projects-map.js) */try{if(window.NGPM)NGPM.calc(C)}catch(e){C.pj=null}
   const plantMine=[];for(const [id,a] of C.mine)if(sK(id)==="p"||sK(id)==="f")for(const e of a)if(e.d<=R*1.2)plantMine.push([id,e]);
   const near=obsNear(la,lo,Math.max(R*1.6,500));for(const [i,dd] of near){const id=OID[i];let a=C.byS.get(id);if(!a)C.byS.set(id,a=[]);a.push([i,dd]);
     if(dd<=R*1.2&&(sK(id)==="p"||sK(id)==="f")){const h=C.plantNear.get(id);if(!h||dd<h.d)C.plantNear.set(id,{d:dd,la:OLA[i],lo:OLO[i]})}}
@@ -620,13 +622,13 @@ function recalc0(force){if(S.la==null||!map||!mapReady)return;const la=S.la,lo=S
   for(const [id,e] of plantMine){const h=C.plantNear.get(id);if(!h||e.d<h.d)C.plantNear.set(id,{d:e.d,la:e.la,lo:e.lo})}
   try{C.seed=SEEDS=computeSeeds(C,la,lo)}catch(e){C.seed=SEEDS=null}C.seedAt=new Map();
   // candidates: species with records nearby or in the weighted areas
-  const cand=new Set(C.byS.keys());for(const [a,w] of C.W)if(w>.05)for(const id of Object.keys(F.rec[a.k]))cand.add(+id);for(const id of C.mine.keys())cand.add(id);
+  const cand=new Set(C.byS.keys());for(const [a,w] of C.W)if(w>.05)for(const id of Object.keys(F.rec[a.k]))cand.add(+id);for(const id of C.mine.keys())cand.add(id);if(C.pj)for(const id of C.pj.cand)if(SP[id])cand.add(id);
   if(C.H.burn&&C.H.burn.ageMo<84)for(const id of Object.keys(ECO.FG))cand.add(+id);
   const res=[];for(const id of cand){if(!SP[id])continue;res.push(score(id,C))}
   res.sort((a,b)=>b.p-a.p);S.lastCalc={C,res,by:new Map(res.map(r=>[r.id,r])),at:[la,lo]};
   $("#whereArea").textContent=inRegion(la,lo)?areaLabel(C.W):"Outside your Field Journal areas";
   whereBar(C.H);drawRefined(la,lo,R);
-  place(C,res);drawRadius(la,lo,R);renderList();try{checkAlerts(C)}catch(e){}if(!S.wkN){S.wkN=1;setTimeout(()=>{if(!alertOn)weekNudge()},12000)}}
+  place(C,res);try{if(window.NGPM)NGPM.draw()}catch(e){}drawRadius(la,lo,R);renderList();try{checkAlerts(C)}catch(e){}if(!S.wkN){S.wkN=1;setTimeout(()=>{if(!alertOn)weekNudge()},12000)}}
 function whereBar(H){const hh=H.here;const X=H.X||{};let t=(HAB[hh]||HAB.res)[0];if(X.inferred)t+=" (from plant records)";if(X.fixed)t+=" (your fix)";
   const bits=[];if(H.edge)bits.push("Edge: "+H.edge.map(k=>(HAB[k]||[k])[0].replace(/ \(.*\)/,"")).join(" / "));if(H.nc&&H.nc.cat!=="unknown")bits.push(ECO.NCL[H.nc.cat]);if(H.wd<120)bits.push("water "+Math.round(H.wd)+" m");{const T=S.lastCalc&&S.lastCalc.C&&S.lastCalc.C.T;if(T&&T.c)bits.push("⛰️ "+ftT(T.c.e))}
   const el=$("#whereHab");el.innerHTML=`<button class="hb" id="habBtn">${esc(t)} ✎</button>${bits.length?" · "+esc(bits.join(" · ")):""}${H.burn?` <button class="burnchip" id="burnBtn">🔥 ${esc(H.burn.name)} ${H.burn.year}</button>`:""}${H.inv?` <button class="invchip" id="invBtn">⚠️ ${esc(ECO.invName(H.inv.top[0][0],H.inv))} patch</button>`:""}`;
@@ -1055,6 +1057,7 @@ const cells=new Map();const cl=(k,a,b)=>{const key=k+"|"+Math.round(a/.00025)+"|
   // 3c. learning: your finds and "not here" taps inside a spot count for that spot, and teach the map about every spot of that kind
   let zlCh=false;for(const z of out){z.mine=new Map();z.miss=new Map();z.added=new Set(z.own&&z.own.sp?z.own.sp.filter(x=>SP[x]):[]);for(const e of LOG){if(!SP[e.id])continue;if(dist(z.la,z.lo,e.la,e.lo)>z.r+12)continue;const m=e.miss?z.miss:z.mine;m.set(e.id,(m.get(e.id)||0)+(e.miss?missW(e):1));
     if(!e.miss){const k=e.t+"|"+e.id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;zlAdd(z,e.id);zlCh=true}}}
+    if(z.own&&window.NGPM)try{NGPM.zone(z)}catch(e){}
     if(z.own)for(const id of z.added){const k="add|"+z.own.id+"|"+id+"|"+z.type;if(!ZL._s[k]){ZL._s[k]=1;zlAdd(z,id);zlCh=true}}}
   if(zlCh)LS.set("fm_zl",ZL);
   // 4. what lives in each: habitat group fit, families known for that spot, hosts among its plants, records inside it, and time of day for lights
@@ -2578,4 +2581,15 @@ window.__FMT.addFind=e=>{if(LOG.some(x=>x.t===e.t&&x.id===e.id))return;LOG.push(
 /* revisit reminders: a gentle note when you walk near a population that is due for a look */
 setInterval(()=>{try{if(document.hidden||S.la==null||!window.NGN||!NGN.rvNear)return;const d=new Date().toDateString();const seen=LS.get("fm_rvn",{});const x=NGN.rvNear(S.la,S.lo,80).find(y=>seen[y.key]!==d);if(!x)return;seen[x.key]=d;LS.set("fm_rvn",seen);
   const el=$("#toast");el.textContent=`🔁 You logged ${NGN.COUNTW[x.n]} ${sN(x.sid)} near here on ${new Date(x.ts).toLocaleDateString([],{month:"short",day:"numeric"})}. Still there? Mark it in Journal › Field notes`;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),7000)}catch(e){}},30000);
+/* ---------- area projects (Dec 30 2026): the page, sheets and photo reading are in projects-map.js; this hands it what it needs and adds "Start a project" to marker cards ---------- */
+window.__FMX={S,LOG,SP,F,LS,esc,dist,sN,sS,sK,sG,gEm,thumbCss,HAB,habAt,tnow,toast,closeCard,recalc:f=>recalc(f),queueJ,areaFor,shrink,xphPut,xphURL,photoURL,viewPhoto,taxSearch,MZT,MZFIT,MZFS,microZones,radiusEdit:u=>radiusEdit(u),posEdit:(u,k)=>posEdit(u,k),openLive:()=>openLive(),saveUZ:()=>saveUZ(),addUZ:u=>{UZ.push(u);saveUZ()},dropUZ:id=>{UZ=UZ.filter(u=>u.id!==id);saveUZ()},openInfo:id=>openInfo(id),plaus,stayMin,circ,oddsTxt,bestFix,offset,h32,stageTxt,near:(la,lo)=>S.lastCalc&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null,saveLog(){LS.set("fm_log",LOG);habDirty=true;try{recalc(true)}catch(_){}},busy:()=>!!(DR||LV)||!$("#card").classList.contains("hidden"),pinOff(){if(pinM){pinM.remove();pinM=null}}};
+Object.defineProperties(window.__FMX,{UZ:{get:()=>UZ},map:{get:()=>map},LV:{get:()=>LV}});
+{const btn=(la,lo,o)=>{try{if(window.NGPM&&la!=null)NGPM.cardBtn(la,lo,o||{})}catch(e){}};
+  const _m=openMicro;openMicro=function(z){_m(z);btn(z.la,z.lo,{z:z.own&&z.own.id,name:z.own&&z.own.name,kind:z.type,r:z.r})};
+  const _n=openNest;openNest=function(q){_n(q);btn(q.la,q.lo,{z:q.own&&q.own.id,name:q.own&&q.own.name,kind:"yard",r:15})};
+  const _p=openPlant;openPlant=function(p){_p(p);btn(p.la,p.lo,{kind:p.type==="tree"?"trees":"yard",r:15})};
+  const _e=openMine;openMine=function(b){_e(b);if(b.mine)btn(b.mine.la,b.mine.lo,{kind:"yard",r:15})};
+  const _l=openLogSheet;openLogSheet=function(la,lo){_l(la,lo);btn(la,lo,{kind:"yard",r:20,log:1})};
+  const _s=setPos;setPos=function(){const r=_s.apply(this,arguments);try{if(window.NGPM)NGPM.near()}catch(e){}return r};
+  const _b=window.__fmBusy;window.__fmBusy=()=>_b()||!!(window.NGPM&&NGPM.busy())}
 })();
