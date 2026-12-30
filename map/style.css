@@ -335,11 +335,11 @@ html,body{overscroll-behavior:none}#card{overscroll-behavior:contain}
 #live .lvcand button{pointer-events:auto;display:flex;align-items:center;gap:6px;max-width:100%;border:1px solid rgba(255,255,255,.45);background:rgba(15,30,22,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:8px 12px;font:inherit;font-size:14px}
 #live .lvcand button b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#live .lvcand button i{font-style:normal;opacity:.75;font-size:12px}
 /* Dec 29: the species log sheets (log a find, confirm a find, camera ID) get a darker forest look */
-#card:has(.obform),#card:has(#lgQ){--ink:#f2ecd9;--ink2:#cfd8c3;--line:rgba(225,235,200,.16);color:#f2ecd9;
+#card:has(.obform),#card:has(#lgQ),#card:has(.cid){--ink:#f2ecd9;--ink2:#cfd8c3;--line:rgba(225,235,200,.16);color:#f2ecd9;
   background:radial-gradient(120% 60% at 100% 0%,rgba(120,170,90,.22),transparent 60%),radial-gradient(90% 50% at 0% 100%,rgba(196,140,60,.16),transparent 60%),linear-gradient(170deg,#24392b 0%,#1b2c21 55%,#16241b 100%);
   border:1px solid rgba(160,200,130,.25);box-shadow:0 12px 34px rgba(5,20,10,.55),inset 0 1px 0 rgba(255,255,255,.08)}
-#card:has(.obform) h3,#card:has(#lgQ) h3{color:#fbf5e3}#card:has(.obform) i,#card:has(.obform) .fine,#card:has(#lgQ) .fine{color:#cbd6bd}
-#card:has(.obform) .cx,#card:has(#lgQ) .cx{background:rgba(255,255,255,.12);color:#f2ecd9}
+#card:has(.obform) h3,#card:has(#lgQ) h3,#card:has(.cid) h3{color:#fbf5e3}#card:has(.obform) i,#card:has(.obform) .fine,#card:has(#lgQ) .fine,#card:has(.cid) .fine{color:#cbd6bd}
+#card:has(.obform) .cx,#card:has(#lgQ) .cx,#card:has(.cid) .cx{background:rgba(255,255,255,.12);color:#f2ecd9}
 #card:has(.obform) .ph{box-shadow:0 0 0 2px rgba(200,225,160,.35)}
 #card:has(.obform) dl.obs dt{color:#b9c9a6}#card:has(.obform) dl.obs dd{color:#f2ecd9}
 #card:has(.obform) .trow{color:#e8e2cd}#card:has(.obform) .trow input{accent-color:#c9a14a}
@@ -348,18 +348,18 @@ html,body{overscroll-behavior:none}#card{overscroll-behavior:contain}
 #card:has(.obform) .obc.on{background:linear-gradient(180deg,#d8b25a,#b48a32);border-color:transparent;color:#1d2a1f;box-shadow:0 2px 8px rgba(200,160,60,.35)}
 #card:has(.obform) .obmore{background:rgba(0,0,0,.18);border:1px solid rgba(200,225,160,.12)}
 #card:has(.obform) .obtog{color:#d8c27a}
-#card:has(.obform) .obnote,#card:has(.obform) .obo,#card:has(.obform) .obqi,#card:has(.obform) .obadd select,#card:has(#lgQ) input{background:rgba(8,18,12,.45);border-color:rgba(200,225,160,.22);color:#f2ecd9}
-#card:has(.obform) ::placeholder,#card:has(#lgQ) ::placeholder{color:rgba(230,230,210,.5)}
+#card:has(.obform) .obnote,#card:has(.obform) .obo,#card:has(.obform) .obqi,#card:has(.obform) .obadd select,#card:has(#lgQ) input,#card:has(.cid) input{background:rgba(8,18,12,.45);border-color:rgba(200,225,160,.22);color:#f2ecd9}
+#card:has(.obform) ::placeholder,#card:has(#lgQ) ::placeholder,#card:has(.cid) ::placeholder{color:rgba(230,230,210,.5)}
 #card:has(.obform) .obsug button{background:rgba(255,255,255,.08);color:#f2ecd9}#card:has(.obform) .obsug i{color:#c3cfb2}
 #card:has(.obform) .obrel{background:rgba(216,178,90,.2);color:#f2ecd9}#card:has(.obform) .obauto{color:#d6dcc6}
-#card:has(.obform) .btn{background:linear-gradient(180deg,#d8b25a,#b48a32);color:#1d2a1f}#card:has(.obform) .btn.ghost,#card:has(#lgQ) .btn.ghost{background:transparent;border-color:rgba(220,230,190,.35);color:#f2ecd9}
-#card:has(#lgQ) .trow2 b{color:#f6efd9}#card:has(#lgQ) .trow2 small{color:#c3cfb2}#card:has(#lgQ) .ft{color:#efe9d4;background:rgba(255,255,255,.07)}#card:has(#lgQ) .ft.on{background:#c9a14a;color:#1d2a1f}
+#card:has(.obform) .btn{background:linear-gradient(180deg,#d8b25a,#b48a32);color:#1d2a1f}#card:has(.obform) .btn.ghost,#card:has(#lgQ) .btn.ghost,#card:has(.cid) .btn.ghost{background:transparent;border-color:rgba(220,230,190,.35);color:#f2ecd9}
+#card:has(#lgQ) .trow2 b,#card:has(.cid) .trow2 b{color:#f6efd9}#card:has(#lgQ) .trow2 small,#card:has(.cid) .trow2 small{color:#c3cfb2}#card:has(#lgQ) .ft,#card:has(.cid) .ft{color:#efe9d4;background:rgba(255,255,255,.07)}#card:has(#lgQ) .ft.on,#card:has(.cid) .ft.on{background:#c9a14a;color:#1d2a1f}
 /* mode and tool buttons: bigger, bolder icons that read on their bubbles */
 .round .ngiw{width:25px;height:25px}.round .ngi g{stroke-width:2.2}.round .ngi{color:#1f4d3a}
 .round.on .ngi{color:#fff}.round.on .ngi g,.round.on .ngi g *{stroke:#fff!important}.round.on .ngi .s{fill:#fff!important}.round.on .ngi .f{fill:#fff!important;fill-opacity:.28!important}
 .round.on .ngiw{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
-#card:has(.obform) textarea,#card:has(.obform) input[type=text],#card:has(.obform) input[type=search],#card:has(#lgQ) input[type=search]{background:rgba(8,18,12,.5)!important;color:#f2ecd9!important;-webkit-text-fill-color:#f2ecd9;caret-color:#f2ecd9;border:1.5px solid rgba(200,225,160,.28)}
-#card:has(.obform) textarea::placeholder,#card:has(.obform) input::placeholder,#card:has(#lgQ) input::placeholder{color:rgba(225,230,205,.55);-webkit-text-fill-color:rgba(225,230,205,.55)}
+#card:has(.obform) textarea,#card:has(.obform) input[type=text],#card:has(.obform) input[type=search],#card:has(#lgQ) input[type=search],#card:has(.cid) input[type=search]{background:rgba(8,18,12,.5)!important;color:#f2ecd9!important;-webkit-text-fill-color:#f2ecd9;caret-color:#f2ecd9;border:1.5px solid rgba(200,225,160,.28)}
+#card:has(.obform) textarea::placeholder,#card:has(.obform) input::placeholder,#card:has(#lgQ) input::placeholder,#card:has(.cid) input::placeholder{color:rgba(225,230,205,.55);-webkit-text-fill-color:rgba(225,230,205,.55)}
 
 .unsure{display:block;width:100%;margin:12px 0 2px;background:none;border:1px dashed rgba(127,127,127,.55);border-radius:12px;padding:9px;color:inherit;font:inherit;font-size:13px;opacity:.85;cursor:pointer}
 /* Dec 29 (Roman): white text in the dark log screen's "Other…" boxes; the photo ID camera icon in a color that pops */
@@ -370,6 +370,44 @@ html,body{overscroll-behavior:none}#card{overscroll-behavior:contain}
 .mxph{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.mxp{position:relative;width:72px;height:72px;border-radius:10px;border:0;padding:0;background:#ccc center/cover no-repeat;cursor:zoom-in}
 .mxph.ed .mxp{cursor:default}.mxp.fix{outline:2px solid rgba(232,89,12,.6);outline-offset:-2px}.mxp button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px}
 
+/* Dec 30 (Roman): photo ID screens as big bubbles that are hard to mis-tap */
+#card:has(.cid),#card:has(#cmSave){max-height:86vh;max-height:86dvh;touch-action:manipulation}
+.cnav{position:sticky;top:-14px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-14px -14px 8px;padding:10px 14px;background:linear-gradient(180deg,#2a4232 70%,rgba(42,66,50,0))}
+.cnav>b{font-size:17px;color:#fbf5e3}
+.cnav .x{width:auto;min-width:44px;height:44px;border-radius:22px;padding:0 12px;background:rgba(255,255,255,.14);color:#f2ecd9;font-weight:700}
+.cnav .x.sure{background:#c92a2a;color:#fff;font-size:14px;padding:0 16px}
+.cback{min-height:44px;padding:0 18px 0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.3);background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.1));color:#fff;font:inherit;font-size:15px;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.cback:active{transform:scale(.96)}
+.cid .camph{height:200px;border-radius:20px}
+.cvsw{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}.cvsw figure{margin:0;min-width:0}.cvsw .camph,.cvsw .cvs{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1;margin:0;padding:0;border:2px solid rgba(255,255,255,.28);border-radius:20px;font-size:44px;background-color:#33463a;box-sizing:border-box}
+.cvsw figcaption{margin-top:5px;text-align:center;font-size:12.5px;font-weight:600;color:#cfd8c3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chero{text-align:center;margin:2px 0 12px}.chero h3{margin:0;font-size:21px}.chero i{font-size:13.5px}
+#card .cbig{display:flex;width:100%;min-height:54px;margin-top:10px;border-radius:27px;font-size:16.5px;box-shadow:0 4px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5)}#card .cbig:active{transform:scale(.98)}
+#card:has(.cid) .btn:not(.ghost){background:linear-gradient(180deg,#d8b25a,#b48a32);color:#1d2a1f}
+.cwide{width:100%;min-height:46px;margin-top:10px;border-radius:23px!important}
+.csave{position:sticky;bottom:-12px;z-index:3;margin:8px -14px -12px;padding:2px 14px 12px;background:linear-gradient(0deg,#16241b 72%,rgba(22,36,27,0))}
+.clab{margin:14px 0 8px;font-size:14.5px;color:#f6efd9}.clab.hidden,.cbub.hidden{display:none}
+.cbub{display:flex;flex-direction:column;gap:10px;max-height:none;overflow:visible}
+.cbub .trow2{box-sizing:border-box;width:100%;min-height:68px;gap:12px;padding:8px 14px 8px 8px;border-radius:34px;background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.06));border:1px solid rgba(220,235,195,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);transition:transform .12s}
+.cbub .trow2:active{transform:scale(.98);background:rgba(216,178,90,.35)}
+.cbub .trow2 .th{width:52px;height:52px;font-size:24px;border:2px solid rgba(255,255,255,.4);box-sizing:border-box}
+.cbub .nm2{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cbub .trow2 b{flex:none;font-size:15.5px;line-height:1.2;white-space:normal;color:#fbf5e3}.cbub .trow2 small{max-width:none;text-align:left;font-size:12.5px;color:#c3cfb2}
+.cbub em{font-style:normal;font-weight:700;font-size:13px;flex:none;padding:4px 10px;border-radius:14px;background:rgba(216,178,90,.24);color:#f6e3b0}
+.calt{display:flex;gap:10px;overflow-x:auto;margin:0 -14px 10px;padding:2px 14px 6px;scrollbar-width:none;overscroll-behavior-x:contain}.calt::-webkit-scrollbar{display:none}
+.calt button{flex:0 0 88px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 5px;border-radius:20px;border:1.5px solid rgba(220,235,195,.2);background:rgba(255,255,255,.07);color:#efe9d4;font:inherit}
+.calt button.on{border-color:#d8b25a;background:rgba(216,178,90,.22)}.calt .th{width:50px;height:50px;border-radius:50%;background:#33463a center/cover;display:grid;place-items:center;font-size:22px}
+.calt b{font-size:12px;line-height:1.2;font-weight:600;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}.calt em{font-style:normal;font-size:11.5px;color:#e6cf95}
+.cid .ladder{flex-direction:row;flex-wrap:wrap;gap:6px;padding:0;background:none}.cid .lhead{flex-basis:100%;font-size:13.5px;margin:0 0 2px;color:#f6efd9}
+.cid .lstep{align-items:center;gap:6px;padding:6px 11px;border-radius:16px;border:1px dashed rgba(220,235,195,.35);opacity:.75}.cid .lstep span{display:none}.cid .lstep em{margin:0}.cid .lstep.ok{opacity:1;border:1px solid transparent;background:rgba(74,160,104,.5)}.cid .lstep:last-child b,.cid .lstep b{color:#fbf5e3}
+.cid .lacheck{padding:12px;border-radius:20px;background:rgba(255,255,255,.05);border-color:rgba(220,235,195,.2)}.cid .lacard{padding:12px;border-radius:20px;margin-bottom:12px;background:rgba(255,255,255,.08)}.cid .lacard.best{border-color:#d8b25a;box-shadow:0 0 0 1px #d8b25a inset}
+.cid .laph{border-radius:50%}.cid .labar span{background:#d8b25a}.cid .ladiff li.bad{color:#ffc078}.cid .lahead,.cid .lafm,.cid .ladiff{font-size:13.5px}
+.cid .laact{gap:10px;margin-top:10px}.cid .laact .btn{min-height:50px;border-radius:25px}.lamore summary{padding:10px 0;font-size:13px;font-weight:600;cursor:pointer}
+#card:has(#cmSave) .trow{min-height:44px}#card:has(#cmSave) .trow input{width:22px;height:22px;flex:none}
+#card .unsure{min-height:48px;border-radius:24px;font-size:14px}
+#lgRes{display:flex;flex-direction:column;gap:6px}#lgRes .trow2{box-sizing:border-box;width:100%;min-height:56px;padding:6px 10px;border-radius:28px;background:rgba(255,255,255,.07)}#lgRes .th{width:42px;height:42px}
+#live .lvcand{gap:10px}#live .lvcand button{min-height:48px;padding:10px 18px;font-size:15px;border-radius:24px}
+@media (prefers-reduced-motion:reduce){.cbub .trow2{transition:none}}
 /* ---------- area projects (Dec 30): cream field-notebook pages and little wooden signs ---------- */
 .pjsign{width:46px;height:58px;cursor:pointer;z-index:2}.pjsign .pjpl{position:absolute;left:1px;top:0;width:44px;height:38px;border-radius:8px;background:repeating-linear-gradient(178deg,#c08a52 0 9px,#b17c46 9px 10px,#c79460 10px 18px);border:2px solid #7a4f28;box-shadow:0 2px 6px rgba(40,25,10,.35);display:grid;place-items:center;z-index:1}
 .pjsign .pjpl img{width:32px;height:32px;object-fit:contain}.pjsign>i{position:absolute;left:20px;top:36px;width:6px;height:21px;background:#8a5a2e;border:1.5px solid #6d4521;border-top:0;border-radius:0 0 3px 3px}

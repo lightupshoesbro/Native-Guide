@@ -253,6 +253,8 @@ function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)ret
 function startMotion(){if(ped.on)return;const go=()=>{if(ped.on)return;ped.on=true;window.addEventListener("devicemotion",onMotion)};
   if(!window.DeviceMotionEvent)return;go();try{if(typeof DeviceMotionEvent.requestPermission==="function")DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
 document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest("#wGo"))startMotion()},true);
+/* a walk picked up after a reload: motion needs a tap on iPhones, so ask again on the next one */
+window.fjMotion=()=>document.addEventListener("click",()=>startMotion(),{once:true,capture:true});
 
 /* ---------- which habitat you're walking in, from the same OpenStreetMap tiles the Field Map uses */
 const OFM="https://tiles.openfreemap.org/planet";let TPL=null;const TCACHE=new Map();

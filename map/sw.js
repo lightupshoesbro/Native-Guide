@@ -1,6 +1,6 @@
 /* Field Map service worker: app files network-first, map tiles/fonts cache-first (plus the saved-region cache), photos cache-first. */
-const V="fm-v89";
-const APP=["./","index.html","style.css?v=45","../status.js","../sfx.js","../icons.js?v=3","../icons.css?v=1","fm_terr.js?v=1","fieldmap.js?v=71","fm3d.js?v=9","fm_data.js?v=10","fm_eco.js?v=7","eco_core.js?v=7","lib/maplibre-gl.js","lib/maplibre-gl.css","lib/three.min.js","manifest.webmanifest","aero-map.css?v=1","icons/icon-192.png","bioclip.js?v=22","../projects.js?v=1","projects-map.js?v=1","cam/label_tokens.json","cam/lin.json?v=2","lib/ort/ort.wasm.min.js","lib/ort/ort-wasm-simd-threaded.mjs","lib/ort/ort-wasm-simd-threaded.wasm"];
+const V="fm-v92";
+const APP=["./","index.html","style.css?v=46","../status.js","../sfx.js","../icons.js?v=3","../icons.css?v=1","fm_terr.js?v=1","fieldmap.js?v=73","fm3d.js?v=9","fm_data.js?v=11","fm_eco.js?v=7","eco_core.js?v=7","lib/maplibre-gl.js","lib/maplibre-gl.css","lib/three.min.js","manifest.webmanifest","aero-map.css?v=1","icons/icon-192.png","bioclip.js?v=22","../notes.js?v=7","../projects.js?v=1","projects-map.js?v=1","cam/label_tokens.json","cam/lin.json?v=2","lib/ort/ort.wasm.min.js","lib/ort/ort-wasm-simd-threaded.mjs","lib/ort/ort-wasm-simd-threaded.wasm"];
 /* files that never change at the same address (versioned with ?v=, libraries, images) are copied from the old cache on update instead of downloaded again */
 const FIXED=u=>/[?&]v=|\/lib\/|\/img\/|\/icons\/|\/dem\/|cam\/lin\.json/.test(u);
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(APP.map(async u=>{const abs=new URL(u,self.registration.scope).href;
