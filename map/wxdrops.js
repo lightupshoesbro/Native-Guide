@@ -20,7 +20,8 @@ const ORDER=Object.keys(KIND);
 
 /* ---------- the weather right now ---------- */
 function isDay(t){const w=S.wx||{};for(const s of [w.sun,w.sunT])if(s&&s.rise&&s.set&&t>=s.rise&&t<s.set)return true;return !(w.sun&&w.sun.rise)?!!(w.cur&&w.cur.is_day):false}
-function now(){const w=S.wx,c=w&&w.cur;if(!c||tnow()-(w.t||0)>FRESH)return [];const o=[],k=c.weather_code,cc=c.cloud_cover==null?0:c.cloud_cover,T=c.temperature_2m,day=isDay(tnow());
+function now(){const w=S.wx,c=w&&w.cur;return !c||tnow()-(w.t||0)>FRESH?[]:kindsAt(c,tnow())}
+function kindsAt(c,t){const o=[],k=c.weather_code,cc=c.cloud_cover==null?0:c.cloud_cover,T=c.temperature_2m,day=isDay(t);
   const storm=k>=95,snow=k>=71&&k<=77||k===85||k===86,fog=k===45||k===48,rain=!storm&&!snow&&(k>=51&&k<=67||k>=80&&k<=82||c.precipitation>0),wet=storm||snow||rain||fog,clear=!wet&&k<=2&&cc<=60;
   if(storm)o.push("storm");if(snow||T<=38)o.push("frost");if(fog)o.push("fog");if(rain)o.push("rain");if(T>=90&&day)o.push("heat");if(c.wind_speed_10m>=15||c.wind_gusts_10m>=28)o.push("wind");
   if(clear&&day)o.push("sun");if(clear&&!day)o.push("night");if(!wet&&!clear)o.push("cloud");return o}
@@ -30,7 +31,22 @@ let st=LS.get(STORE,{});if(!st||typeof st!=="object")st={};
 const save=()=>LS.set(STORE,st);
 const win=()=>Math.floor(tnow()/WIN);
 function fresh(){const w=win();if(st.w!==w){st={w,at:{},on:st.on||{},got:{},day:st.day,seen:{}};save()}for(const f of ["at","on","got","seen"])st[f]=st[f]||{};return st}
-function live(){fresh();const t=tnow(),n=now();let ch=0;for(const k of n){if(!(t-st.on[k]<3e5)){st.on[k]=t;ch=1}}for(const k in st.on)if(t<st.on[k]||t-st.on[k]>(KIND[k]&&KIND[k].stay||GRACE)){delete st.on[k];ch=1}if(ch)save();return ORDER.filter(k=>st.on[k])}
+let lastOn=0;/* written to storage every 5 minutes at most */
+function live(){fresh();const t=tnow(),n=now();let ch=0;for(const k of n){if(!(t-lastOn<3e5)||!st.on[k]){lastOn=t;ch=1}st.on[k]=t}for(const k in st.on)if(t<st.on[k]||t-st.on[k]>(KIND[k]&&KIND[k].stay||GRACE)){delete st.on[k];ch=1}if(ch)save();return ORDER.filter(k=>st.on[k])}
+/* when a kind goes away. The 3-hour move, sunset, sunrise and the last minutes after the weather has changed are known; an end that comes from the
+   hourly forecast is a guess (est) and shown with a ~ */
+function ends(k){const t=tnow(),K=KIND[k],keep=K.stay||GRACE,w=S.wx||{};let e={t:(win()+1)*WIN,tx:"Moves at "};
+  const cut=(at,tx,est)=>{if(at<e.t)e={t:at,tx,est}};
+  if(!now().includes(k)){if(st.on[k])cut(st.on[k]+keep,"Gone at ");return e}
+  if(k==="sun"||k==="heat"||k==="night"){const f=k==="night"?"rise":"set";for(const s of [w.sun,w.sunT])if(s&&s[f]>t){cut(s[f]+keep,"Fades at ");break}}
+  for(const h of w.hours||[]){if(h.t<=t)continue;if(h.t+keep>=e.t)break;if(!kindsAt(h,h.t).includes(k)){cut(h.t+keep,"Fades about ",1);break}}
+  return e}
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+/* short for the map marker, longer for the page */
+function left(k){const e=ends(k),ms=Math.max(0,e.t-tnow()),m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/60),r=m%60,s=Math.ceil(ms/1e3);
+  const T=h?h+"h"+(r?" "+r+"m":""):m+"m";return {ms,est:!!e.est,soon:ms<10*6e4,badge:(e.est?"~":"")+T,big:(e.est?"~":"")+(!e.est&&ms<36e5?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):T)+" left",sub:e.tx+clock(e.t)}}
+let endT=0;/* take a drop off the map the moment its time is up */
+function plan(kinds){clearTimeout(endT);if(!kinds.length||document.hidden)return;const ms=Math.min(...kinds.map(k=>left(k).ms));endT=setTimeout(()=>{if(window.NGST)NGST.draw()},Math.max(1e3,Math.min(ms+500,WIN)))}
 const today=()=>new Date(tnow()).toDateString();
 const count=()=>st.day&&st.day.d===today()?st.day.n:0;
 
@@ -56,13 +72,13 @@ function settle(kinds){const map=X.map;if(!map||map.getZoom()<14||S.la==null)ret
     /* no room beside another drop that's out now: ask again when that changes. No street or trail nearby: never */
     if(!p&&full){wait.set(s,sig);continue}st.at[key]=p||0;if(p)all.push(p);ch=1}
   if(ch)save()}
-function list(){if(S.f.stops===0)return [];const kinds=live();if(!kinds.length)return [];settle(kinds);return out(kinds).filter(([key,,p])=>!st.got[key]&&(S.la==null||dist(p[0],p[1],S.la,S.lo)<=NEAR)).map(x=>mk(...x))}
+function list(){if(S.f.stops===0)return [];const kinds=live();if(!kinds.length)return [];settle(kinds);plan(kinds);return out(kinds).filter(([key,,p])=>!st.got[key]&&(S.la==null||dist(p[0],p[1],S.la,S.lo)<=NEAR)).map(x=>mk(...x))}
 const cache=new Map();
 function mk(key,k,p){const id=st.w+"|"+key;let s=cache.get(id);if(!s){if(cache.size>300)cache.clear();s={key:"wx:"+id,id:key,w:st.w,wx:k,la:p[0],lo:p[1],k:"wx-"+k,m:"L:wx-"+k,name:KIND[k].n};cache.set(id,s)}return s}
 const find=key=>[...cache.values()].find(s=>s.key===key)||null;
 const done=s=>!!(s.w===st.w&&st.got[s.id]);
 const gone=s=>!done(s)&&(s.w!==win()||!live().includes(s.wx));
-const until=()=>new Date((win()+1)*WIN).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+const until=()=>clock((win()+1)*WIN);
 
 /* ---------- gathering ---------- */
 function gather(s,B){fresh();if(s.w!==st.w||done(s))return null;const n=count();st.got[s.id]=tnow();st.day={d:today(),n:n+1};save();const o={src:`a ${KIND[s.wx].n}`,why:"Weather drop",xp:25};
@@ -71,10 +87,10 @@ function gather(s,B){fresh();if(s.w!==st.w||done(s))return null;const n=count();
 function body(s,esc){const K=KIND[s.wx],B=(()=>{try{return window.parent.NGBag}catch(e){return null}})(),it=B&&B.ITEMS[K.item],left=Math.max(0,FULL-count());
   return `${K.warn?`<section><p class="stw"><b>${esc(K.warn)}</b></p></section>`:""}<section><h3>${it?esc(it.n):"What's inside"}</h3>${it?`<div class="wxit"><img alt="" src="${esc(B.pic(K.item))}"><p>${esc(it.d)}<small>Found only at ${esc(K.n)}s.</small></p></div>`:""}<p class="sts">${left?`You can still get ${left} weather item${left>1?"s":""} today. After that, drops give an uncommon or rare item instead.`:"You've had your 3 weather items for today, so this one gives an uncommon or rare item instead."}</p></section>
    <section><h3>While you're out here</h3><p>${esc(K.d)}</p></section>
-   <section><h3>How weather drops work</h3><p>${esc(K.s)}. This one stays until ${until()}, ${K.stay?"or 2 hours after the storm if that comes first":"as long as "+esc(K.when)}. You can open it once, and new ones turn up in other places after that.</p></section>`}
+   <section><h3>How weather drops work</h3><p>${esc(K.s)}. This one stays until ${until()}, ${K.stay?"or 2 hours after the storm if that comes first":"as long as "+esc(K.when)}. You can open it once, and new ones turn up in other places after that. A ~ on the timer means the end is a guess from the forecast, so it can change.</p></section>`}
 /* a short note the first time a kind shows up */
 function hello(L){if(S.demo||S.la==null)return;for(const s of L){if(st.seen[s.wx])continue;const d=dist(S.la,S.lo,s.la,s.lo);if(d>1500)continue;st.seen[s.wx]=1;save();const m=Math.round(d/10)*10;toast(`${s.name} nearby, about ${m>=1000?(m/1000).toFixed(1)+" km":m+" m"} away`);return}}
 setInterval(()=>{if(!document.hidden&&window.NGST)NGST.draw()},60e3);
 window.addEventListener("storage",e=>{if(e.key===STORE){st=LS.get(STORE,{})||{};if(window.NGST)NGST.draw()}});
-window.NGWX={list,find,done,gone,gather,body,hello,KIND,now,live,_st:()=>st,_set:v=>{st=v;save()},GAP};
+window.NGWX={list,find,done,gone,gather,body,hello,KIND,now,live,ends,left,_st:()=>st,_set:v=>{st=v;save()},GAP};
 })();
