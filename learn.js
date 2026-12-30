@@ -173,6 +173,6 @@ function hookCard(){const n=N();if(!n||n._my)return;n._my=1;const dh=n.digestHTM
 if(!MAP)hookCard();
 window.NGL={toFJ,toFM,hostsFM,lookup,build,add,put,remove,asks,logIt,dismiss,lines,pending,check,html,wire,store,names,sp:id=>{const D=FJ()&&FJ().D;return D&&D.sp[id]||null},links:id=>((store().sp[id]||{}).links||[])};
 if(MAP){toFM(window.FM);hostsFM(window.FM)}
-window.addEventListener("ng-notes",()=>{if(N()&&!N()._quiet)soon()});document.addEventListener("visibilitychange",()=>{if(!document.hidden)soon()});
+let fwT=0;window.addEventListener("ng-notes",()=>{if(N()&&!N()._quiet)soon();if(window.NGFW&&NGFW.refresh){clearTimeout(fwT);fwT=setTimeout(()=>{try{NGFW.refresh()}catch(e){}},150)}});document.addEventListener("visibilitychange",()=>{if(!document.hidden)soon()});
 setTimeout(()=>{names();soon();fillLater().catch(()=>{})},4000);window.addEventListener("online",()=>{fillLater().catch(()=>{})});
 })();
