@@ -560,6 +560,7 @@ html,body{overflow-x:clip}ul.list{grid-template-columns:minmax(0,1fr)}
     <li>Badges are one-time achievements. Challenges are 3 daily and 3 weekly tasks, plus milestones with no time limit. Claim them for XP to raise your rank. You get one reroll per day and per week.</li>
     <li>Eggs and seeds come from challenges, hunts, quizzes and rank-ups. Hatch them by walking, then raise your buddy through its real life stages.</li>
     <li>The bag, at the top right, holds items from caches, challenges, hunts and quizzes. Common: Hand Lens (retry a missed quiz question) and Trail Mix (+50 buddy XP). Uncommon: Leaf Compass (your next marker has a cache) and Moss Nest (hatching counts double for 2 km). Rare: Honeycomb (double XP for 10 minutes) and Ant in Amber (raises an egg or seed by one rarity).</li>
+    <li>Map stops are the 3D plants and landmarks on the map. Walk within about 50 m, open one and brush the model to gather items and XP, once a day each. Finds, notes and photos you log around a stop show on its page and raise the odds a little at the same plant elsewhere and at stops that touch it. Add your own from the map menu.</li>
     <li>Any hatch has about a 1 in 40 chance of a rare color. During seasonal events, eggs and seeds you receive can hatch in event colors, and bugs can wear the event's hat.</li>
     <li>Tap the round icon at the top left to pick a profile portrait. More unlock with badges.</li>
   </ul></details>
@@ -3068,10 +3069,11 @@ function wrFinds(t0,t1){const out=[],seen={};const nm=id=>{const s=D.sp[id];retu
   for(const e of wrLS("fm_log"))if(!e.miss&&!e.dup&&e.t>=t0&&e.t<=t1&&e.la!=null)add(e);
   for(const e of wrLS("fj-geo-finds"))if(e.t>=t0&&e.t<=t1&&e.la!=null)add(e);
   for(const u of wrLS("fm_zones"))if(u.t>=t0&&u.t<=t1&&u.la!=null)out.push({k:"mark",n:(u.name||"").trim()||"New marker",la:u.la,lo:u.lo,t:u.t});
+  for(const c of (WALK&&WALK.stopL)||[])out.push({k:"stop",n:c.n,sub:c.sub,img:"map/stops/"+c.i+".webp",la:c.la,lo:c.lo,t:c.t});
   for(const c of (WALK&&WALK.cacheL)||[])if(c.la!=null)out.push({k:"cache",n:WC_T[c.tier]+" cache",sub:wcItemTxt(c.item),tier:c.tier,la:c.la,lo:c.lo,t:c.t});
   return out.sort((a,b)=>a.t-b.t)}
 /* finds and markers logged while the route has a hole in it become stops on the route */
-function wrFillPath(path,pts){const P=path.slice();if(P.length&&!P.every(q=>q[2]))return P;for(const p of pts){if(p.k==="cache"||p.la==null||!p.t)continue;const c=[p.la,p.lo];let i=P.findIndex(q=>q[2]>p.t);if(i<0)i=P.length;const a=P[i-1],b=P[i];
+function wrFillPath(path,pts){const P=path.slice();if(P.length&&!P.every(q=>q[2]))return P;for(const p of pts){if(p.k==="cache"||p.k==="stop"||p.la==null||!p.t)continue;const c=[p.la,p.lo];let i=P.findIndex(q=>q[2]>p.t);if(i<0)i=P.length;const a=P[i-1],b=P[i];
     const hole=(b?b[2]:p.t+1e9)-(a?a[2]:p.t-1e9)>90000;if(!hole)continue;if((a&&(hav(a,c)<25||hav(a,c)>4000))||(b&&(hav(b,c)<25||hav(b,c)>4000)))continue;P.splice(i,0,[p.la,p.lo,p.t,1]);if(b&&!b[3])P[i+1]=[b[0],b[1],b[2],1]}return P}
 function wrMake(){if(!WALK)return null;const t1=WALK.endAt||Date.now(),t0=WALK.start;if(t1-t0<RECAP_MS)return null;wHT();
   let hb=null,hm=0;for(const [k,v] of Object.entries(WALK.ht||{}))if(v>hm){hm=v;hb=k}
@@ -3117,10 +3119,10 @@ async function wrDraw(x,R,X,Y,W,H,s,base){x.save();x.beginPath();x.roundRect(X,Y
   x.fillStyle="#1f3b2c";x.font=`800 ${13*s}px system-ui,sans-serif`;x.textAlign="right";x.fillText("N ↑",X+W-12*s,Y+22*s);x.textAlign="left";x.restore()}
 function wrTime(t){return new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
 function wrDur(ms){const m=Math.round(ms/60000),h=Math.floor(m/60);return h?`${h} h ${m%60} min`:`${m} min`}
-function wrCounts(R){const f=R.pts.filter(p=>p.k==="find");return {f:f.length,nw:f.filter(p=>p.nw).length,mk:R.pts.filter(p=>p.k==="mark").length,cc:R.pts.filter(p=>p.k==="cache").length}}
+function wrCounts(R){const f=R.pts.filter(p=>p.k==="find");return {f:f.length,nw:f.filter(p=>p.nw).length,mk:R.pts.filter(p=>p.k==="mark").length,cc:R.pts.filter(p=>p.k==="cache").length,st:R.pts.filter(p=>p.k==="stop").length}}
 function wrOpen(R){wrClose();if(window.NGW){try{return NGW.open(R)}catch(e){console.error(e);wrClose()}}const got=R.clues.filter(x=>x.st==="got");const C=wrCounts(R);const d=document.createElement("div");d.id="wrBg";d.className="wrbg";
   const rows=R.pts.map((p,i)=>{let ic="";if(p.k==="find"){const s=D.sp[p.id];if(s&&s.ph&&s.ph.t!=null){const [bg,pos]=thumbPos(s.ph.t);ic=`<i class="wrth${p.nw?" nw":""}" style="background-image:${bg};background-position:${pos}"></i>`}else ic=`<i class="wrth"></i>`}else ic=`<span class="wrn ${p.k} t${p.tier||0}"></span>`;
-    return `<li><span class="wrno">${i+1}</span>${ic}<span><b>${esc(p.n)}</b><small>${p.k==="mark"?"Marker":p.k==="cache"?esc(p.sub):p.nw?"New species":"Seen before"} · ${wrTime(p.t)}</small></span></li>`}).join("");
+    return `<li><span class="wrno">${i+1}</span>${ic}<span><b>${esc(p.n)}</b><small>${p.k==="mark"?"Marker":p.k==="cache"||p.k==="stop"?esc(p.sub):p.nw?"New species":"Seen before"} · ${wrTime(p.t)}</small></span></li>`}).join("");
   const hasMap=R.path.length>1||R.pts.length;
   d.innerHTML=`<div class="wrcard" role="dialog" aria-label="Walk recap"><div class="wrhead"><div><small>${new Date(R.t0).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})}</small><h3>Walk recap</h3></div><button class="ghost sm" id="wrX" aria-label="Close">✕</button></div>
    ${hasMap?`<canvas id="wrMap" class="wrmap" width="${WR_MW}" height="${WR_MH}"></canvas>`:""}
