@@ -150,7 +150,7 @@
       const W = stage.clientWidth, a = me.yaw - L.POSE.th, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)); v.set(0, 0, 0).project(cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * r; v.set(Math.cos(L.POSE.th), 0, -Math.sin(L.POSE.th)).project(cam);
       const u = ((v.x + 1) / 2 * W - x) * k * 0.95, w = Math.max(0.9, sz.x * ca + sz.z * sa) * u, h = Math.max(0.9, sz.x * sa + sz.z * ca) * u * Math.max(0.12, Math.cos(me.ph)); shade.style.cssText = `width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform:translate(${(x - w / 2).toFixed(1)}px,${(y - h / 2).toFixed(1)}px)`;
     }
-    function tick(now) { if (view !== me) return; me.raf = requestAnimationFrame(tick); if (now - last < 30 || document.hidden || $('#detail.on')) return; const dt = Math.min(0.1, (now - last) / 1000); last = now; draw(dt); }
+    function tick(now) { if (view !== me) return; me.raf = requestAnimationFrame(tick); if (now - last < 30 || document.hidden || document.body.classList.contains('mapon') || $('#detail.on')) return; const dt = Math.min(0.1, (now - last) / 1000); last = now; draw(dt); }
     draw(0); still.classList.remove('p3load'); still.classList.add('p3gone'); me.raf = requestAnimationFrame(tick); drag(me, c, stage);
     window.__p3 = { get view() { return view; }, draw, cam };
   }
