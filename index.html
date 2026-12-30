@@ -586,6 +586,7 @@ html,body{overflow-x:clip}ul.list{grid-template-columns:minmax(0,1fr)}
 <script src="eggs3d.js"></script>
 <script src="notes.js"></script>
 <script src="fieldpage.js"></script>
+<script src="walkshow.js"></script>
 <script src="rain.js"></script>
 <style>.msstat{display:flex;gap:14px;margin-top:8px;font-size:13px;color:var(--muted)}.msstat b{color:var(--ink,inherit);font-size:16px}.mssearch{width:100%;box-sizing:border-box;margin:8px 0;border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:12px;padding:9px 12px;font:inherit;font-size:15px}.mssec h3 small{color:var(--muted);font-weight:400;font-size:12px}.msrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:8px 10px;margin:0 0 7px;color:inherit;font:inherit}.msrow.t6{border-color:#d9a21b;background:color-mix(in srgb,#d9a21b 10%,var(--surface))}.msth{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background-color:var(--ph);background-size:1000% 1000%;display:flex;align-items:center;justify-content:center;font-size:20px}.msth.big{width:72px;height:72px;border-radius:16px}.mst{flex:1;min-width:0;display:flex;flex-direction:column}.mst b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mst small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mspip{display:flex;gap:3px;flex:0 0 auto}.mspip i{width:7px;height:16px;border-radius:4px;background:var(--line)}.mspip i.on{background:#3f9a5a}.msrow.t6 .mspip i.on{background:#d9a21b}.msmore{width:100%;margin-bottom:10px}.mshead{display:flex;gap:12px;align-items:center}.mstier{border:1.5px solid var(--line);border-radius:18px;padding:10px 12px;margin:0 0 9px;background:var(--surface)}.mstier.done{border-color:#3f9a5a;background:color-mix(in srgb,#3f9a5a 8%,var(--surface))}.mstier.cur{border-color:#2f6f9f;box-shadow:0 0 0 2px color-mix(in srgb,#2f6f9f 25%,transparent)}.mstier.lock{opacity:.62}.msth2{display:flex;align-items:center;gap:8px}.msth2 b{flex:1;display:flex;flex-direction:column;line-height:1.15}.msttl{font-size:15px;font-weight:800}.msth2 b small{font-weight:500;opacity:.65;font-size:11px}.msn{width:24px;height:24px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}.mstier.done .msn{background:#3f9a5a;color:#fff}.mstier.cur .msn{background:#2f6f9f;color:#fff}.msx{font-size:12px;color:var(--muted)}.mstier ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.mstier li{display:flex;gap:8px;font-size:14px;line-height:1.35}.mstier li>span:first-child{flex:0 0 16px;color:var(--muted)}.mstier li.ok>span:first-child{color:#3f9a5a;font-weight:700}.mstier li small{color:var(--muted)}.msgo{margin-left:4px}.mstier .primary.sm{display:inline-block;margin-top:6px}.mssecl{margin:6px 0 0;text-transform:uppercase;letter-spacing:.06em;font-size:11px}.mspics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mspic{border:2px solid var(--line);border-radius:14px;padding:0;background:var(--surface);overflow:hidden;display:flex;flex-direction:column;color:inherit}.mspic span{display:block;width:100%;aspect-ratio:1;background-size:1000% 1000%}.mspic small{padding:4px 6px;font-size:12px}.mspic.ok{border-color:#3f9a5a}.mspic.no{border-color:#c4553f}.mspic.dim{opacity:.55}.msbadge{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid #d9a21b;background:color-mix(in srgb,#d9a21b 9%,var(--surface));border-radius:16px;padding:9px 12px;margin:10px 0;color:inherit;font:inherit}.msbadge>span:nth-child(2){flex:1;display:flex;flex-direction:column}.msbadge small{color:var(--muted);font-size:12px}.msfh{display:flex;flex-direction:column}.msfh small{color:var(--muted);font-size:12px}.msfc{display:flex;flex-direction:column;justify-content:center;gap:10px;width:100%;min-height:220px;margin:8px 0 10px;padding:18px 16px;border:2px solid var(--line);border-radius:20px;background:var(--surface);color:inherit;font:inherit;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.08);transition:transform .25s ease}.msfc:active{transform:scale(.985)}.msfc.flip{border-color:#3f9a5a;background:color-mix(in srgb,#3f9a5a 7%,var(--surface))}.msfq{font-size:17px;font-weight:700;line-height:1.35}.msfc.flip .msfq{font-size:14px;font-weight:600;opacity:.7}.msfa{font-size:17px;font-weight:800;color:#2e7a47}.msfx{font-size:14px;line-height:1.45}.msfx i{display:block;margin-top:6px;color:var(--muted);font-size:12px}.msftap{color:var(--muted);font-size:13px}.msfnav{display:flex;gap:8px}.msfnav button{flex:1}</style><style>/* ===== Aero layer (Dec 2026): glassy, bubbly, animated skin over the existing UI. Visual only. ===== */
 :root{--sky1:#dff3ff;--sky2:#eefaf3;--sky3:#f7fbf4;--glass:rgba(255,255,255,.74);--glass2:rgba(255,255,255,.55);--glassline:rgba(255,255,255,.95);--edge:rgba(40,110,140,.16);--glow:rgba(70,190,210,.35);--gloss:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.12) 48%,rgba(255,255,255,0) 52%);--accent:#21806e;--aqua:#2bb3c0;--lift:0 1px 0 rgba(255,255,255,.9) inset,0 4px 14px rgba(20,80,110,.10),0 1px 3px rgba(20,60,80,.08)}
@@ -2982,12 +2983,35 @@ function huntStats(){metaInit();let finds=0,comps=0,days=0;for(const v of Object
 /* walk tracker (GPS distance while the app is open) */
 let WALK=null;
 function hav(a,b){const R=6371e3,t=x=>x*Math.PI/180;const dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-function walkStart(){if(WALK)return;if(!navigator.geolocation){WALK={m:0,last:null,start:Date.now(),area:huntArea(),spot:ui.hspot||"",wid:null,banked:0};WSUM=null;wInit();wNewClue(true);wLock(true);wTimeMode();return}
-  WALK={m:0,last:null,start:Date.now(),area:huntArea(),spot:ui.hspot||"",wid:null,banked:0};walkErr="";WSUM=null;wInit();wNewClue(true);wLock(true);
-  try{WALK.wid=navigator.geolocation.watchPosition(p=>{if(!WALK)return;const c=[p.coords.latitude,p.coords.longitude];if(p.coords.accuracy>35)return;if(WALK.last){const d=hav(WALK.last,c),v=d/Math.max(1,(Date.now()-(WALK.lt||WALK.start))/1000);if(d>=4&&d<200&&v<4){if(!WALK.ped){WALK.m+=d;WALK.lastMove=Date.now()}WALK.last=c;WALK.lt=Date.now();walkMove(c)}else if(d>=200||v>=4){WALK.last=c;WALK.lt=Date.now()}}else{WALK.last=c;WALK.lt=Date.now();walkMove(c)}if(window.fjWalkPos)fjWalkPos(c);wPlaceUpd(c);
-      const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>=250){WALK.banked+=st;addSteps(st,wZoneA(),wZoneS(),"gps")}updWalk()},
-    e=>{if(!WALK||WALK.ped)return;if(e.code!==1&&Date.now()-(WALK.lt||WALK.start)<60000)return;wTimeMode()},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}catch(e){wTimeMode()}
-  renderHunt()}
+/*NGW-WALK1*/
+/* GPS for a walk. The watch is never given up on: errors only switch to step estimates until the next fix, a silent watch is restarted,
+   and a stretch the phone slept through is filled in as a straight line (path points are [lat, lon, time, 1 = filled in]). */
+function wBlank(){return {m:0,last:null,start:Date.now(),area:huntArea(),spot:ui.hspot||"",wid:null,banked:0}}
+function walkStart(){if(WALK)return;WALK=wBlank();walkErr="";WSUM=null;wInit();wNewClue(true);wLock(true);if(!navigator.geolocation){wTimeMode();return}wWatch();renderHunt()}
+function wWatch(){if(!WALK||!navigator.geolocation)return;const G=navigator.geolocation;try{if(WALK.wid!=null)G.clearWatch(WALK.wid)}catch(e){}WALK.wt=Date.now();
+  try{WALK.wid=G.watchPosition(p=>{if(WALK)WALK.fw=Date.now();wFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy)},
+    e=>{if(!WALK||WALK.mode==="time")return;if(e.code===1){if(!WALK.ped)wTimeMode();return}if(!WALK.ped&&Date.now()-(WALK.fx||WALK.start)>90000)wTimeMode()},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}catch(e){if(!WALK.ped)wTimeMode()}}
+function wFix(la,lo,acc){if(!WALK||la==null)return;acc=acc||30;if(acc>50)return;const c=[la,lo],now=Date.now();if(WALK.mode==="time"){WALK.mode="";renderHunt()}
+  const quiet=now-(WALK.fx||now),W=WALK;
+  if(!W.last){W.last=c;W.lt=now;W.fx=now;W.mf=W.m;walkMove(c)}
+  else{const d=hav(W.last,c),gap=quiet>90000&&d>=25,v=d/Math.max(1,(now-(gap?W.fx:(W.lt||W.start)))/1000);
+    if(gap){const ok=v<=2.5&&d<4000;if(ok){const add=Math.max(0,d-(W.m-(W.mf==null?W.m:W.mf)));W.m+=add;W.fill=(W.fill||0)+add;W.lastMove=now}W.last=c;W.lt=now;walkMove(c,1)}
+    else if(d>=Math.max(4,Math.min(14,acc*.4))){if(d<200&&v<4){if(!W.ped){W.m+=d;W.lastMove=now}W.last=c;W.lt=now;walkMove(c,W.brk?1:0);W.brk=0}else{W.last=c;W.lt=now;W.brk=1}}
+    if(!WALK)return;W.fx=now;W.mf=W.m}
+  if(window.fjWalkPos)fjWalkPos(c);wPlaceUpd(c);
+  const st=Math.floor(W.m/0.762)-W.banked;if(st>=250){W.banked+=st;addSteps(st,wZoneA(),wZoneS(),"gps")}updWalk()}
+/* the Field Map has its own GPS: it steps in when the walk's own watch has gone quiet */
+window.fjGpsFeed=(la,lo,acc)=>{if(WALK&&Date.now()-(WALK.fw||0)>12000)wFix(la,lo,acc)};
+/* the walk is saved as it goes, so a reload (iPhones do this when the camera needs memory) picks it back up */
+const WSAVE="ng-walk";let wSvB=-1,wSvT=0;
+function wSave(){if(!WALK)return;wSvB=WALK.banked;wSvT=Date.now();try{localStorage.setItem(WSAVE,JSON.stringify(Object.assign({},WALK,{wid:null,sv:Date.now()})))}catch(e){}}
+setInterval(()=>{if(!WALK||document.hidden)return;const now=Date.now();if(WALK.banked!==wSvB||now-wSvT>6000)wSave();if(now-Math.max(WALK.fw||0,WALK.wt||0)>25000)wWatch()},1000);
+window.addEventListener("pagehide",wSave);
+function wResume(){if(WALK)return;let o=null;try{o=JSON.parse(localStorage.getItem(WSAVE)||"null")}catch(e){}if(!o||!o.start||!o.sv)return;const age=Date.now()-o.sv;
+  o.wid=null;o.ped=false;o.htl=null;if(o.mode==="time")o.mode="";WALK=o;wInit();
+  if(age>45*60000){WALK.endAt=o.sv;walkStop();return}
+  wLock(true);wWatch();try{window.fjMotion&&window.fjMotion()}catch(e){}toast("👟","Your walk is still going","Picked up where it left off.");renderHunt()}
+setTimeout(wResume,1200);
 let walkErr="";
 
 const ZONE_M=700,NEAR_M=3000;
@@ -3006,6 +3030,8 @@ function wPlaceUpd(c,force){if(!WALK||!c)return;wHT();const now=Date.now();if(!f
   if(!first){try{toast("📍","Now walking in "+wPlaceLab(),z==="area"?"Steps count toward this area.":"Outside your areas, so steps count toward your total only.")}catch(e){}}
   try{renderHunt()}catch(e){}}
 
+window.__NGWH={get D(){return D},esc:x=>esc(x),thumb:id=>wrThumb(id),thumbPos:t=>thumbPos(t),style:()=>wrStyle(),lib:()=>wrLib(),close:()=>wrClose(),show:(R,d)=>wrShow(R,d),counts:R=>wrCounts(R),time:t=>wrTime(t),dur:m=>wrDur(m),item:i=>wcItemTxt(i),toast:(a,b,c)=>toast(a,b,c),
+  buddy(){const P=META.pet,b=P&&P.buddy&&P.pets[P.buddy];return b?{id:b.id,name:b.name}:null},open:R=>wrOpen(R)};
 const RECAP_MS=20*60000;
 function wrLS(k){try{return JSON.parse(localStorage.getItem(k)||"[]")||[]}catch(e){return []}}
 function wHT(){if(!WALK)return;const now=Date.now();if(WALK.htl&&WALK.habL){WALK.ht=WALK.ht||{};WALK.ht[WALK.habL]=(WALK.ht[WALK.habL]||0)+(now-WALK.htl)}WALK.htl=now}
@@ -3041,10 +3067,13 @@ function wrFinds(t0,t1){const out=[],seen={};const nm=id=>{const s=D.sp[id];retu
   for(const u of wrLS("fm_zones"))if(u.t>=t0&&u.t<=t1&&u.la!=null)out.push({k:"mark",n:(u.name||"").trim()||"New marker",la:u.la,lo:u.lo,t:u.t});
   for(const c of (WALK&&WALK.cacheL)||[])if(c.la!=null)out.push({k:"cache",n:WC_T[c.tier]+" cache",sub:wcItemTxt(c.item),tier:c.tier,la:c.la,lo:c.lo,t:c.t});
   return out.sort((a,b)=>a.t-b.t)}
-function wrMake(){if(!WALK)return null;const t1=Date.now(),t0=WALK.start;if(t1-t0<RECAP_MS)return null;wHT();
+/* finds and markers logged while the route has a hole in it become stops on the route */
+function wrFillPath(path,pts){const P=path.slice();if(P.length&&!P.every(q=>q[2]))return P;for(const p of pts){if(p.k==="cache"||p.la==null||!p.t)continue;const c=[p.la,p.lo];let i=P.findIndex(q=>q[2]>p.t);if(i<0)i=P.length;const a=P[i-1],b=P[i];
+    const hole=(b?b[2]:p.t+1e9)-(a?a[2]:p.t-1e9)>90000;if(!hole)continue;if((a&&(hav(a,c)<25||hav(a,c)>4000))||(b&&(hav(b,c)<25||hav(b,c)>4000)))continue;P.splice(i,0,[p.la,p.lo,p.t,1]);if(b&&!b[3])P[i+1]=[b[0],b[1],b[2],1]}return P}
+function wrMake(){if(!WALK)return null;const t1=WALK.endAt||Date.now(),t0=WALK.start;if(t1-t0<RECAP_MS)return null;wHT();
   let hb=null,hm=0;for(const [k,v] of Object.entries(WALK.ht||{}))if(v>hm){hm=v;hb=k}
   const R0={t0,t1,steps:Math.floor(WALK.m/0.762),m:WALK.m};let rec=[];try{rec=wrRecords(R0)}catch(e){}
-  return {rec,t0,t1,path:WALK.path.slice(),pts:wrFinds(t0,t1),pl0:WALK.pl0||wPlaceLab()||"Start",pl1:wPlaceLab()||"End",m:WALK.m,steps:Math.floor(WALK.m/0.762),xp:WALK.xp||0,clues:WALK.clues||[],marks:WALK.marks||0,hab:hb,habMs:hm}}
+  const PT=wrFinds(t0,t1);return {rec,t0,t1,fill:Math.round(WALK.fill||0),path:wrFillPath(WALK.path,PT),pts:PT,pl0:WALK.pl0||wPlaceLab()||"Start",pl1:wPlaceLab()||"End",m:WALK.m,steps:Math.floor(WALK.m/0.762),xp:WALK.xp||0,clues:WALK.clues||[],marks:WALK.marks||0,hab:hb,habMs:hm}}
 /* ---- map: real tiles drawn once at 940x560, reused for the popup and the snapshot */
 const WR_MW=940,WR_MH=560;
 function wrLib(){if(window.maplibregl)return Promise.resolve(true);return new Promise(res=>{const sc=document.createElement("script");sc.src="map/lib/maplibre-gl.js";sc.onload=()=>res(!!window.maplibregl);sc.onerror=()=>res(false);document.head.appendChild(sc)})}
@@ -3086,7 +3115,7 @@ async function wrDraw(x,R,X,Y,W,H,s,base){x.save();x.beginPath();x.roundRect(X,Y
 function wrTime(t){return new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
 function wrDur(ms){const m=Math.round(ms/60000),h=Math.floor(m/60);return h?`${h} h ${m%60} min`:`${m} min`}
 function wrCounts(R){const f=R.pts.filter(p=>p.k==="find");return {f:f.length,nw:f.filter(p=>p.nw).length,mk:R.pts.filter(p=>p.k==="mark").length,cc:R.pts.filter(p=>p.k==="cache").length}}
-function wrOpen(R){wrClose();const got=R.clues.filter(x=>x.st==="got");const C=wrCounts(R);const d=document.createElement("div");d.id="wrBg";d.className="wrbg";
+function wrOpen(R){wrClose();if(window.NGW){try{return NGW.open(R)}catch(e){console.error(e);wrClose()}}const got=R.clues.filter(x=>x.st==="got");const C=wrCounts(R);const d=document.createElement("div");d.id="wrBg";d.className="wrbg";
   const rows=R.pts.map((p,i)=>{let ic="";if(p.k==="find"){const s=D.sp[p.id];if(s&&s.ph&&s.ph.t!=null){const [bg,pos]=thumbPos(s.ph.t);ic=`<i class="wrth${p.nw?" nw":""}" style="background-image:${bg};background-position:${pos}"></i>`}else ic=`<i class="wrth"></i>`}else ic=`<span class="wrn ${p.k} t${p.tier||0}"></span>`;
     return `<li><span class="wrno">${i+1}</span>${ic}<span><b>${esc(p.n)}</b><small>${p.k==="mark"?"Marker":p.k==="cache"?esc(p.sub):p.nw?"New species":"Seen before"} · ${wrTime(p.t)}</small></span></li>`}).join("");
   const hasMap=R.path.length>1||R.pts.length;
@@ -3141,8 +3170,8 @@ async function wrSnap(R){const btn=$("wrSnap");if(btn){btn.disabled=true;btn.tex
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Walk recap"});return}}catch(e){if(e&&e.name==="AbortError")return}
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("📷","Snapshot saved",name)}
   finally{if(btn){btn.disabled=false;btn.textContent="Save snapshot"}}}
-function walkStop(silent){if(!WALK)return;const wrR=silent?null:wrMake();try{navigator.geolocation.clearWatch(WALK.wid)}catch(e){}const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>0)addSteps(st,wZoneA(),wZoneS(),"gps");
-  const tot=Math.floor(WALK.m/0.762);wLock(false);if(!silent&&tot>0){wInit();WSUM={est:WALK.mode==="time",area:wZoneA(),spot:wZoneS(),steps:tot,m:WALK.m,ms:Date.now()-WALK.start,xp:WALK.xp,clues:WALK.clues,marks:WALK.marks,caches:WALK.caches,eggs:WALK.eggs,path:WALK.path.slice()};metaInit();META.wbest=Math.max(META.wbest||0,tot)}if(!silent&&tot>0)hist("👟",`Walked about ${tot.toLocaleString()} steps (${(WALK.m/1000).toFixed(2)} km) at ${wPlaceLab()}`);WALK=null;saveMeta();renderHunt();if(wrR)setTimeout(()=>wrOpen(wrR),350)}
+function walkStop(silent){if(!WALK)return;const wrR=silent?null:wrMake();try{wrR&&window.NGW&&NGW.keep(wrR)}catch(e){}try{navigator.geolocation.clearWatch(WALK.wid)}catch(e){}try{localStorage.removeItem(WSAVE)}catch(e){}const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>0)addSteps(st,wZoneA(),wZoneS(),"gps");
+  const tot=Math.floor(WALK.m/0.762);wLock(false);if(!silent&&tot>0){wInit();WSUM={est:WALK.mode==="time",area:wZoneA(),spot:wZoneS(),steps:tot,m:WALK.m,ms:(WALK.endAt||Date.now())-WALK.start,xp:WALK.xp,clues:WALK.clues,marks:WALK.marks,caches:WALK.caches,eggs:WALK.eggs,path:WALK.path.slice()};metaInit();META.wbest=Math.max(META.wbest||0,tot)}if(!silent&&tot>0)hist("👟",`Walked about ${tot.toLocaleString()} steps (${(WALK.m/1000).toFixed(2)} km) at ${wPlaceLab()}`);WALK=null;saveMeta();renderHunt();if(wrR)setTimeout(()=>wrOpen(wrR),350)}
 function updWalk(){wUpd();const el=$("walkLive");if(el&&WALK)el.textContent=`${(WALK.m/1000).toFixed(2)} km · about ${Math.floor(WALK.m/0.762).toLocaleString()} steps · ${fmt(Date.now()-WALK.start)}`}
 setInterval(()=>{if(WALK&&!document.hidden)updWalk()},1000);
 function nearestSpot(c){let best=null;for(const [a,list] of Object.entries(SPOTS))for(const s of list){const d=hav(c,[s[2],s[3]]);if(!best||d<best.d)best={a,s:s[0],d}}return best&&best.d<2500?best:null}
@@ -3183,7 +3212,8 @@ function renderWalk(B){const P=META.pet;const tot=stepTotal(),today=stepsToday()
    ${WALK?walkPanel()+`<div class="jrow"><button class="primary" id="wStop">Finish walk</button>${WALK.mode==="time"?`<button class="ghost sm" id="wPause">${WALK.paused?"▶ Resume":"⏸ Pause"}</button>`:""}<span class="cap">${WLOCK?"Screen stays on while you walk.":""}</span></div>${WALK.ped?`<p class="cap" style="margin:6px 0 0">👣 Counting real steps with your phone's motion sensor${WALK.mode==="time"?"":", with GPS drawing your route"}.</p>`:""}${WALK.mode==="time"&&!WALK.ped?`<p class="cap" style="margin:6px 0 0">Step estimate mode: location is off or unavailable, so steps are estimated at ${W_CAD} per minute while this screen is open. Pause while you stop to look at something. When you finish you can swap in the real number from your Health app.</p>`:""}`:`<div class="jrow"><button class="primary" id="wGo">▶ Start a trail walk</button><span class="cap">Your area is set from your location</span></div><p class="cap" style="margin:6px 0 0">Every ${CLUE_STEPS} steps brings a trail clue, and every ${CACHE_STEPS.toLocaleString()} steps a cache.</p>`}
    ${walkErr?`<p class="cap" style="color:var(--t3)">${esc(walkErr)}</p>`:""}
    <div class="inl hsteps"><input id="wN" inputmode="numeric" placeholder="Steps from your Health app" maxlength="6"><button class="ghost sm" id="wAdd">Add steps</button></div>
-   <p class="cap">Steps are counted by GPS while this screen is open. Add steps from walks taken with the app closed.</p></div>`;
+   <p class="cap">Steps and your route are recorded while the app is on screen. If the phone locks or you switch apps, the walk pauses, then fills that stretch in with a straight line when you come back. Add steps from walks taken with the app closed.</p></div>`;
+  if(window.NGW)h+=NGW.pastHTML();
   if(P.inc){const e=P.inc,s=e.plan[e.st];h+=`<button class="card incmini" id="goPets">${eggSVG(e.k,e.r,46,0,e.ready?"ready":"")}<span><b>${RAR[e.r]} ${kindWord(e.k)} ${e.ready?"is ready to hatch!":"hatching"}</b><small>${e.ready?"Tap to open Pets and crack it open":s.w?`${e.km.toFixed(2)} / ${s.w} km on this stretch · step ${e.st+1} of ${e.plan.length}`:esc(s.txt)+` · step ${e.st+1} of ${e.plan.length}`}</small></span><span class="chev">›</span></button>`}
   const bud=P.buddy&&P.pets[P.buddy];if(bud){const bn=boonOf(bud),m=stepBoost(area);h+=`<p class="cap">Every 100 steps gives ${esc(bud.name)} 1 XP.${m>1?` <b>${esc(bn.name)} is active: steps count ×${m} for hatching and growth right now.</b>`:""}</p>`}
   const byA={},byS={};for(const w of META.walks)if(w.a){byA[w.a]=(byA[w.a]||0)+w.n;if(w.s)byS[w.a+"-"+w.s]=(byS[w.a+"-"+w.s]||0)+w.n}
@@ -4106,8 +4136,8 @@ let WSUM=null,WLOCK=null;
 const fjWR=(ic,t)=>{try{window.dispatchEvent(new CustomEvent("fjwalk",{detail:{ic,t}}))}catch(e){}};
 function wSteps(){return WALK?Math.floor(WALK.m/0.762):0}
 function wInit(){if(!WALK)return;Object.assign(WALK,{path:WALK.path||[],clue:WALK.clue||null,clues:WALK.clues||[],seen:WALK.seen||[],marks:WALK.marks||0,caches:WALK.caches||0,xp:WALK.xp||0,eggs:WALK.eggs||0,nextClue:WALK.nextClue==null?60:WALK.nextClue})}
-async function wLock(on){try{if(on&&!WLOCK&&navigator.wakeLock)WLOCK=await navigator.wakeLock.request("screen");else if(!on&&WLOCK){await WLOCK.release();WLOCK=null}}catch(e){WLOCK=null}}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&WALK)wLock(true)});
+async function wLock(on){try{if(on&&(!WLOCK||WLOCK.released)&&navigator.wakeLock){const k=WLOCK=await navigator.wakeLock.request("screen");try{k.addEventListener("release",()=>{if(WLOCK===k)WLOCK=null})}catch(e){}}else if(!on&&WLOCK){await WLOCK.release();WLOCK=null}}catch(e){WLOCK=null}}
+document.addEventListener("visibilitychange",()=>{if(!WALK)return;if(document.hidden)wSave();else{wLock(true);wWatch()}});
 function wPickClue(){const area=WALK.area,m=new Date().getMonth();const sp=(SPOTS[area]||[]).find(x=>x[0]===WALK.spot);const used=new Set(WALK.clues.map(c=>c.id));
   const kinds=["a","a","p","a","p","f"];const k0=kinds[WALK.clues.length%kinds.length];
   for(const k of [k0,"a","p"]){const wts=sp?(k==="a"?sp[4]:k==="p"?sp[5]:sp[6]):null;
@@ -4115,7 +4145,7 @@ function wPickClue(){const area=WALK.area,m=new Date().getMonth();const sp=(SPOT
     if(!pool.length)continue;let t=Math.random()*pool.reduce((a,o)=>a+o.w,0);for(const o of pool){if((t-=o.w)<=0)return {id:o.r[0],k,tier:o.r[1],cat:o.r[3],at:wSteps(),st:"open"}}return {id:pool[0].r[0],k,tier:pool[0].r[1],cat:pool[0].r[3],at:wSteps(),st:"open"}}return null}
 function wNewClue(quiet){if(WALK.clue&&WALK.clue.st==="open")WALK.clue.st="passed";const c=wPickClue();if(!c)return;WALK.clue=c;WALK.clues.push(c);WALK.nextClue=wSteps()+CLUE_STEPS;
   if(!quiet){try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}fjWR("🧭","New clue");toast("🧭","New trail clue",`Look for ${D.sp[c.id].n||D.sp[c.id].s}`)}}
-function walkMove(c){if(!WALK)return;wInit();const L=WALK.path[WALK.path.length-1];if(!L||hav(L,c)>=8)WALK.path.push(c);if(WALK.path.length>1500)WALK.path=WALK.path.filter((_,i)=>i%2===0);wProgress()}
+function walkMove(c,f){if(!WALK)return;wInit();const L=WALK.path[WALK.path.length-1];if(!L||f||hav(L,c)>=8){const q=[+c[0].toFixed(6),+c[1].toFixed(6),Date.now()];if(f)q.push(1);WALK.path.push(q)}if(WALK.path.length>1500)WALK.path=WALK.path.filter((q,i,A)=>i%2===0||q[3]||i===A.length-1);wProgress()}
 function wProgress(){const n=wSteps();
   while(n>=(WALK.marks+1)*MARK_STEPS){WALK.marks++;WALK.xp+=5;buddyXP(5,true);hist("🪧",`Trail marker ${WALK.marks} (${(WALK.marks*MARK_STEPS).toLocaleString()} steps)`);fjWR("🪧",`Marker ${WALK.marks}`);toast("🪧",`Trail marker ${WALK.marks}`,"+5 buddy XP. Keep going!");wCacheRoll()}
   
@@ -4157,7 +4187,7 @@ function walkSim(meters,c){if(!WALK)return;wInit();WALK.m+=meters;WALK.lastMove=
   const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>=250){WALK.banked+=st;addSteps(st,wZoneA(),wZoneS(),"gps")}}
 /* no-GPS fallback: claude.ai artifact pages can't use location, so estimate steps from walking time */
 const W_CAD=100;/* steps per minute, a normal walking pace */
-function wTimeMode(){if(!WALK)return;try{navigator.geolocation&&WALK.wid!=null&&navigator.geolocation.clearWatch(WALK.wid)}catch(e){}WALK.mode="time";WALK.tick=Date.now();WALK.paused=false;walkErr="";renderHunt()}
+function wTimeMode(){if(!WALK)return;WALK.mode="time";WALK.tick=Date.now();WALK.paused=false;walkErr="";renderHunt()}
 setInterval(()=>{if(!WALK||WALK.mode!=="time")return;const now=Date.now(),dt=Math.min(5000,now-(WALK.tick||now));WALK.tick=now;if(WALK.paused||document.hidden||WALK.ped)return;
   WALK.m+=dt/60000*W_CAD*0.762;WALK.lastMove=now;const st=Math.floor(WALK.m/0.762)-WALK.banked;if(st>=250){WALK.banked+=st;addSteps(st,wZoneA(),wZoneS(),"time")}wInit();wProgress()},1000);
 function wPause(){if(!WALK)return;WALK.paused=!WALK.paused;WALK.tick=Date.now();renderHunt()}
