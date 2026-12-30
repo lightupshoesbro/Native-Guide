@@ -4,7 +4,7 @@
 (function(){
 "use strict";
 const X=window.__FMX;if(!X)return;const {S,LS,dist,tnow,h32,toast}=X;
-const STORE="fm_wxdrop",WIN=3*36e5,GAP=300,NEAR=5000,CELL=450,SNAP=170,GRACE=20*6e4,FRESH=2.5*36e5,FULL=4;
+const STORE="fm_wxdrop",WIN=3*36e5,GAP=300,NEAR=5000,CELL=450,SNAP=170,GRACE=20*6e4,FRESH=2.5*36e5,FULL=3;
 /* p: chance that a 450 m square has one. Everyday weather is thinner on the ground than the kinds that don't come often */
 const KIND={
   storm:{n:"Thunderstorm Drop",item:"fulgurite",p:.7,stay:72e5,s:"Comes only with thunderstorms",when:"the storm lasts",d:"Lightning can melt sand into a glass tube called fulgurite. That's what you'll find here.",warn:"If you can hear thunder, stay indoors. This drop waits up to 2 hours after the storm, so go once it has passed."},
@@ -66,10 +66,10 @@ const until=()=>new Date((win()+1)*WIN).toLocaleTimeString([],{hour:"numeric",mi
 
 /* ---------- gathering ---------- */
 function gather(s,B){fresh();if(s.w!==st.w||done(s))return null;const n=count();st.got[s.id]=tnow();st.day={d:today(),n:n+1};save();const o={src:`a ${KIND[s.wx].n}`,why:"Weather drop",xp:25};
-  /* the first 4 a day give the weather's own item. After that it's an uncommon or rare one from the usual bag */
+  /* the first 3 a day give the weather's own item. After that it's an uncommon or rare one from the usual bag */
   if(n<FULL)o.key=KIND[s.wx].item;else{o.items=1;o.weights=[0,65,35]}return B.grant(o)}
 function body(s,esc){const K=KIND[s.wx],B=(()=>{try{return window.parent.NGBag}catch(e){return null}})(),it=B&&B.ITEMS[K.item],left=Math.max(0,FULL-count());
-  return `${K.warn?`<section><p class="stw"><b>${esc(K.warn)}</b></p></section>`:""}<section><h3>${it?esc(it.n):"What's inside"}</h3>${it?`<div class="wxit"><img alt="" src="${esc(B.pic(K.item))}"><p>${esc(it.d)}<small>Found only at ${esc(K.n)}s.</small></p></div>`:""}<p class="sts">${left?`You can still get ${left} weather item${left>1?"s":""} today. After that, drops give an uncommon or rare item instead.`:"You've had your 4 weather items for today, so this one gives an uncommon or rare item instead."}</p></section>
+  return `${K.warn?`<section><p class="stw"><b>${esc(K.warn)}</b></p></section>`:""}<section><h3>${it?esc(it.n):"What's inside"}</h3>${it?`<div class="wxit"><img alt="" src="${esc(B.pic(K.item))}"><p>${esc(it.d)}<small>Found only at ${esc(K.n)}s.</small></p></div>`:""}<p class="sts">${left?`You can still get ${left} weather item${left>1?"s":""} today. After that, drops give an uncommon or rare item instead.`:"You've had your 3 weather items for today, so this one gives an uncommon or rare item instead."}</p></section>
    <section><h3>While you're out here</h3><p>${esc(K.d)}</p></section>
    <section><h3>How weather drops work</h3><p>${esc(K.s)}. This one stays until ${until()}, ${K.stay?"or 2 hours after the storm if that comes first":"as long as "+esc(K.when)}. You can open it once, and new ones turn up in other places after that.</p></section>`}
 /* a short note the first time a kind shows up */
