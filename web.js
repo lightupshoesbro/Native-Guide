@@ -32,7 +32,7 @@ const MONL=["January","February","March","April","May","June","July","August","S
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
 const L=(id)=>{const s=D.sp[id];return s?`[[${id}|${(s.n||s.s).replace(/[\[\]|]/g,"")}]]`:""};
 const nm=id=>{const s=D.sp[id];return s?(s.n||s.s):""};
-const kindW=s=>s.k==="a"?"bug":s.k==="p"?"plant":s.lich?"lichen":"fungus";
+const kindW=s=>s.k==="a"?"bug":s.k==="p"?"plant":s.lich?"lichen":s.slime?"slime mold":"fungus";
 function recs(id){try{return areaRecs(id)}catch(e){return []}}
 function monthsOf(id){let m=0,pk=-1,best=0,dn="";for(const r of recs(id)){m|=r.m||0;if((r.n||0)>best){best=r.n||0;pk=r.pk;dn=r.dn||""}}return {m,pk,dn}}
 function monRange(mask){if(!mask)return "";if(mask===4095)return "all year";const on=[...Array(12)].map((_,i)=>!!(mask>>i&1));let start=on.findIndex((v,i)=>v&&!on[(i+11)%12]);if(start<0)start=0;const runs=[];

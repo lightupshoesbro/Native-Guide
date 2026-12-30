@@ -16,7 +16,7 @@ const COUNT=[[1,"Just one"],[2,"A few (2–5)"],[3,"A group (6–20)"],[4,"A big
 const LSTG=[["adult","Adult"],["young","Young (nymph, larva, spiderlings)"],["eggs","Eggs, egg case or egg sac"],["pupa","Pupa, chrysalis or cocoon"],["molt","Shed skin"],["sign","Sign (web, nest, gall, damage)"]];
 const LSW={adult:"adult",young:"young",eggs:"eggs or egg case",pupa:"pupa or cocoon",molt:"shed skin",sign:"sign"};
 /* camera stage (bioclip) -> life stage chip, and back to the map's stage words (stayMin) */
-function lsFromCam(st){st=String(st||"").replace("~","").toLowerCase();if(!st)return null;if(/egg|ootheca/.test(st))return "eggs";if(/larva|nymph|young|caterpillar|spiderling/.test(st))return "young";if(/pupa|chrysalis|cocoon/.test(st))return "pupa";if(/molt/.test(st))return "molt";if(/sign|gall|web|nest|tent|bag|case/.test(st))return "sign";if(/male|female|alate|adult/.test(st))return "adult";return null}
+function lsFromCam(st){st=String(st||"").replace("~","").toLowerCase();if(!st)return null;if(/egg|ootheca/.test(st))return "eggs";if(/larva|nymph|young|caterpillar|spiderling/.test(st))return "young";if(/pupa|chrysalis|cocoon/.test(st))return "pupa";if(/molt/.test(st))return "molt";if(/sign|gall|web|nest|tent|bag|case|frass/.test(st))return "sign";if(/male|female|alate|adult/.test(st))return "adult";return null}
 const LS2CAM={eggs:"egg",young:"young",pupa:"pupa",molt:"molt",sign:"sign",adult:"adult"};
 function lsStage(ls,old){if(!ls)return old||null;if(old&&lsFromCam(old)===ls)return old;return LS2CAM[ls]||old||null}
 const COUNTW={1:"one",2:"a few",3:"a group of 6–20",4:"a big colony of 20+"};
@@ -181,7 +181,7 @@ function digest(id){const all=collect();const mine=all.filter(x=>x.sid===id);con
   for(const r of D.out)if(r.r==="eat"||r.r==="on")r.known=relKnown(id,r);for(const r of D.inn)if(r.r==="eats")r.known=r.id?relKnown(r.id,{r:"eat",id,g:null}):true;
   return D}
 function digestHTML(id){const D=digest(id);const s=sp(id)||{};const k=s.k||"a";const f=FJ();const aname=a=>{try{return a&&f.AREA[a]?f.AREA[a].short:""}catch(e){return ""}};
-  const what=k==="a"?"species":k==="p"?"plant":"fungus";
+  const what=k==="a"?"species":k==="p"?"plant":s.slime?"slime mold":"fungus";
   if(!D.n)return `<div class="obsum obempty"><span class="obico">🔬</span><div><b>Start this ${what}'s field record</b><small>${k==="a"?"Log a find or add a note: how many, where exactly, what it was doing.":"Log a find or add a note: where it grows, what stage it's in, what was on it."} The app builds a picture of it from your own finds.</small></div></div>`;
   const top=(o,L,lim)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,lim||4).map(([k,n])=>`<span class="obpill">${esc(L(k))}${n>1?` <i>×${n}</i>`:""}</span>`).join("");
   const spB=(r)=>r.id?`<button class="obsp" data-sp="${r.id}">${esc(nm(r.id))}</button>`:`<span class="obpill">${esc(r.tx)}</span>`;const stW=(x,inn)=>x.st?(inn?` <small>(eating its ${x.st==="eggs"?"eggs":"young"})</small>`:` <small>(${esc(lab(STAGE,x.st).toLowerCase())})</small>`):"";
