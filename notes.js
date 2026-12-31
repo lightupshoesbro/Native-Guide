@@ -51,7 +51,7 @@ const GROUPS=[
 const inGroup=(id,g)=>{const s=sp(id);if(!s)return false;const v=g[1]==="o"?s.o:g[1]==="f"?s.f:g[1]==="g"?s.g:s.cl;/* some springtails are filed under the older class name */if(g[2]==="Collembola")return v===g[2]||(v==="Entognatha"&&s.o!=="Diplura");if(g[3]==="mites")return v===g[2]&&!/^(Araneae|Scorpiones|Opiliones|Solifugae|Pseudoscorpiones|Amblypygi|Uropygi)$/.test(s.o||"");return v===g[2]};
 const STAGEW=[[/\b(bab(y|ies)|young|juveniles?|nymphs?|larva[e]?|larvae|mancae|instars?|hatchlings?|spiderlings?|broods?)\b/,"young"],[/\b(eggs?|egg ?sacs?|ootheca[e]?)\b/,"eggs"]];
 const BEHW=[[/\b(feed|feeding|fed|eat|eating|ate|eats|munching|chewing|scaveng\w*|grazing|sucking|drinking|nectaring)\b/,"feed"],[/\b(hunt\w*|ambush\w*|stalk\w*|prey(ing)?|attack\w*|caught|catching|killed|killing)\b/,"hunt"],
- [/\b(mating|mated|copulat\w*|courtship|courting|in cop)\b/,"mate"],[/\b(laying eggs|egg laying|ovipositing|oviposit\w*|laid eggs)\b/,"eggs"],[/\b(guard\w*|brooding|tending)\b/,"guard"],[/\b(with (her |their |its )?(young|babies|brood|nymphs))\b/,"young"],
+ [/\b(mating|mated|copulat\w*|courtship|courting|in cop)\b/,"mate"],[/\b(laying eggs|egg laying|ovipositing|oviposit\w*|laid eggs)\b/,"eggs"],[/\b(guard\w*|brooding|tending|protecting|protected by|caring for|cares for|caring mother)\b/,"guard"],[/\b(with (her |their |its )?(young|babies|brood|nymphs))\b/,"young"],
  [/\b(molt\w*|moult\w*|shed (its )?skin|exuvia\w*)\b/,"molt"],[/\b(building|spinning|digging|burrowing|nest\w*)\b/,"build"],[/\b(hiding|hidden|hid|resting|sheltering|sheltered|taking (shelter|cover))\b/,"hide"],
  [/\b(cluster\w*|aggregat\w*|huddl\w*|swarm\w*|colony|colonies|dense)\b/,"cluster"],[/\b(dead|died|carcass)\b/,"dead"],[/\b(parasit\w*|fungus infected|infected)\b/,"parasit"],[/\b(bask\w*|sunning)\b/,"hide"],[/\b(curled|rolled up|playing dead|fled|running|ran)\b/,"defend"],[/\b(pupa\w*|cocoon)\b/,"molt"]];
 const MHW=[[/\bunder (?:a |the |some |same |loose |big |flat |old |these |those |my ){0,3}(rocks?|stones?|bricks?|pavers?)\b/,"rock"],[/\bunder (?:a |the |some |same |loose |big |flat |old |these |those |my ){0,3}(logs?|wood|boards?|planks?)\b/,"wood"],[/\b(leaf litter|dead leaves)\b/,"litter"],[/\b(in (the )?soil|in (the )?dirt|burrow)\b/,"soil"],[/\b(under ?bark|bark)\b/,"bark"],[/\b(porch light|at (a |the )?light|streetlight)\b/,"light"],[/\b(cracks?|crevices?)\b/,"crack"],[/\b(webs?)\b/,"web"],[/\b(on (a |the )?walls?|stucco)\b/,"wall"],[/\bunder (?:a |the |some |same |loose |big |flat |old |these |those |my ){0,3}(pots?|planters?|tarps?|cardboard|mats?|tiles?|plastic|trash|bins?|buckets?)\b/,"debris"],[/\b(sprinklers?|irrigation|puddles?|drains?|gutters?|pond|stream|creek)\b/,"wet"],[/\b(mulch|wood ?chips)\b/,"litter"],[/\b(indoors|inside (the )?(house|room|garage)|bathroom|kitchen)\b/,"indoor"],[/\b(on (the )?flowers?|in (the )?blooms?)\b/,"flower"],[/\b(on (the )?leaf|on (the )?leaves|underside)\b/,"leaf"]];
@@ -63,7 +63,7 @@ function nameIdx(){if(NIDX)return NIDX;const D=DD();const out=[];if(D)for(const 
   out.sort((a,b)=>b[0].length-a[0].length);return NIDX=out}
 function mentions(text,self,left){const n=" "+norm(text)+" ";const found=[];let rest=n;
   for(const [t,id] of nameIdx()){const pl=[t,t+"s",t+"es",t.replace(/y$/,"ies"),t.replace(/louse$/,"lice")];for(const v of pl){const i=rest.indexOf(" "+v+" ");if(i>=0){found.push({id,at:i+1,len:v.length});rest=rest.slice(0,i+1)+" ".repeat(v.length)+rest.slice(i+1+v.length);break}}}
-  for(const g of GROUPS){const m=g[0].exec(rest);if(m){const at=m.index+(m[0][0]===" "?1:0);found.push({g,at,len:m[0].length});rest=rest.slice(0,at)+" ".repeat(m[0].length)+rest.slice(at+m[0].length)}}
+  for(const g of GROUPS)for(let q=0,m;q<3&&(m=g[0].exec(rest));q++){/* up to three times: "pill bugs and earwigs under rocks, earwigs feeding on baby isopods" */{const at=m.index+(m[0][0]===" "?1:0);found.push({g,at,len:m[0].length});rest=rest.slice(0,at)+" ".repeat(m[0].length)+rest.slice(at+m[0].length)}}
   if(left)left.rest=rest;
   /* the note's own species, said in short ("earwigs" on an earwig's card) */
   return found.sort((a,b)=>a.at-b.at)}
@@ -108,6 +108,8 @@ function ents(cl,self){const left={};const out=mentions(cl,self,left);let rest=l
     cut(m.index,m[0].length)}
   for(const g of PLG){const m=g[0].exec(rest);if(m)out.push({g,at:m.index,len:m[0].length})}
   const txt=" "+norm(cl)+" ";return out.filter(x=>!NOTW.test(txt.slice(0,x.at))).sort((a,b)=>a.at-b.at)}
+/* "I thought it was eating isopods, but they were actually its babies": the first reading isn't counted */
+const THOT=/\b(thought|mistook|mistaken|misread|assumed|misidentified)\b/,ACT=/\b(actually|turned out|turns out|in fact|really|reali[sz]ed|mistaken|mistook)\b/;
 const EXC=new Map();
 function clausesOf(text){return String(text).split(/(?<=[.!?;])\s+|\n+|,?\s+(?:but|and then|then)\s+|,\s+(?=(?:it|its|she|he|they|there|i|we|and|which|also|another|one)\b)|\s+and\s+(?=(?:in|on|under|near|next to|also|there|i|we|it|they|she|he)\s)/i).filter(x=>x&&x.trim())}
 function extract(text,self){self=+self||0;const key=self+"|"+(window.NGX?1:0)+"|"+text;if(EXC.has(key))return EXC.get(key);const R={facts:[],obs:[],names:[],own:[],rain:false};if(!text)return R;
@@ -120,8 +122,8 @@ function extract(text,self){self=+self||0;const key=self+"|"+(window.NGX?1:0)+"|
   if(named.length===2){const q=named.find(x=>x.cx||x.id),r=named.find(x=>x!==q&&!x.cx&&!x.id);if(q&&r)named.splice(named.indexOf(r),1)}
   if(named.length===1){const n=named[0];for(const x of cls)x.M=x.M.map(m=>loose.includes(m)?Object.assign({},n,{at:m.at,len:m.len,co:1}):m)}
   let subj=me,plant=self&&!selfAni?me:null;
-  const put=(s,r,o,q,sure,ex)=>{if(!s||!o||sideKey(s)===sideKey(o)&&!(s.st||o.st))return;if(DOUBT.test(" "+norm(q)+" "))sure*=.6;const k=sideKey(s)+r+sideKey(o);const old=R.facts.find(f=>f.k===k);if(old){old.sure=Math.max(old.sure,sure);return}R.facts.push(Object.assign({k,s,r,o,q:q.trim().slice(0,240),sure:Math.round(sure*100)/100},ex||{}))};
-  for(const {c,s,M} of cls){if(RAINW.test(s))R.rain=true;
+  const put=(s,r,o,q,sure,ex)=>{if(!s||!o||sideKey(s)===sideKey(o)&&!(s.st||o.st))return;if(r==="eat"&&THOT.test(norm(q))&&ACT.test(norm(text)))return;if(DOUBT.test(" "+norm(q)+" "))sure*=.6;const k=sideKey(s)+r+sideKey(o);const old=R.facts.find(f=>f.k===k);if(old){old.sure=Math.max(old.sure,sure);return}R.facts.push(Object.assign({k,s,r,o,q:q.trim().slice(0,240),sure:Math.round(sure*100)/100},ex||{}))};
+  for(const {c,s,M} of cls){if(THOT.test(s)&&!ACT.test(s)&&ACT.test(norm(text)))continue;if(RAINW.test(s))R.rain=true;
     for(const m of M)if(m.gen&&m.same&&plant){const p=plant;Object.keys(m).forEach(k=>{if(k!=="at"&&k!=="len")delete m[k]});Object.assign(m,p.at==null?p:Object.assign({},p,{at:m.at,len:m.len}))}
     const A=M.filter(aniM),P=M.filter(m=>!aniM(m));const stC=s.replace(/\byoung (\w+ )?(trees?|plants?|oaks?|shrubs?|leaves|growth)\b/g," ");
     const st=(m)=>{if(m.id&&m.id===self&&!m.at)return "";const w=A.length<=1?stC:s.slice(Math.max(0,m.at-32),m.at+m.len+16);for(const [re,k] of STAGEW)if(re.test(w)&&!/laying eggs|egg laying|laid eggs/.test(w))return k;return ""};

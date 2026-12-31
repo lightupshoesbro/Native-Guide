@@ -122,6 +122,41 @@ function logIt(a){const f=FJ();const e={id:+a.id,la:a.la,lo:a.lo,t:a.ts+1+(+a.id
   if(a.la!=null){let done=false;try{const w=document.getElementById("mapFr");const T=w&&w.contentWindow&&w.contentWindow.__FMT;if(T&&T.addFind){T.addFind(e);done=true}}catch(x){}if(!done){const L=LSget("fm_log",[]);L.push(e);LSset("fm_log",L)}}
   if(f&&f.mapFind&&f.D.sp[a.id])f.mapFind(+a.id,a.area&&a.area!=="other"?a.area:"all");dismiss(a.key);N()._reset()}
 
+/* ---------- corrections Roman gave outside the app ----------
+   Dec 31 2026: the "baby isopods" an earwig was eating were her own young. Notes from before then that say an earwig ate young isopods are that one
+   sighting, so they're reworded, the old wording is kept, and it can be undone. Sightings logged after that count as written. */
+const FIX_AT=Date.UTC(2026,11,31,6,1),FIX_TX="mother earwig guarding her young";
+const ordOf=o=>o&&(o.id?((FJ().D.sp[o.id]||{}).o||""):o.g||"");const isE=o=>ordOf(o)==="Dermaptera",isI=o=>ordOf(o)==="Isopoda";const YNG=/\b(bab(y|ies)|young|juveniles?|nymphs?|tiny|mancae|little ones)\b/i;
+const FIXRE=/(?:\b(?:the|some|an?|these|those)\s+)?(?:\b(?:western|european)\s+)?(?:\bearwigs?\s+)?(?:\b(?:was|were|is|are|seemed to be|appeared to be|seem to be)\s+)?\b(?:(?:feed|prey|feast|munch|snack)\w*\s+on|fed on|eat\w*|ate|hunting|munching)\s+(?:[a-z']+\s+){0,4}?(?:isopods?|woodlice|woodlouse|(?:pill|sow)\s?bugs?|rol(?:y|ly|lie)\s?pol\w+)(?:\s+(?:clusters?|babies|young))?/i;
+const badF=f=>f.r==="eat"&&isE(f.s)&&isI(f.o);
+function fixText(t,sid){for(let i=0;i<6;i++){const f=N().extract(t,sid).facts.find(badF);if(!f)break;const at=t.indexOf(f.q);if(at<0)return "A "+FIX_TX+".";
+    const cap=s=>s.replace(/^./,c=>c.toUpperCase());const m=i<3?FIXRE.exec(f.q):null;const end=(/[.!?]$/.exec(f.q)||[""])[0];const pre=m?f.q.slice(0,m.index):"";/* its own sentence, so it isn't read as being about whatever came before the comma */let q=m?(/[,;:]\s*$/.test(pre)?pre.replace(/[,;:]\s*$/,". A "):pre+"a ")+FIX_TX+f.q.slice(m.index+m[0].length):"a "+FIX_TX+end;if(!m||!m.index)q=at&&!/[.!?\n]\s*$/.test(t.slice(0,at))?q:cap(q);t=t.slice(0,at)+q+t.slice(at+f.q.length)}return t}
+/* a note with the misread meal in it, reworded: {x,text,ob,sure}, or null */
+function misread(x){if(!/^(fn|note|map|pj)$/.test(x.src)||!x.ts||x.ts>=FIX_AT)return null;const sid=x.sid||x.sp.find(id=>isE({id}))||0;const ob=x.ob?JSON.parse(JSON.stringify(x.ob)):null;let hit=0,yng=YNG.test(N().allText(x));
+  let text=fixText(x.text||"",sid);if(text!==(x.text||""))hit=1;
+  if(ob){for(const k of ["mho","bho"])if(ob[k]&&N().extract(ob[k],sid).facts.some(badF)){delete ob[k];hit=1}
+    const has=x.sp.some(id=>isE({id})),hasI=x.sp.some(id=>isI({id}));if(ob.rel){const n0=ob.rel.length;ob.rel=ob.rel.filter(r=>{const bad=has&&r.r==="eat"&&isI(r)||hasI&&r.r==="eaten"&&isE(r);if(bad&&r.st==="young")yng=true;return !bad});if(ob.rel.length!==n0)hit=1;if(!ob.rel.length)delete ob.rel}}
+  if(!hit)return null;if(!text.toLowerCase().includes(FIX_TX))text=(text.trim()?text.trim().replace(/([^.!?])$/,"$1.")+" ":"")+"A "+FIX_TX+".";
+  if(ob&&ob.bh&&!N().extract(text,sid).facts.some(f=>f.r==="eat")&&!(ob.rel||[]).some(r=>r.r==="eat")){ob.bh=ob.bh.filter(k=>k!=="feed"&&k!=="hunt");if(!ob.bh.length)delete ob.bh}
+  return {x,text,ob:ob&&Object.keys(ob).length?ob:null,sure:yng}}
+/* the saved record behind a note, and how to save it. key "tx" is where its words are */
+function rec(x){const f=FJ();
+  if(x.src==="fn"){const L=N().fnAll();const n=L.find(o=>o.id===x.ref);return n&&{n,k:"text",save(){N().fnPut(L)}}}
+  if(x.src==="note"){const o=f.notesAll().find(o=>o.n.id===x.ref&&o.id===x.sid);if(!o)return null;const n=Object.assign({},o.n);return {n,k:"text",save(){f.saveNote(x.sid,n)}}}
+  if(x.src==="map"){let T=null;try{const w=document.getElementById("mapFr");T=w&&w.contentWindow&&w.contentWindow.__FMT}catch(e){}const L=T&&T.LOG||LSget("fm_log",[]);const n=L.find(e=>e.t===x.ts&&!e.miss&&+e.id===x.sid);return n&&{n,k:"note",save(){if(T&&T.LOG&&T.saveLog)T.saveLog();else LSset("fm_log",L)}}}
+  const p=window.NGP&&NGP.get(x.pj);const n=p&&(p.v||[]).find(v=>v.t===x.ts);return n?{n,k:"tx",save(){NGP.save(p)}}:null}
+function setRec(x,ch){const r=rec(x);if(!r)return false;ch(r.n,r.k);r.n.u=Date.now();r.save();return true}
+const wr=(n,k,text,ob)=>{if(text)n[k]=text;else delete n[k];if(ob)n.ob=ob;else delete n.ob};
+const applyFix=m=>setRec(m.x,(n,k)=>{const was=JSON.stringify({text:n[k]||"",ob:n.ob||null});wr(n,k,m.text,m.ob);n.fix={at:Date.now(),was}});
+function fixes(){const out={done:[],ask:[]};if(MAP||!N()||!FJ()||!FJ().D)return out;for(const x of N().allNotes()){if(!/^(fn|note|map|pj)$/.test(x.src)||!x.ts||x.ts>=FIX_AT)continue;const r=rec(x);if(!r)continue;const fx=r.n.fix;if(fx){if(!fx.ok&&!fx.undo)out.done.push({x,was:fx.was,text:x.text});continue}const m=misread(x);if(m)out.ask.push(m)}return out}
+/* clear matches are corrected by themselves; one that never says the isopods were young is asked about first */
+function runFixes(){if(MAP||!FJ()||!FJ().D)return 0;let n=0;try{for(const m of fixes().ask)if(m.sure&&applyFix(m))n++}catch(e){console.error(e)}if(n){N()._reset();if(window.NGF&&NGF.rerender)NGF.rerender()}return n}
+function fixHTML(){const F=fixes();const L=F.done.map(d=>{let w="";try{w=JSON.parse(d.was).text}catch(e){}return {key:d.x.key,ts:d.x.ts,a:w,b:d.text,done:1}}).concat(F.ask.map(m=>({key:m.x.key,ts:m.x.ts,a:m.x.text,b:m.text})));if(!L.length)return "";
+  return `<section class="fnsec nl"><h3>✏️ Earwig note corrected</h3><p class="cap">The pale babies were her own young, not isopods. This only changes what you logged before Dec 31. If you see earwigs eating isopods later, log it and it counts.</p>${L.map(o=>`<div class="nlfx" data-fx="${esc(o.key)}"><b>${esc(day(o.ts))}</b><p class="nlt">${o.done?"Now":"Would say"}: “${esc(o.b)}”</p>${o.a?`<p class="nlt"><small>Before: “${esc(o.a)}”</small></p>`:""}<div class="nla">${o.done?`<button class="fnpick fxok">Looks right</button><button class="fnlink fxun">Undo</button>`:`<button class="fnpick fxdo">Correct this one</button><button class="fnlink fxun">Leave it</button>`}</div></div>`).join("")}</section>`}
+function fixWire(J){J.querySelectorAll(".nlfx").forEach(el=>{const x=N().allNotes().find(n=>n.key===el.dataset.fx);if(!x)return;const re=()=>{N()._reset();if(window.NGF&&NGF.rerender)NGF.rerender()};const on=(c,fn)=>{const b=el.querySelector(c);if(b)b.onclick=()=>{fn();re()}};
+    on(".fxok",()=>setRec(x,n=>{n.fix=Object.assign({},n.fix,{ok:1})}));on(".fxdo",()=>{const m=misread(x);if(m)applyFix(m)});
+    on(".fxun",()=>setRec(x,(n,k)=>{if(n.fix&&n.fix.was){const w=JSON.parse(n.fix.was);wr(n,k,w.text,w.ob)}n.fix={undo:1,at:Date.now()}}))})}
+
 /* ---------- the look back ---------- */
 const RD="ng-nread";const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))|0;return h>>>0};
 const sig=x=>hash([x.text,JSON.stringify(x.ob||0),x.sp.join(),(x.ph||[]).join()].join("|"));
@@ -145,12 +180,12 @@ function soon(){clearTimeout(tmr);tmr=setTimeout(check,1500)}
 
 /* ---------- the questions, as cards on Journal › Field notes ---------- */
 const day=t=>t?new Date(t).toLocaleDateString([],{month:"short",day:"numeric"}):"";const OP=new Map();const BUSY=new Set();
-function html(){const A=asks();const ad=A.filter(a=>a.kind==="add").slice(0,6),lg=A.filter(a=>a.kind==="log").slice(0,6);let h="";
+function html(){const A=asks();const ad=A.filter(a=>a.kind==="add").slice(0,6),lg=A.filter(a=>a.kind==="log").slice(0,6);let h=fixHTML();
   if(ad.length)h+=`<section class="fnsec nl"><h3>🌱 Not in your app yet <small>${ad.length}</small></h3><p class="cap">Names from your notes. Pick the match and it's added with its photo, facts, records and map odds.</p>${ad.map(a=>`<div class="nlq" data-nl="${esc(a.key)}"><b>${esc(a.tx.replace(/^./,c=>c.toUpperCase()))}</b>${a.sci&&a.sci!==a.tx?` <i>${esc(a.sci)}</i>`:""}<p class="nlt">${esc(day(a.ts))}: “${esc(a.q)}”</p><div class="nlo"></div><div class="nla"><button class="fnpick nlf">${a.cx||a.sci?"Look it up":"Which one is it?"}</button><button class="fnlink nlx">Not a species</button></div></div>`).join("")}</section>`;
   if(lg.length)h+=`<section class="fnsec nl"><h3>📝 Also in your notes <small>${lg.length}</small></h3><p class="cap">Your notes mention these, but they aren't logged for that spot. What you wrote already counts either way.</p>${lg.map(a=>`<div class="nlq" data-nl="${esc(a.key)}"><b>${esc(N().nm(a.id))}</b>${a.st==="eggs"?" <i>eggs</i>":a.st==="young"?" <i>young</i>":a.dead?" <i>found dead</i>":""}<p class="nlt">${esc(day(a.ts))}: “${esc(a.q)}”</p><div class="nla"><button class="fnpick nll">Log it too</button><button class="fnlink nlx">No</button></div></div>`).join("")}</section>`;
   return h}
 function optsHTML(o){return `${o.list.length?o.list.map(x=>`<button class="nlp" data-id="${x.id}">${x.ph?`<span class="nlph" style="background-image:url('${esc(String(x.ph).replace(/['"\\()]/g,""))}')"></span>`:`<span class="nlph"></span>`}<span><b>${esc(x.n||x.s)}</b><small>${esc(x.s)}${x.alt.filter(v=>v.toLowerCase()!==(x.n||"").toLowerCase()).length?`, also called ${esc(x.alt.filter(v=>v.toLowerCase()!==(x.n||"").toLowerCase()).slice(0,2).join(" or "))}`:""}${x.cnt?` · ${x.cnt} in LA County`:""}${x.have?" · already in the app":""}</small></span></button>`).join(""):`<p class="cap">Nothing found by that name.</p>`}<input type="search" class="nlin" placeholder="Search another name" value="${esc(o.q||"")}">`}
-function wire(J){const A=asks();const re=()=>{if(window.NGF&&NGF.rerender)NGF.rerender()};
+function wire(J){fixWire(J);const A=asks();const re=()=>{if(window.NGF&&NGF.rerender)NGF.rerender()};
   J.querySelectorAll(".nlq").forEach(el=>{const a=A.find(x=>x.key===el.dataset.nl);if(!a)return;const box=el.querySelector(".nlo");
     el.querySelector(".nlx").onclick=()=>{dismiss(a.key);re()};const l=el.querySelector(".nll");if(l)l.onclick=()=>{logIt(a);tst("Logged: "+N().nm(a.id));re()};
     const go=async q=>{if(!navigator.onLine){box.innerHTML=`<p class="cap">This needs a connection. Your note is kept, so come back to it later.</p>`;return}box.innerHTML=`<p class="cap">Looking on iNaturalist…</p>`;try{const list=await lookup(q,a.k||"");OP.set(a.key,{q,list})}catch(e){box.innerHTML=`<p class="cap">iNaturalist couldn't be reached. Try again in a bit.</p>`;return}draw()};
@@ -171,8 +206,8 @@ let xp=null;function names(){if(window.NGX||xp)return;try{if(!MAP&&!(N()&&N().al
 function hookCard(){const n=N();if(!n||n._my)return;n._my=1;const dh=n.digestHTML,ws=n.wireSum;n.digestHTML=id=>{const r=store().sp[id];const h=dh(id);if(!r)return h;const st=r.intro?"Not native to California.":r.em==="native"||r.em==="endemic"?"Native to California.":"iNaturalist doesn't say if it's native to California.";return h+`<div class="nlmy" data-my="${+id}"><b>You added this one on ${esc(new Date(r.ts).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}))}</b><small>${st} ${r.tot?`${r.tot} iNaturalist record${r.tot===1?"":"s"} in your field areas.`:"No iNaturalist records in your field areas yet."}${r.mhc?" Its months come from all of LA County.":""} The camera can't recognize it yet, and it has no hand-written quiz set.</small><button class="fnlink nlrm" type="button">Remove it from the app</button></div>`};
   n.wireSum=root=>{ws(root);const b=root.querySelector&&root.querySelector(".nlrm");if(b)b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to remove it. Your notes and finds stay";return}const id=+b.closest(".nlmy").dataset.my;const f=FJ();if(f&&f.closeDetail)f.closeDetail();remove(id)}}}
 if(!MAP)hookCard();
-window.NGL={toFJ,toFM,hostsFM,lookup,build,add,put,remove,asks,logIt,dismiss,lines,pending,check,html,wire,store,names,sp:id=>{const D=FJ()&&FJ().D;return D&&D.sp[id]||null},links:id=>((store().sp[id]||{}).links||[])};
+window.NGL={toFJ,toFM,hostsFM,lookup,build,add,put,remove,fixes,runFixes,misread,asks,logIt,dismiss,lines,pending,check,html,wire,store,names,sp:id=>{const D=FJ()&&FJ().D;return D&&D.sp[id]||null},links:id=>((store().sp[id]||{}).links||[])};
 if(MAP){toFM(window.FM);hostsFM(window.FM)}
-let fwT=0;window.addEventListener("ng-notes",()=>{if(N()&&!N()._quiet)soon();if(window.NGFW&&NGFW.refresh){clearTimeout(fwT);fwT=setTimeout(()=>{try{NGFW.refresh()}catch(e){}},150)}});document.addEventListener("visibilitychange",()=>{if(!document.hidden)soon()});
+let fwT=0,fxT=setTimeout(runFixes,2500);window.addEventListener("ng-notes",()=>{if(N()&&!N()._quiet){soon();clearTimeout(fxT);fxT=setTimeout(runFixes,600)}if(window.NGFW&&NGFW.refresh){clearTimeout(fwT);fwT=setTimeout(()=>{try{NGFW.refresh()}catch(e){}},150)}});document.addEventListener("visibilitychange",()=>{if(!document.hidden)soon()});
 setTimeout(()=>{names();soon();fillLater().catch(()=>{})},4000);window.addEventListener("online",()=>{fillLater().catch(()=>{})});
 })();
