@@ -246,7 +246,7 @@ function prefill(root,ob){if(N().prefill)return N().prefill(root,ob);const tog=r
 
 /* ---------- styles ---------- */
 (function(){const st=document.createElement("style");st.textContent=`
-.fnpage{display:grid;gap:12px}.fnnew{width:100%;padding:12px!important;font-size:15px!important}
+.fnpage{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.fnpage>*{min-width:0}.fnpage .fntx,.fnpage .nlt{overflow-wrap:anywhere}.fnnew{width:100%;padding:12px!important;font-size:15px!important}
 .fnsec{border-radius:16px;padding:12px;background:var(--card,rgba(255,255,255,.75));border:1px solid var(--line,rgba(0,0,0,.08));position:relative;overflow:hidden}
 .fnsec::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#c98228}.fnsec.rv::before{background:#2f7d4f}
 .fnsec h3{margin:0 0 4px;font-size:16px}.fnsec h3 small{font-size:12px;background:rgba(0,0,0,.08);border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:2px}.fnsec .cap{margin:0 0 8px}
