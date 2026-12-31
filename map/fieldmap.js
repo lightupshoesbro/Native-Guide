@@ -2668,4 +2668,8 @@ Object.defineProperties(window.__FMX,{UZ:{get:()=>UZ},map:{get:()=>map},LV:{get:
   const _l=openLogSheet;openLogSheet=function(la,lo){_l(la,lo);btn(la,lo,{kind:"yard",r:20,log:1});try{if(window.NGST&&la!=null)NGST.cardBtn(la,lo)}catch(e){}};
   const _s=setPos;setPos=function(){const r=_s.apply(this,arguments);try{if(window.NGPM)NGPM.near()}catch(e){}try{if(window.NGST)NGST.near()}catch(e){}return r};
   const _b=window.__fmBusy;window.__fmBusy=()=>_b()||!!(window.NGPM&&NGPM.busy())||!!(window.NGST&&NGST.busy())}
+/* photo ID on screen (live camera, results, confirm page): the app around the map hides the step count and Safety button. The walk itself isn't touched */
+{const P=window.parent;if(P!==window){let t=0;const up=()=>!!(LV||document.getElementById("live")||(DR&&/^cam/.test(DR.k)&&!$("#card").classList.contains("hidden")));
+  const put=()=>{try{clearTimeout(t);const c=P.document.body.classList;if(up())c.add("ngphid");else if(c.contains("ngphid"))t=setTimeout(()=>{if(!up())c.remove("ngphid")},300)}catch(e){}};
+  const o=new MutationObserver(put);o.observe(document.body,{childList:true});o.observe($("#card"),{attributes:true,attributeFilter:["class"],childList:true});put()}}
 })();
