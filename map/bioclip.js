@@ -15,7 +15,7 @@ let ortP=null,imgS=null,emb=null,ids=null;
    cam/text_v2.bin  = the label vectors for every species and life stage (int8), so nothing has to be "taught" or downloaded for new species;
    cam/heads_v2.bin = one classifier row per species, trained on real iNaturalist photos (see field-map-camera.md for how, and the held-out test);
    cam/cam_v2.json  = ids, scales and settings. If any of them can't load, the old label-only way still works. */
-const D2="?v=2";let HD=null,hdP=null;
+const D2="?v=3";let HD=null,hdP=null;
 function loadHeads(){if(HD)return Promise.resolve(HD);if(hdP)return hdP;hdP=(async()=>{const g=async(u,k)=>{const r=await fetch(u+D2);if(!r.ok)throw new Error(u);return r[k]()};
     const [J,tb,hb]=await Promise.all([g("cam/cam_v2.json","json"),g("cam/text_v2.bin","arrayBuffer"),g("cam/heads_v2.bin","arrayBuffer")]);const D=512;
     if(tb.byteLength!==J.ids.length*D||hb.byteLength!==J.sp.length*(D+8))throw new Error("size");
