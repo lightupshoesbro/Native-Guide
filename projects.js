@@ -67,7 +67,7 @@ function pl(){const o=LSget("fm_pl",null);return o&&o.r?o:{v:1,r:{}}}
 function plPut(o){const ks=Object.keys(o.r);if(ks.length>500){ks.sort((a,b)=>o.r[a].t-o.r[b].t);for(const k of ks.slice(0,ks.length-500))delete o.r[k]}return LSset("fm_pl",o)}
 /* a photo that may show a species nobody confirmed yet: strong enough to be worth asking about */
 const CLUE=.55;
-function clues(f){const o=pl();const out=[];for(const [k,x] of Object.entries(o.r)){if(x.id||x.ok||x.no||x.la==null&&!x.pj||!x.sp||!x.sp[0])continue;if(x.sp[0][1]<CLUE)continue;if(f&&!f(x))continue;out.push(Object.assign({k},x))}return out.sort((a,b)=>b.t-a.t)}
+function clues(f){const o=pl();const out=[];for(const [k,x] of Object.entries(o.r)){if(x.id||x.ok||x.no||!x.sp||!x.sp[0])continue;if(x.sp[0][1]<CLUE)continue;if(f&&!f(x))continue;out.push(Object.assign({k},x))}return out.sort((a,b)=>b.t-a.t)}
 function cluesAt(p){const q=pos(p);return clues(x=>x.pj===p.id||x.la!=null&&dist(x.la,x.lo,q.la,q.lo)<=q.r+6)}
 function settle(k,id){const o=pl();const x=o.r[k];if(!x)return null;if(id)x.ok=+id;else x.no=1;x.u=Date.now();plPut(o);return x}
 const plSpots=id=>Object.values(pl().r).filter(x=>!x.nmh&&!x.bad&&x.mh&&+(x.ok||x.id||0)===+id).map(x=>x.mh[0][0]);
@@ -77,14 +77,15 @@ function ground(p,V){const c={};const add=(k,w)=>{if(k)c[k]=(c[k]||0)+w};for(con
   return Object.entries(c).filter(x=>x[1]>=.3).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}
 
 /* ---------- the end-of-day look back: what today's finds, notes and photos taught it ---------- */
-function daily(name,force){const now=Date.now();let lt=0;for(const e of LSget("fm_log",[]))if(!e.auto&&e.t>lt&&e.t<=now)lt=e.t;for(const p of all())for(const v of p.v||[])if(v.t>lt&&v.t<=now)lt=v.t;
+function daily(name,force){const now=Date.now();let lt=0;for(const e of LSget("fm_log",[]))if(!e.auto&&e.t>lt&&e.t<=now)lt=e.t;for(const p of all())for(const v of p.v||[])if(v.t>lt&&v.t<=now)lt=v.t;let AN=[];try{AN=window.NGN&&NGN.allNotes?NGN.allNotes():[]}catch(e){}for(const n of AN)if(n.ts>lt&&n.ts<=now)lt=n.ts;
   /* the last day you were out (a day runs from 4 am, so a late night walk stays with its evening) */const d0=new Date(lt||now);if(d0.getHours()<4)d0.setDate(d0.getDate()-1);d0.setHours(4,0,0,0);const t0=+d0,t1=t0+DAY;const lines=[];
   const R=Object.values(pl().r).filter(x=>x.t>=t0&&x.t<t1&&!x.bad);if(R.length){const conf=R.filter(x=>x.id&&x.sp&&x.sp.some(s=>+s[0]===+x.id)).length,cl=R.filter(x=>!x.id&&!x.no&&x.sp&&x.sp[0]&&x.sp[0][1]>=CLUE).length;
-    lines.push(["📷",`Looked through ${R.length} of your photo${R.length>1?"s":""}`+(conf?`: ${conf} matched what you logged`:"")+(cl?`${conf?", and":":"} ${cl} may show something you haven't logged`:"")])}
+    lines.push(["📷",`Looked through ${R.length} of your photos`+(conf?`: ${conf} matched what you logged`:"")+(cl?`${conf?", and":":"} ${cl} may show something you haven't logged`:"")])}
   for(const p of all()){const V=visits(p);const T=V.filter(v=>v.t>=t0&&v.t<t1);if(!T.length)continue;const st=stats(p,V);const old=new Set();for(const v of V)if(v.t<t0)for(const id of v.sp.keys())old.add(id);const nw=[...new Set(T.flatMap(v=>[...v.sp.keys()]))].filter(id=>!old.has(id));
     let s=`${p.name}: ${V.length} visit${V.length>1?"s":""} and ${st.filter(x=>x.seen).length} species so far`;if(nw.length)s+=`, new that day: ${nw.slice(0,3).map(name).join(", ")}${nw.length>3?` and ${nw.length-3} more`:""}`;lines.push(["🚩",s,p.id]);const pt=patterns(st,name)[0];if(pt)lines.push(["🔎",pt.tx,p.id])}
   const L=LSget("fm_log",[]).filter(e=>e.t>=t0&&e.t<t1&&!e.miss&&!e.auto);const pop=L.filter(e=>e.ob&&e.ob.n>=3).length;if(L.length)lines.push(["🗺️",`${L.length} find${L.length>1?"s":""} now shape${L.length>1?"":"s"} the odds where you were${pop?`, ${pop} of them a population`:""}`]);
-  const o={day:d0.toDateString(),at:now,lines};if(lines.length||force)LSset("fj-learned",o);return o}
+  /* what the notes themselves say (learn.js), new and edited ones */let chg;try{if(window.NGL){const x=NGL.lines(t0,t1);lines.push(...x.L);if(x.chg.length)chg=x.chg.slice(-60)}}catch(e){}
+  const o={day:d0.toDateString(),at:now,lines};if(chg)o.chg=chg;if(lines.length||force)LSset("fj-learned",o);return o}
 /* visits as observations for the species cards (notes.js collect). The first sighting is also a map find, so it isn't counted twice. */
 function obs(){const out=[];const L=LSget("fm_log",[]);for(const p of all()){const q=pos(p);for(const v of p.v||[])for(const x of v.n||[]){if(L.some(e=>e.pj===p.id&&e.t===v.t&&+e.id===+x[0]))continue;out.push({sid:+x[0],ts:v.t,la:q.la,lo:q.lo,text:"",ob:{n:+x[1]},src:"pj",ref:p.id+"-"+v.t})}}return out}
 window.NGP={all,get,save,del,pos,at,visits,stats,rate,patterns,know,night,damp,pl,plPut,clues,cluesAt,plSpots,settle,ground,daily,obs,dist,CLUE};

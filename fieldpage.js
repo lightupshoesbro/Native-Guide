@@ -16,18 +16,21 @@ const findSp=q=>{try{return N().searchSp(q).filter(x=>x.id).map(x=>+x.id)}catch(
 const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let ui={f:"all",q:"",lim:40};
 /* area projects and what the day taught (projects.js, Dec 30 2026) */
-if(!window.NGP){const sc=document.createElement("script");sc.src="projects.js?v=2";sc.onload=()=>{try{rerender()}catch(e){}};document.head.appendChild(sc)}
+if(!window.NGP){const sc=document.createElement("script");sc.src="projects.js?v=3";sc.onload=()=>{try{rerender()}catch(e){}};document.head.appendChild(sc)}
 {const st=document.createElement("style");st.textContent=`.fnpj{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid #d9c79c;background:#fffaf0;color:#33291a;border-radius:14px;padding:10px 12px;margin:7px 0;font:inherit;cursor:pointer}.fnpj .fl{width:38px;height:38px;border-radius:11px;background:#e6eed4;display:grid;place-items:center;font-size:19px;flex:none}.fnpj b{display:block;font-size:15px}.fnpj small{display:block;font-size:12.5px;color:#6f5c3a;line-height:1.35}.fnln{display:flex;gap:9px;font-size:14px;line-height:1.45;margin:7px 0}.fnln i{font-style:normal;flex:none;width:20px;text-align:center}.fncl{display:flex;gap:11px;margin:11px 0}.fncl .fnunph{flex:none}`;document.head.appendChild(st)}
 const mapT=()=>{try{const fr=$("mapFr");return fr&&fr.contentWindow||null}catch(e){return null}};
 /* open the map with this project's page on it (the map may still be loading) */
 function openPj(id){if(window.fjMap)window.fjMap();let n=0;const iv=setInterval(()=>{const w=mapT();if(w&&w.__FMT&&w.__FMT.openProject){clearInterval(iv);w.__FMT.openProject(id)}else if(++n>40)clearInterval(iv)},250)}
 function learnHTML(){const G=window.NGP;if(!G)return "";let h="";try{const PJ=G.all().map(p=>{const V=G.visits(p),st=G.stats(p,V).filter(s=>s.seen);return {p,V,st,k:G.know(p,V,st),c:G.cluesAt(p).length}}).sort((a,b)=>(b.V[0]?b.V[0].t:b.p.t)-(a.V[0]?a.V[0].t:a.p.t));
     if(PJ.length)h+=`<section class="fnsec pj"><h3>🚩 Projects <small>${PJ.length}</small></h3>${PJ.map(x=>`<button class="fnpj" data-pj="${esc(x.p.id)}"><span class="fl">🚩</span><span><b>${esc(x.p.name)}</b><small>${x.k.label} · ${x.V.length} visit${x.V.length===1?"":"s"} · ${x.st.length} species${x.V[0]?" · last "+day(x.V[0].t):""}${x.c?` · ${x.c} photo${x.c>1?"s":""} to confirm`:""}</small></span></button>`).join("")}</section>`;
-    const L=LS.get("fj-learned",null);const cl=G.clues(x=>!x.pj&&x.la!=null).filter(c=>spRec(c.sp[0][0])).slice(0,4);
+    const L=LS.get("fj-learned",null);const cl=G.clues(x=>!x.pj).filter(c=>spRec(c.sp[0][0])).slice(0,4);
     if(cl.length)h+=`<section class="fnsec un"><h3>📷 In your photos? <small>${cl.length}</small></h3><p class="cap">The camera model's best reading of photos you added. Nothing is logged until you say so.</p>${cl.map(c=>`<div class="fncl" data-c="${esc(c.k)}"><div class="fnunph" ${c.k.startsWith("photo/")?`data-mph="${esc(c.k)}"`:`style="background-image:url('${esc(blobURL(c.k))}')"`}></div><div class="fnunb"><small>${day(c.t)}</small><div class="fnung">${c.sp.filter(s=>spRec(s[0])&&s[1]>=.08).slice(0,3).map(s=>`<button class="fnpick" data-id="${s[0]}">${esc(spName(s[0]))} <i>${Math.round(s[1]*100)}%</i></button>`).join("")}</div><button class="fnlink fnno">None of these</button></div></div>`).join("")}</section>`;
-    if(L&&L.lines&&L.lines.length&&Date.now()-L.at<3*864e5)h+=`<details class="fnsoon"${new Date(L.day).toDateString()===new Date().toDateString()?" open":""}><summary>🧠 What the app learned on ${day(Date.parse(L.day))}</summary>${L.lines.map(l=>`<div class="fnln"><i>${l[0]}</i><span>${esc(l[1])}</span></div>`).join("")}</details>`}catch(e){}return h}
+    if(L&&L.lines&&L.lines.length&&Date.now()-L.at<3*864e5)h+=`<details class="fnsoon"${new Date(L.day).toDateString()===new Date().toDateString()?" open":""}><summary>🧠 What the app learned on ${day(Date.parse(L.day))}</summary>${L.lines.map(l=>`<div class="fnln"><i>${l[0]}</i><span>${esc(l[1])}</span></div>`).join("")}</details>`}catch(e){}try{if(window.NGL)h=NGL.html()+h}catch(e){}return h}
 /* yes or no to a photo reading: the map logs it if it's running, otherwise it's written straight to the saved log */
-function photoAns(k,id){const w=mapT();if(w&&w.NGPM){w.NGPM.answer(k,id);rerender();return}const x=window.NGP.settle(k,id);if(x&&id&&x.la!=null){const e={id,la:x.la,lo:x.lo,t:x.t,st:"custom",p:null,miss:0,custom:1,cam:1,later:1};if(k.startsWith("photo/"))e.ph=k;else e.xph=[k];const L=LS.get("fm_log",[]);if(!L.some(y=>y.t===e.t&&y.id===id)){L.push(e);LS.set("fm_log",L)}const f=FJ();if(f&&f.mapFind)f.mapFind(id,N().areaNear(x.la,x.lo)||"all");toast("Logged: "+spName(id))}N()._reset();rerender()}
+function photoAns(k,id){
+  /* a photo with no place on it belongs to its note: the note gets the species */
+  const x0=window.NGP.pl().r[k];if(x0&&x0.la==null&&!x0.pj){window.NGP.settle(k,id);if(id){const L=N().fnAll();const n=L.find(n=>(n.ph||[]).includes(k));if(n){n.sp=[...new Set((n.sp||[]).concat(+id))];n.u=Date.now();N().fnPut(L);toast("Tagged in your note: "+spName(id))}const f=FJ();if(f&&f.mapFind)f.mapFind(+id,"all")}N()._reset();rerender();return}
+  const w=mapT();if(w&&w.NGPM){w.NGPM.answer(k,id);rerender();return}const x=window.NGP.settle(k,id);if(x&&id&&x.la!=null){const e={id,la:x.la,lo:x.lo,t:x.t,st:"custom",p:null,miss:0,custom:1,cam:1,later:1};if(k.startsWith("photo/"))e.ph=k;else e.xph=[k];const L=LS.get("fm_log",[]);if(!L.some(y=>y.t===e.t&&y.id===id)){L.push(e);LS.set("fm_log",L)}const f=FJ();if(f&&f.mapFind)f.mapFind(id,N().areaNear(x.la,x.lo)||"all");toast("Logged: "+spName(id))}N()._reset();rerender()}
 
 /* ---------- photos ---------- */
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const M=1600;let w=img.naturalWidth,h=img.naturalHeight;const sc=Math.min(1,M/Math.max(w,h));w=Math.round(w*sc);h=Math.round(h*sc);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);c.toBlob(b=>b?res(b):rej(new Error("photo")),"image/jpeg",.84);URL.revokeObjectURL(img.src)};img.onerror=()=>rej(new Error("photo"));img.src=URL.createObjectURL(file)})}
@@ -143,7 +146,7 @@ function render(J){if(!N()){J.innerHTML='<p class="empty">Field notes are still 
     <div id="fnList">${L.length?book(L.slice(0,ui.lim))+(L.length>ui.lim?`<button class="ghost fnmore" id="fnMore">Show ${Math.min(40,L.length-ui.lim)} more</button>`:""):`<p class="empty">${all.length?"Nothing matches.":"No field notes yet. Write one here, or add notes when you log a find."}</p>`}</div></div>`;
   wire(J,U,due)}
 function rerender(){const J=$("jlist");if(J&&J.querySelector(".fnpage"))render(J)}
-function wire(J,U,due){J.querySelectorAll("[data-pj]").forEach(b=>b.onclick=()=>openPj(b.dataset.pj));J.querySelectorAll(".fncl").forEach(el=>{el.querySelectorAll(".fnpick").forEach(b=>b.onclick=()=>photoAns(el.dataset.c,+b.dataset.id));el.querySelector(".fnno").onclick=()=>photoAns(el.dataset.c,0);el.querySelector(".fnunph").onclick=e=>{const bg=e.currentTarget.style.backgroundImage;if(bg)viewPhoto(bg.slice(5,-2))}});$("fnNew").onclick=()=>editor(null);
+function wire(J,U,due){try{if(window.NGL)NGL.wire(J)}catch(e){}J.querySelectorAll("[data-pj]").forEach(b=>b.onclick=()=>openPj(b.dataset.pj));J.querySelectorAll(".fncl").forEach(el=>{el.querySelectorAll(".fnpick").forEach(b=>b.onclick=()=>photoAns(el.dataset.c,+b.dataset.id));el.querySelector(".fnno").onclick=()=>photoAns(el.dataset.c,0);el.querySelector(".fnunph").onclick=e=>{const bg=e.currentTarget.style.backgroundImage;if(bg)viewPhoto(bg.slice(5,-2))}});$("fnNew").onclick=()=>editor(null);
   const q=$("fnQ");let qt=null;q.oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{ui.q=q.value.trim();ui.lim=40;const pos=q.selectionStart;rerender();const q2=$("fnQ");if(q2){q2.focus();try{q2.setSelectionRange(pos,pos)}catch(e){}}},250)};
   J.querySelectorAll(".fnchips [data-f]").forEach(b=>b.onclick=()=>{ui.f=b.dataset.f;ui.lim=40;rerender()});
   if($("fnMore"))$("fnMore").onclick=()=>{ui.lim+=40;rerender()};
@@ -334,7 +337,7 @@ html.dark .fnpage,[data-theme="dark"] .fnpage{filter:brightness(.9)}
 .fndeco svg{width:100%;height:100%;display:block;overflow:visible}
 
 `;document.head.appendChild(st)})();
-window.NGF={editNote,editMap,render,editor,settle,viewPins,rerender};
+window.NGF={editNote,editMap,render,editor,settle,viewPins,rerender,toast};
 })();
 
 (function(){const st=document.createElement("style");st.textContent=`.fnth.fnfix{cursor:default;outline:2px solid rgba(59,111,182,.55);outline-offset:-2px}.fnrollcap{display:block;margin-top:4px;font-size:12px;opacity:.7}`;document.head.appendChild(st)})();
