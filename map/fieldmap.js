@@ -1098,7 +1098,7 @@ function zlCarry(z,id,r,f0){const o=(ZL[z.type]||{})[id];if(!o)return 0;let n=0,
   if(n<=0)return 0;if(f0<.45)return 0;if(!r||r.p<.04)return 0;
   const hk=habAt(z.la,z.lo);const hf=habFit(id,{mix:{[hk]:1}});if(hf<.75)return 0;const bf=builtF(id,ZBUILT.has(hk)?1:0);if(bf<.8)return 0;
   return nh+.3*(n-nh)}
-function addedListHTML(L,id0){if(!L||!L.length)return "";return `<h4 style="margin:12px 0 4px">Species you added</h4><ul class="plist">${L.map(o=>{const id=o.id;return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${o.r?esc(oddsTxt(o.r.p))+" here now · "+Math.round(o.r.p*100)+"%":"out of season or not active now"}${o.mineN?` · found here ${o.mineN===1?"once":o.mineN+" times"}`:""}</small></li>`}).join("")}</ul>`}
+function addedListHTML(L,id0){if(!L||!L.length)return "";return `<h4 style="margin:12px 0 4px">Species you added</h4><ul class="plist">${L.map(o=>{const id=o.id;return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${o.r?esc(seeTxt(o.r.p))+" · "+Math.round(o.r.p*100)+"%":"Out of season or not active now"}${o.mineN?` · found here ${o.mineN===1?"once":o.mineN+" times"}`:""}</small></li>`}).join("")}</ul>`}
 function microEl(z){const el=document.createElement("div");el.className="microm";const img=document.createElement("img");img.alt=MZT[z.type][0];img.src=window.FM3D.icon("mz_"+z.type);el.appendChild(img);
   const n=document.createElement("span");n.className="n";n.textContent=z.sp.length;el.appendChild(n);el.addEventListener("click",e=>{e.stopPropagation();openMicro(z)});return el}
 function spotBest(z){const L=(z.sp||[]).slice(0,8).map(o=>[hourAct(o.r.id),o.r.p]).filter(x=>x[0]);if(L.length<2)return "";
@@ -1109,7 +1109,7 @@ function openMicro(z){const card=$("#card");const T=MZT[z.type];const night=ligh
    <ul class="why">${ev.map(t=>`<li><span>📍</span><span>${esc(t)}</span></li>`).join("")}${z.plants.size&&z.type!=="rocks"?`<li><span>🌱</span><span>${esc("Plants here: "+[...z.plants.keys()].slice(0,5).map(sN).join(", "))}</span></li>`:""}${z.type==="lamp"&&!night?`<li><span>🌙</span><span>Best after dark: the list leans on night-active species.</span></li>`:""}</ul>
    <div class="tip">🔎 ${esc(T[1])}</div>${spotBest(z)}
    <h4 style="margin:12px 0 4px">Likely in this spot</h4><ul class="plist">${z.sp.map(o=>{const id=o.r.id;const why=o.added&&!(o.mineN>1)?"you added it to this spot":o.here?`logged ${o.here===1?"once":o.here+" times"} right here`:o.host?`${({host:"feeds on",gall:"galls on",nectar:"visits",seed:"eats seeds of",hunt:"hunts on",near:"lives near",myco:"grows with",decay:"breaks down"})[o.host[1]]||"uses"} ${sN(o.host[0])} here`:MZFS[z.type].has(SP[id][4])?"typical of spots like this":"fits this kind of spot";
-     return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(why)} · ${esc(oddsTxt(o.r.p).toLowerCase())}</small></li>`}).join("")}</ul>
+     return `<li data-id="${id}"><span class="th" style="${thumbCss(id)}"></span><b>${esc(sN(id))}</b><small>${esc(why)} · ${esc((o.here||o.added||o.r.p<.28?seeTxt:oddsTxt)(o.r.p).toLowerCase())}</small></li>`}).join("")}</ul>
    <p class="fine">Spots come from the map (buildings, bridges, culverts, lots, water, lawns, gardens) and from where iNaturalist records cluster (tree groups, flowers in bloom, under-cover bugs). Species lists use the same odds as the bubbles, weighted for this kind of spot.</p>`;
   card.classList.remove("hidden");$("#cX").onclick=closeCard}
 
@@ -1205,6 +1205,8 @@ function drawMarkers(){layout();const want=new Map();for(const b of S.bub)want.s
 function drawMe(){if(!map)return;if(!meM){const el=document.createElement("div");el.className="mew";el.innerHTML=`<div class="cone" style="display:none"></div><div class="me${S.demo?" demo":""}"></div>`;meM=new maplibregl.Marker({element:el,rotationAlignment:"map",pitchAlignment:"map"}).setLngLat([S.lo,S.la]).addTo(map);paintHead()}else meM.setLngLat([S.lo,S.la]);trackPaint()}
 function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset(la,lo,R,i/64*2*Math.PI);ring.push([p[1],p[0]])}const src=map.getSource("rad");if(src)src.setData({type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}})}
 /* ---------- cards ---------- */
+/* for a species already known to live at a spot: only says how likely you are to see it right now, never that it is "unlikely" there */
+function seeTxt(p){return p>=.75?"Very likely to see now":p>=.5?"Likely to see now":p>=.28?"You might see it now":"You may not see it right now"}
 function oddsTxt(p){return p>=.75?"Very likely":p>=.5?"Likely":p>=.28?"Possible":"Unlikely now"}
 function closeCard(){drEnd();$("#card").classList.add("hidden");$("#card").innerHTML=""}
 /* ---------- a find in progress survives a reload: the open sheet (place, photo, species, note, ticks) is kept on the phone until you save it or close it.
@@ -1248,7 +1250,7 @@ function openBubble(b){const id=b.id;const r=b.r||(id&&S.lastCalc?S.lastCalc.by.
   else if(b.col==="red")pill=`<span class="pill red">● ${invLbl(id)} · ${oddsTxt(r.p)} · ${Math.round(r.p*100)}%</span>`;
   else if(b.col==="blue")pill=`<span class="pill blue">● Very likely here now · ${Math.round(r.p*100)}%</span>`;
   else if(b.col==="green")pill=`<span class="pill green">● ${oddsTxt(r.p)} · ${Math.round(r.p*100)}%</span>`;
-  else pill=`<span class="pill grey">● Logged here${b.mine?" by you":""}${b.ring?" · "+(b.ring==="blue"?"very likely now":"likely now"):" · "+(r?oddsTxt(r.p).toLowerCase():"")}</span>`;
+  else pill=`<span class="pill grey">● Logged here${b.mine?" by you":""}${b.ring?" · "+(b.ring==="blue"?"very likely now":"likely now"):(r?" · "+seeTxt(r.p).toLowerCase():"")}</span>`;
   const why=[];if(b.live)why.push(["🔵",`Seen ${ago(b.o.t)}, ${Math.round(b.d)} m from you${b.o.q==="research"?" (research grade)":b.o.q==="needs_id"?" (still needs an ID)":""}`]);
   if(b.mine)why.push(["✅",`You found it here on ${new Date(b.mine.t).toLocaleDateString()}`]);
   if(id&&TGT.hunt.has(id))why.push(["🎯",`On today’s Daily Hunt${TGT.spot?" for this spot":""}`]);if(id&&TGT.chal.has(id))for(const t of TGT.chal.get(id).slice(0,2))why.push(["🏆",`Counts toward: ${t.replace(/^\S+ /,"")}`]);
