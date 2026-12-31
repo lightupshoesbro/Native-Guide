@@ -48,45 +48,137 @@ const GROUPS=[
  [/\b(millipedes?)\b/,"cl","Diplopoda","millipedes"],[/\b(centipedes?)\b/,"cl","Chilopoda","centipedes"],[/\b(snails?|slugs?)\b/,"cl","Gastropoda","snails and slugs"],
  [/\b(earthworms?|worms?)\b/,"cl","Clitellata","earthworms"],[/\b(scales?|mealybugs?)\b/,"o","Hemiptera","scale insects"],[/\b(leafhoppers?|true bugs?|stink ?bugs?)\b/,"o","Hemiptera","true bugs"],
  [/\b(scorpions?)\b/,"o","Scorpiones","scorpions"],[/\b(dragonfl(y|ies)|damselfl(y|ies))\b/,"o","Odonata","dragonflies"],[/\b(lacewings?)\b/,"o","Neuroptera","lacewings"]];
-const inGroup=(id,g)=>{const s=sp(id);if(!s)return false;const v=g[1]==="o"?s.o:g[1]==="f"?s.f:s.cl;/* some springtails are filed under the older class name */if(g[2]==="Collembola")return v===g[2]||(v==="Entognatha"&&s.o!=="Diplura");if(g[3]==="mites")return v===g[2]&&!/^(Araneae|Scorpiones|Opiliones|Solifugae|Pseudoscorpiones|Amblypygi|Uropygi)$/.test(s.o||"");return v===g[2]};
+const inGroup=(id,g)=>{const s=sp(id);if(!s)return false;const v=g[1]==="o"?s.o:g[1]==="f"?s.f:g[1]==="g"?s.g:s.cl;/* some springtails are filed under the older class name */if(g[2]==="Collembola")return v===g[2]||(v==="Entognatha"&&s.o!=="Diplura");if(g[3]==="mites")return v===g[2]&&!/^(Araneae|Scorpiones|Opiliones|Solifugae|Pseudoscorpiones|Amblypygi|Uropygi)$/.test(s.o||"");return v===g[2]};
 const STAGEW=[[/\b(bab(y|ies)|young|juveniles?|nymphs?|larva[e]?|larvae|mancae|instars?|hatchlings?|spiderlings?|broods?)\b/,"young"],[/\b(eggs?|egg ?sacs?|ootheca[e]?)\b/,"eggs"]];
 const BEHW=[[/\b(feed|feeding|fed|eat|eating|ate|eats|munching|chewing|scaveng\w*|grazing|sucking|drinking|nectaring)\b/,"feed"],[/\b(hunt\w*|ambush\w*|stalk\w*|prey(ing)?|attack\w*|caught|catching|killed|killing)\b/,"hunt"],
- [/\b(mating|mated|copulat\w*|courtship|courting|in cop)\b/,"mate"],[/\b(laying eggs|egg laying|ovipositing|oviposit\w*|laid eggs)\b/,"eggs"],[/\b(guard\w*|brooding|tending)\b/,"guard"],[/\b(with (her |their |its )?(young|babies|brood|nymphs))\b/,"young"],
- [/\b(molt\w*|moult\w*|shed (its )?skin|exuvia\w*)\b/,"molt"],[/\b(building|spinning|digging|burrowing|nest\w*)\b/,"build"],[/\b(hiding|resting|sheltering|sheltered)\b/,"hide"],
+ [/\b(mating|mated|copulat\w*|courtship|courting|in cop)\b/,"mate"],[/\b(laying eggs|egg laying|ovipositing|oviposit\w*|laid eggs)\b/,"eggs"],[/\b(guard\w*|brooding|tending|protecting|protected by|caring for|cares for|caring mother)\b/,"guard"],[/\b(with (her |their |its )?(young|babies|brood|nymphs))\b/,"young"],
+ [/\b(molt\w*|moult\w*|shed (its )?skin|exuvia\w*)\b/,"molt"],[/\b(building|spinning|digging|burrowing|nest\w*)\b/,"build"],[/\b(hiding|hidden|hid|resting|sheltering|sheltered|taking (shelter|cover))\b/,"hide"],
  [/\b(cluster\w*|aggregat\w*|huddl\w*|swarm\w*|colony|colonies|dense)\b/,"cluster"],[/\b(dead|died|carcass)\b/,"dead"],[/\b(parasit\w*|fungus infected|infected)\b/,"parasit"],[/\b(bask\w*|sunning)\b/,"hide"],[/\b(curled|rolled up|playing dead|fled|running|ran)\b/,"defend"],[/\b(pupa\w*|cocoon)\b/,"molt"]];
-const MHW=[[/\bunder (a |the |some )?(rocks?|stones?|bricks?|pavers?)\b/,"rock"],[/\bunder (a |the |some )?(logs?|wood|boards?|planks?)\b/,"wood"],[/\b(leaf litter|dead leaves)\b/,"litter"],[/\b(in (the )?soil|in (the )?dirt|burrow)\b/,"soil"],[/\b(bark)\b/,"bark"],[/\b(porch light|at (a |the )?light|streetlight)\b/,"light"],[/\b(cracks?|crevices?)\b/,"crack"],[/\b(webs?)\b/,"web"],[/\b(on (a |the )?walls?|stucco)\b/,"wall"],[/\bunder (a |the |some )?(pots?|planters?|tarps?|cardboard|mats?|tiles?|plastic|trash|bins?|buckets?)\b/,"debris"],[/\b(sprinklers?|irrigation|puddles?|drains?|gutters?|pond|stream|creek)\b/,"wet"],[/\b(mulch|wood ?chips)\b/,"litter"],[/\b(indoors|inside (the )?(house|room|garage)|bathroom|kitchen)\b/,"indoor"],[/\b(on (the )?flowers?|in (the )?blooms?)\b/,"flower"],[/\b(on (the )?leaf|on (the )?leaves|underside)\b/,"leaf"]];
+const MHW=[[/\bunder (?:a |the |some |same |loose |big |flat |old |these |those |my ){0,3}(rocks?|stones?|bricks?|pavers?)\b/,"rock"],[/\bunder (?:a |the |some |same |loose |big |flat |old |these |those |my ){0,3}(logs?|wood|boards?|planks?)\b/,"wood"],[/\b(leaf litter|dead leaves)\b/,"litter"],[/\b(in (the )?soil|in (the )?dirt|burrow)\b/,"soil"],[/\b(under ?bark|bark)\b/,"bark"],[/\b(porch light|at (a |the )?light|streetlight)\b/,"light"],[/\b(cracks?|crevices?)\b/,"crack"],[/\b(webs?)\b/,"web"],[/\b(on (a |the )?walls?|stucco)\b/,"wall"],[/\bunder (?:a |the |some |same |loose |big |flat |old |these |those |my ){0,3}(pots?|planters?|tarps?|cardboard|mats?|tiles?|plastic|trash|bins?|buckets?)\b/,"debris"],[/\b(sprinklers?|irrigation|puddles?|drains?|gutters?|pond|stream|creek)\b/,"wet"],[/\b(mulch|wood ?chips)\b/,"litter"],[/\b(indoors|inside (the )?(house|room|garage)|bathroom|kitchen)\b/,"indoor"],[/\b(on (the )?flowers?|in (the )?blooms?)\b/,"flower"],[/\b(on (the )?leaf|on (the )?leaves|underside)\b/,"leaf"]];
 const EATV=/\b(feed\w*|fed|eat\w*|ate|preying|prey(ed)? (on|upon)|hunting|attacking|killed|killing|scaveng\w*|munching|chewing|sucking)\b/;
 
 /* species names in a note: whole common names, scientific names and genus names from the app's list */
 let NIDX=null;
 function nameIdx(){if(NIDX)return NIDX;const D=DD();const out=[];if(D)for(const s of Object.values(D.sp)){for(const v of [s.n,s.s]){const t=norm(v);if(t.length>=5)out.push([t,s.id])}}
   out.sort((a,b)=>b[0].length-a[0].length);return NIDX=out}
-function mentions(text,self){const n=" "+norm(text)+" ";const found=[];let rest=n;
-  for(const [t,id] of nameIdx()){const pl=[t,t+"s",t+"es",t.replace(/y$/,"ies"),t.replace(/louse$/,"lice")];for(const v of pl){const i=rest.indexOf(" "+v+" ");if(i>=0){found.push({id,at:i,len:v.length});rest=rest.slice(0,i+1)+" ".repeat(v.length)+rest.slice(i+1+v.length);break}}}
-  for(const g of GROUPS){const m=g[0].exec(rest);if(m)found.push({g,at:m.index,len:m[0].length})}
+function mentions(text,self,left){const n=" "+norm(text)+" ";const found=[];let rest=n;
+  for(const [t,id] of nameIdx()){const pl=[t,t+"s",t+"es",t.replace(/y$/,"ies"),t.replace(/louse$/,"lice")];for(const v of pl){const i=rest.indexOf(" "+v+" ");if(i>=0){found.push({id,at:i+1,len:v.length});rest=rest.slice(0,i+1)+" ".repeat(v.length)+rest.slice(i+1+v.length);break}}}
+  for(const g of GROUPS)for(let q=0,m;q<3&&(m=g[0].exec(rest));q++){/* up to three times: "pill bugs and earwigs under rocks, earwigs feeding on baby isopods" */{const at=m.index+(m[0][0]===" "?1:0);found.push({g,at,len:m[0].length});rest=rest.slice(0,at)+" ".repeat(m[0].length)+rest.slice(at+m[0].length)}}
+  if(left)left.rest=rest;
   /* the note's own species, said in short ("earwigs" on an earwig's card) */
   return found.sort((a,b)=>a.at-b.at)}
 
-/* ---------- rule review of a note's text ---------- */
-function parse(text,self){const out={bh:[],mh:[],rel:[]};if(!text)return out;const n=" "+norm(text)+" ";
-  for(const [re,k] of BEHW)if(re.test(n)&&!out.bh.includes(k))out.bh.push(k);
-  for(const [re,k] of MHW)if(re.test(n)&&!out.mh.includes(k))out.mh.push(k);
-  for(const sen of String(text).split(/(?<=[.!?;])\s+|\n+/)){const s=" "+norm(sen)+" ";const v=EATV.exec(s);const ms=mentions(sen,self);if(!ms.length)continue;
-    const selfG=GROUPS.find(g=>inGroup(self,g));const isSelf=m=>m.id===self||(m.g&&selfG===m.g);
-    const stageAt=at=>{for(const [re,k] of STAGEW){const m=re.exec(s.slice(Math.max(0,at-20),at+40));if(m)return k}return ""};
-    if(v){const before=ms.filter(m=>m.at<v.index),after=ms.filter(m=>m.at>v.index);
-      const subj=before.length?before[before.length-1]:null;const obj=after[0]||null;
-      if(obj&&(!subj||isSelf(subj))&&!isSelf(obj))out.rel.push(mk(obj,"eat",stageAt(obj.at)));
-      else if(subj&&!isSelf(subj)&&(!obj||isSelf(obj)))out.rel.push(mk(subj,"eaten",obj?stageAt(obj.at):""));
-      continue}
-    if(/\b(with|alongside|next to|near|together|and)\b/.test(s))for(const m of ms)if(!isSelf(m))out.rel.push(mk(m,"with",""))}
+/* ---------- reading a note ----------
+   extract() goes through a note one clause at a time and works out who it's about, so "the spider was hiding under the bark of a soapberry tree,
+   it had a dead earwig in its web" gives: spider shelters under the tree's bark; spider eats earwig. It covers species that aren't the note's own.
+   A side is {id} (in the app), {g,tx} (a group word) or {cx,tx,k} (a name the app doesn't have; cx is its iNaturalist id when it's known, else 0). */
+const PLG=[["oaks?","Quercus","oak"],["sycamores?","Platanus","sycamore"],["willows?","Salix","willow"],["cottonwoods?","Populus","cottonwood"],["eucalyptus|gum trees?","Eucalyptus","eucalyptus"],["pines?|pine trees?","Pinus","pine"],["pepper trees?","Schinus","pepper tree"],["elms?","Ulmus","elm"],["acacias?","Acacia","acacia"],["figs?|ficus|fig trees?","Ficus","fig"],["buckwheats?","Eriogonum","buckwheat"],["milkweeds?","Asclepias","milkweed"],["lupines?","Lupinus","lupine"],["mule ?fat|coyote ?(brush|bush)","Baccharis","Baccharis"],["prickly pears?","Opuntia","prickly pear"],["manzanitas?","Arctostaphylos","manzanita"],["ash trees?","Fraxinus","ash"],["walnuts?|walnut trees?","Juglans","walnut"]]
+ .map(x=>[new RegExp("\\b("+x[0]+")\\b"),"g",x[1],x[2]]);
+const TREEW=/\b((?:[a-z]+ ){0,5})(trees?|shrubs?|bush(?:es)?|vines?|palms?|cactus|cacti|hedges?)\b/;
+const TSTOP=new Set("a an the of this that these those some same next type types kind kinds species sort other another loose peeling bark trunk branch branches under underneath beneath behind below on in inside at to from by near around with off old older dead dying live living big small large tall little short young nearby huge tiny one two three each every all any my our its their and or but is was were are be planted imported introduced invasive native non ornamental street park seek said says called what which it i we found saw had has have as id ided app over up down fallen rotting rotten sick healthy fruit shade australian african asian chinese american european mexican californian foreign exotic unknown unidentified weird strange random".split(" "));
+const DEADW="dead|drained|dried up|dried out|sucked dry|wrapped|wrapped up|half eaten|partly eaten|mummified|husks?|carcass(?:es)?|corpses?|remains|exoskeletons?|empty shells?";
+const PRED=/^(Araneae|Scorpiones|Solifugae|Opiliones|Mantodea|Odonata|Scolopendromorpha|Lithobiomorpha|Geophilomorpha|Scutigeromorpha)$/;
+const PASS=/\b(eaten|killed|attacked|caught|captured|preyed on|paraly[sz]ed|stung|consumed|snatched) by\b/;
+const HOLDV=/\b(caught|captured|catching|carrying|carried|dragging|dragged|wrapping|grabb\w+|holding|snatch\w+|consum\w+|devour\w+|nibbl\w+|bit|biting)\b/;
+const COVER=/\b(under ?bark|bark|hid|hidden|hiding|shelter\w*|taking cover|under|underneath|beneath|crevices?|cracks?|hollow|holes?|cavity|cavities|inside|rain|nest\w*|roost\w*|resting)\b/;
+const RAINW=/\b(from the rain|in the rain|the rain|raining|rained|rainy|rainstorm|storm|drizzl\w+|showers?)\b/;
+const DOUBT=/\b(maybe|might|possibly|probably|not sure|unsure|could be|looked like|i think|i guess)\b/;
+const NOTW=/\b(no|not|never|without|zero|(?:did|do|does|was|were|is|are)n ?t(?: \w+){0,2}|didnt(?: \w+){0,2}|instead of|rather than|unlike)( any| a| an| the| more| other)?( \w+)? $/;
+/* a Latin name typed out. Endings that are mostly English ("Under the", "Leaves inside") are left out */
+const LATG=/^(?:[A-Z][a-z]{2,}(us|a|um|is|os|on|as|ops|yx|ax|ys|ium|termes|odes|ytes|stes|ides)|Ribes|Acer|Aster|Cotoneaster)$/,LATE=/^[a-z]{2,}(us|a|um|is|ii|i|ae|ale|ile|are|ense|eve|ensis|oides|ans|ens|or|ata|ica|ina)$/;
+const ENG=new Set("species larva larvae pupa pupae area extra those these this was has his its plus various areas canvas also alone here there tree trees some one done none are were have gone same more like site late male female whole while large stale pale five leave this thus bus minus less moss across toss common person son moon soon upon gallon mission season version section portion population million cotton button salmon cousin horizon canyon lemon melon felon person ton gas pass mass grass glass class overseas whereas christmas always chaos photos videos tops drops crops shops stops tax wax relax guys days boys plays ways says fungus cactus citrus eucalyptus focus bonus virus campus status serious numerous obvious previous venomous poisonous album medium premium aquarium maximum minimum gum drum plum sum tarantula umbrella camera data saw idea media banana california camera antenna antennae algae sea tea pea flea phacelia acacia sequoia magnolia rare spare square care share scare bare aware compare software glare stare while mile pile smile file reptile juvenile fragile tile hostile sale scale eve sleeve believe or for nor color predator flavor door floor poor outdoor indoor another neighbor exterior interior major minor motor visitor humans means beans cans fans pans loans jeans lens happens opens gardens kitchens queens greens citizens maxi taxi ski wifi fungi cacti brownish reddish edible analysis basis iris mantis oasis crisis tennis".split(" "));
+/* names of species seen in LA County that the app doesn't have (names_extra.js, loaded when it's needed): a word-by-word lookup */
+let XIDX=null;
+function xIdx(){const X=window.NGX;if(!X)return null;if(XIDX&&XIDX.n===X.length)return XIDX;const m=new Map();for(const x of X)for(const v of [x[2],...String(x[1]).split("|")]){const t=norm(v);if(t.length>=4&&!m.has(t))m.set(t,x)}XIDX=m;XIDX.n=X.length;return m}
+function xFind(rest){const m=xIdx();if(!m)return [];const w=[];rest.replace(/[a-z0-9]+/g,(t,i)=>{w.push([t,i])});const out=[];
+  for(let i=0;i<w.length;i++)for(let n=Math.min(5,w.length-i);n>0;n--){let ok=true;for(let q=1;q<n;q++)if(w[i+q][1]!==w[i+q-1][1]+w[i+q-1][0].length+1){ok=false;break}if(!ok)continue;
+    const t=w.slice(i,i+n).map(x=>x[0]).join(" ");const x=m.get(t)||m.get(t.replace(/s$/,""))||m.get(t.replace(/ (tree|bush|shrub)s?$/,""))||null;if(x&&sp(x[0])==null&&!(n===1&&t.length<5)){const hit=String(x[1]).split("|").find(v=>{const q=norm(v);return q===t||q===t.replace(/s$/,"")||q===t.replace(/ (tree|bush|shrub)s?$/,"")});out.push({cx:x[0],tx:hit||String(x[1]).split("|")[0]||x[2],sci:x[2],k:x[3],at:w[i][1],len:t.length});i+=n-1;break}}
   return out}
-const mk=(m,r,st)=>m.id?{id:m.id,r,st}:{tx:m.g[3],g:m.g[2],r,st};
+const aliasOf=t=>{const A=(LSget("fj-myspecies",{})||{}).alias||{};const id=A[t];return id&&sp(id)?+id:0};
+const aniM=m=>m.id?(sp(m.id)||{}).k!=="p"&&(sp(m.id)||{}).k!=="f":m.g?m.g[1]!=="g":m.k==="a";
+const side=(m,st)=>{const o=m.id?{id:+m.id}:m.g?{g:m.g[2],tx:m.g[3]}:{cx:m.cx||0,tx:m.tx,k:m.k};if(st)o.st=st;return o};
+const sideKey=o=>o.id?"i"+o.id:o.g?"g"+o.g:"x"+(o.cx||norm(o.tx));
+/* every name in one clause, in order: app species, groups, plant words, names from the bigger list, and "some kind of tree" */
+function ents(cl,self){const left={};const out=mentions(cl,self,left);let rest=left.rest||"";const cut=(at,len)=>{rest=rest.slice(0,at)+" ".repeat(len)+rest.slice(at+len)};
+  for(const x of xFind(rest)){out.push(x);cut(x.at,x.len)}
+  const bi=/\b([A-Z][a-z]{2,}) ([a-z]{3,})\b/g;let b;while((b=bi.exec(cl)))if(LATG.test(b[1])&&LATE.test(b[2])&&!ENG.has(b[1].toLowerCase())&&!ENG.has(b[2])){const t=norm(b[0]);const at=rest.indexOf(" "+t+" ");if(at>=0){out.push({cx:0,tx:b[0],sci:b[0],k:"",at:at+1,len:t.length});cut(at+1,t.length)}}
+  let m;for(let i=0;i<4&&(m=TREEW.exec(rest));i++){const w=m[1].trim().split(/\s+/).filter(Boolean);const keep=[];for(let q=w.length-1;q>=0&&!TSTOP.has(w[q]);q--)keep.unshift(w[q]);const noun=m[2].replace(/^(tree|shrub|vine|palm|hedge)s$/,"$1").replace("bushes","bush");const tx=(keep.join(" ")+" "+noun).trim();const at=m.index+m[0].length-m[2].length-(keep.length?keep.join(" ").length+1:0);
+    /* the plant right before it is what "tree" means: "valley oak tree" */const prev=out.find(x=>!aniM(x)&&x.at+x.len<=at&&!rest.slice(x.at+x.len,at).trim());
+    if(!(prev&&!keep.length)){const id=aliasOf(tx);const g=id?null:PLG.find(p=>p[0].test(tx));const same=/\b(same|that|this|the|its) (?:(?:type|kind|species|sort) of )?$/.test(rest.slice(0,at));out.push(id?{id,at,len:tx.length}:g?{g,at,len:tx.length}:{cx:0,tx,k:"p",gen:keep.length?0:1,same:same||/\bsame\b/.test(m[1])?1:0,at,len:tx.length})}
+    cut(m.index,m[0].length)}
+  for(const g of PLG){const m=g[0].exec(rest);if(m)out.push({g,at:m.index,len:m[0].length})}
+  const txt=" "+norm(cl)+" ";return out.filter(x=>!NOTW.test(txt.slice(0,x.at))).sort((a,b)=>a.at-b.at)}
+/* "I thought it was eating isopods, but they were actually its babies": the first reading isn't counted */
+const THOT=/\b(thought|mistook|mistaken|misread|assumed|misidentified)\b/,ACT=/\b(actually|turned out|turns out|in fact|really|reali[sz]ed|mistaken|mistook)\b/;
+const EXC=new Map();
+function clausesOf(text){return String(text).split(/(?<=[.!?;])\s+|\n+|,?\s+(?:but|and then|then)\s+|,\s+(?=(?:it|its|she|he|they|there|i|we|and|which|also|another|one)\b)|\s+and\s+(?=(?:in|on|under|near|next to|also|there|i|we|it|they|she|he)\s)/i).filter(x=>x&&x.trim())}
+function extract(text,self){self=+self||0;const key=self+"|"+(window.NGX?1:0)+"|"+text;if(EXC.has(key))return EXC.get(key);const R={facts:[],obs:[],names:[],own:[],rain:false};if(!text)return R;
+  const selfG=GROUPS.find(g=>inGroup(self,g));const isSelf=m=>!!self&&(m.id===self||!!(m.g&&selfG===m.g));const me=self?{id:self}:null;const selfAni=self&&kOf(self)==="a";
+  const cls=clausesOf(text).map(c=>({c,s:" "+norm(c)+" ",M:ents(c,self)}));
+  /* "soapberry tree ... it was a carrotwood": when the note names exactly one plant the app doesn't have, or says what the tree was, the loose words mean that plant */
+  const loose=cls.flatMap(x=>x.M).filter(m=>m.k==="p"&&!m.cx&&!m.sci);const named=[];for(const x of cls)for(const m of x.M){if(aniM(m)||loose.includes(m)||m.g)continue;const b=x.s.slice(Math.max(0,m.at-48),m.at);
+      if(m.cx||m.sci||(sp(m.id)||{}).my||/\b(is|was|are|were|called|as|be|species|actually|named|turned out|confirmed|update|edit)\b[a-z ]{0,20}$/.test(b))if(!named.some(y=>sideKey(side(y))===sideKey(side(m))))named.push(m)}
+  /* the scientific name in brackets after the common name is the same plant */
+  if(named.length===2){const q=named.find(x=>x.cx||x.id),r=named.find(x=>x!==q&&!x.cx&&!x.id);if(q&&r)named.splice(named.indexOf(r),1)}
+  if(named.length===1){const n=named[0];for(const x of cls)x.M=x.M.map(m=>loose.includes(m)?Object.assign({},n,{at:m.at,len:m.len,co:1}):m)}
+  let subj=me,plant=self&&!selfAni?me:null;
+  const put=(s,r,o,q,sure,ex)=>{if(!s||!o||sideKey(s)===sideKey(o)&&!(s.st||o.st))return;if(r==="eat"&&THOT.test(norm(q))&&ACT.test(norm(text)))return;if(DOUBT.test(" "+norm(q)+" "))sure*=.6;const k=sideKey(s)+r+sideKey(o);const old=R.facts.find(f=>f.k===k);if(old){old.sure=Math.max(old.sure,sure);return}R.facts.push(Object.assign({k,s,r,o,q:q.trim().slice(0,240),sure:Math.round(sure*100)/100},ex||{}))};
+  for(const {c,s,M} of cls){if(THOT.test(s)&&!ACT.test(s)&&ACT.test(norm(text)))continue;if(RAINW.test(s))R.rain=true;
+    for(const m of M)if(m.gen&&m.same&&plant){const p=plant;Object.keys(m).forEach(k=>{if(k!=="at"&&k!=="len")delete m[k]});Object.assign(m,p.at==null?p:Object.assign({},p,{at:m.at,len:m.len}))}
+    const A=M.filter(aniM),P=M.filter(m=>!aniM(m));const stC=s.replace(/\byoung (\w+ )?(trees?|plants?|oaks?|shrubs?|leaves|growth)\b/g," ");
+    const st=(m)=>{if(m.id&&m.id===self&&!m.at)return "";const w=A.length<=1?stC:s.slice(Math.max(0,m.at-32),m.at+m.len+16);for(const [re,k] of STAGEW)if(re.test(w)&&!/laying eggs|egg laying|laid eggs/.test(w))return k;return ""};
+    const objs=new Set();const dead=new Set();
+    for(const m of A){const b=s.slice(0,m.at),a=s.slice(m.at+m.len);if(new RegExp("\\b("+DEADW+")(?: (?!on |in |under |next |near |with )\\w+){0,3} $").test(b)||new RegExp("^ (?:was |were |is |are |lying |all |already |found |that |there |looked |completely ){0,3}("+DEADW+")\\b").test(a))dead.add(m)}
+    const pv=PASS.exec(s);const v=pv?null:EATV.exec(s)||HOLDV.exec(s);const byMe=v&&/\b(i|we)( \w+){0,2} $/.test(s.slice(0,v.index));
+    let first=A.find(m=>!dead.has(m))||null;
+    if(pv){const vic=A.filter(m=>m.at<pv.index).pop();const eat=A.find(m=>m.at>pv.index);const V=vic||subj||me;if(eat&&V){put(side(eat),"eat",side(V,st(V)),c,.9);objs.add(vic);objs.add(eat)}}
+    else if(v&&!byMe){const bef=A.filter(m=>m.at<v.index&&!(dead.has(m)));const aft=M.filter(m=>m.at>v.index);const sb=bef[bef.length-1]||subj||me;const ob=aft.find(m=>aniM(m)?!(sb&&isSelf(m)&&isSelf(sb)):/\b(of|on|the|a|an|eating|ate|chewing|munching|some|this|its|at|from|\w+ing)( \w+)? $/.test(s.slice(0,m.at))&&!/\b(under|inside|beneath|near|by)( \w+){0,3} $/.test(s.slice(v.index,m.at)))||null;
+      if(ob&&sb&&aniM(sb)&&sideKey(side(sb))!==sideKey(side(ob))){put(side(sb),"eat",side(ob,st(ob)),c,EATV.test(s)?.9:.7,dead.has(ob)?{dead:1}:null);objs.add(ob)}
+      else if(!ob&&bef.length&&subj&&!isSelf(bef[bef.length-1])&&/\b(it|them|this|me)\b/.test(s.slice(v.index)))put(side(bef[bef.length-1]),"eat",side(subj),c,.7)}
+    /* a dead insect in the web, or drained and held */
+    const web=/\b(webs?|webbing|silk)\b/.test(s);
+    for(const m of dead){if(objs.has(m)||isSelf(m)&&(!first||isSelf(first)))continue;const near1=first&&first!==m?first:subj&&sideKey(side(subj))!==sideKey(side(m))?subj:null;if(!near1||!aniM(near1))continue;const pr=near1.id&&PRED.test((sp(near1.id)||{}).o||"")||near1.g&&near1.g[2]==="Araneae";
+      if(web){put(side(near1),"eat",side(m,st(m)),c,.85,{dead:1});put(side(near1),"web",side(m),c,.9,{dead:1})}else if(pr&&/\b(had|has|with|holding|on|eating|its)\b/.test(s))put(side(near1),"eat",side(m,st(m)),c,.6,{dead:1});else put(side(near1),"with",side(m),c,.5,{dead:1});objs.add(m)}
+    if(web&&!dead.size)for(const m of A)if(!objs.has(m)&&first&&m!==first&&new RegExp("\\b(in|on) (its|her|the|their|a|that)( \\w+){0,2} web").test(s.slice(m.at)))put(side(first),"web",side(m),c,.7);
+    const sb=first&&!objs.has(first)?first:!A.length||[...A].every(m=>objs.has(m)||dead.has(m))?subj:first;
+    /* on, under or in a plant */
+    for(const p of P){const b=s.slice(Math.max(0,p.at-70),p.at);const pre=/\b(on|under|underneath|in|inside|beneath|behind|at the base of|around|off|from|visiting|pollinating|nectaring|between|into|up|covering|of)\b[a-z ]{0,55}$/.test(b);const nr=/\b(near|next to|beside|by|close to)\b[a-z ]{0,20}$/.test(b);
+      const who=(A.filter(m=>!objs.has(m)&&!dead.has(m)).length?A.filter(m=>!objs.has(m)&&!dead.has(m)):sb&&aniM(sb)?[sb]:[]);
+      for(const w of who){if(R.facts.some(f=>f.r==="eat"&&sideKey(f.s)===sideKey(side(w))&&sideKey(f.o)===sideKey(side(p)))){continue}if(pre&&!nr)put(side(w,st(w)),COVER.test(s)?"shelter":"on",side(p),c,p.co?.8:.85,/bark/.test(s)?{at:"bark"}:null);else if(nr)put(side(w,st(w)),"with",side(p),c,.4)}
+      plant=p}
+    if(self&&!selfAni&&!P.length)for(const m of A)if(!objs.has(m)||!dead.has(m))if(R.facts.some(f=>f.r==="eat"&&f.o.id!==self&&sideKey(f.s)===sideKey(side(m))))put(side(m),"on",{id:self},c,.5);
+    /* on a plant's own note: the bugs named in it were on it */
+    if(self&&!selfAni&&!P.length)for(const m of A)if(!objs.has(m)&&!dead.has(m)&&/\b(on it|on this|on the|covered|crawling|with|had|has|visit\w*|full of|around|under|in it|living|lots of|feeding|eating)\b/.test(s))if(!R.facts.some(f=>f.r==="eat"&&sideKey(f.s)===sideKey(side(m))))put(side(m,st(m)),/\b(eating|feeding|chewing|munching)\b/.test(s)&&!/feeding on (?!it|this)/.test(s)?"eat":COVER.test(s)?"shelter":"on",{id:self},c,.6);
+    if(/\b(parasiti[sz]ed|infected|infested) (by|with)\b/.test(s)&&A.length){const m=A.find(x=>x.at>s.search(/\b(parasiti|infected|infested)/));const h=A.find(x=>x!==m)||subj||me;if(m&&h)put(side(h),"host",side(m),c,.8)}
+    /* named together with no other link */
+    if(/\b(with|alongside|next to|near|together|and|beside|also|same)\b/.test(s)){const base=selfAni?me:A[0];for(const m of A){if(!base||m===base||isSelf(m)&&base===me)continue;const a=sideKey(side(base)),z=sideKey(side(m));if(a===z||R.facts.some(f=>{const x=sideKey(f.s),y=sideKey(f.o);return x===a&&y===z||x===z&&y===a}))continue;if(base===me&&first&&!isSelf(first)&&!A.some(isSelf)&&!/\b(with|alongside|next to|near|together|beside|also|same)\b/.test(s))continue;put(side(base),"with",side(m),c,.5)}}
+    /* what this clause says about whoever it's about */
+    const T=sb?side(sb,sb.at!=null?st(sb):""):null;const own=!T||!!self&&T.id===self||!!(sb&&sb.g&&isSelf(sb));if(own||M.some(isSelf))R.own.push(s);
+    const mh=MHW.filter(x=>x[0].test(s)).map(x=>x[1]),bh=BEHW.filter(x=>x[0].test(s)).map(x=>x[1]).filter(k=>!(k==="dead"&&dead.size&&!(sb&&dead.has(sb))));
+    if(T&&!own)R.obs.push({w:T,mh,bh,q:c.trim().slice(0,240),rain:RAINW.test(s)});
+    for(const m of dead)if(!isSelf(m))R.obs.push({w:side(m),mh:web?["web"]:[],bh:["dead"],q:c.trim().slice(0,240)});
+    if(dead.size)R.deadOther=[...dead].some(m=>!isSelf(m))&&![...dead].some(isSelf);
+    for(const m of M)if(!m.id&&!m.g&&!m.gen&&!m.co)R.names.push({cx:m.cx||0,tx:m.tx,sci:m.sci||"",k:m.k,q:c.trim().slice(0,240)});
+    if(byMe&&me){}else if(first&&!objs.has(first))subj=first;else if(!subj&&A[0]&&!dead.has(A[0]))subj=A[0]}
+  if(EXC.size>600)EXC.clear();EXC.set(key,R);return R}
+
+/* ---------- rule review of a note's text: what it says about the note's own species ---------- */
+function parse(text,self){const out={bh:[],mh:[],rel:[]};if(!text)return out;const X=extract(text,self);const n=self&&X.own.length?X.own.join(" . "):self?"":" "+norm(text)+" ";
+  for(const [re,k] of BEHW)if(re.test(n)&&!out.bh.includes(k)&&!(k==="dead"&&X.deadOther))out.bh.push(k);
+  for(const [re,k] of MHW)if(re.test(n)&&!out.mh.includes(k))out.mh.push(k);
+  const S={id:+self||0};const add=(o,r,st)=>{const x=o.id?{id:o.id}:o.g?{tx:o.tx,g:o.g}:{tx:o.tx,cx:o.cx||0};x.r=r;x.st=st||"";if(!out.rel.some(y=>y.r===r&&(y.id?y.id===x.id:y.tx===x.tx)))out.rel.push(x)};
+  if(S.id)for(const f of X.facts){const a=f.s.id===S.id,b=f.o.id===S.id;const sg=!a&&f.s.g&&GROUPS.some(g=>g[2]===f.s.g&&inGroup(S.id,g)&&g[3]===f.s.tx),og=!b&&f.o.g&&GROUPS.some(g=>g[2]===f.o.g&&inGroup(S.id,g)&&g[3]===f.o.tx);
+    if(a||sg){if(f.r==="eat"){add(f.o,"eat",f.o.st);if(f.dead&&!out.bh.includes("feed"))out.bh.push("feed")}else if(f.r==="on"||f.r==="shelter")add(f.o,"on","");else if(f.r==="with")add(f.o,"with","");else if(f.r==="host")add(f.o,"host","")}
+    else if(b||og){if(f.r==="eat")add(f.s,"eaten",f.o.st);else if(f.r==="on"||f.r==="shelter")add(f.s,"host",f.s.st);else if(f.r==="with")add(f.s,"with","");else if(f.r==="host")add(f.s,"on","")}}
+  out.rain=X.rain;out.also=X.facts.filter(f=>f.s.id!==S.id&&f.o.id!==S.id&&f.r!=="web");out.names=X.names;return out}
 
 /* "Other…" text: words the app knows become the regular choices, anything else is kept as its own label */
 function other(ob,field){const t=ob&&ob[field+"o"];if(!t)return {codes:[],label:""};const p=parse(t,0);const codes=field==="mh"?p.mh:p.bh;
   const label=codes.length?"":t.trim().replace(/^./,c=>c.toUpperCase());return {codes,label}}
 const allText=x=>[x.text,x.ob&&x.ob.mho,x.ob&&x.ob.bho].filter(Boolean).join(". ");
+const sideTxt=o=>(o.st==="eggs"?"eggs of ":o.st==="young"?"young ":"")+(o.id?nm(o.id):o.tx);
+const FW={eat:"eating",on:"on",shelter:"sheltering in",with:"with",host:"host of",web:"with this in its web:"};
+const factTxt=f=>`${sideTxt(f.s)} ${f.r==="shelter"?((f.at||f.atb)==="bark"?(f.s.st==="eggs"?"under the bark of":"sheltering under the bark of"):f.s.st==="eggs"?"under cover on":"sheltering under or in"):f.r==="eat"&&f.dead?"feeding on":FW[f.r]||f.r} ${sideTxt(f.o)}${f.r==="eat"&&f.dead?" (found dead)":""}`;
 /* ---------- the form shown when logging a find or writing a note ---------- */
 function form(kind,o){o=o||{};const k=kind==="p"||kind==="f"?kind:"a";const SHOW=6;
   const chipRow=(name,arr,multi,other)=>`<div class="obchips" data-ob="${name}" data-multi="${multi?1:0}">${arr.map(([v,l],i)=>`<button type="button" class="obc${i>=SHOW&&other?" obx":""}" data-v="${v}">${esc(l)}</button>`).join("")}${other&&arr.length>SHOW?`<button type="button" class="obc obmorec">More…</button>`:""}${other?`<button type="button" class="obc oboc" data-v="other">Other…</button>`:""}</div>${other?`<input class="obo" data-for="${name}" type="text" maxlength="80" placeholder="Describe it in a few words" hidden>`:""}`;
@@ -115,17 +207,17 @@ function wire(root,self){const F=root.querySelector(".obform");if(!F)return;cons
   F.querySelectorAll(".obo").forEach(x=>x.addEventListener("input",()=>auto()));
   const paint=()=>{F.querySelector(".obrels").innerHTML=rels.map((r,i)=>`<span class="obrel">${esc(lab(RELS,r.r))} <b>${esc(r.id?nm(r.id):r.tx)}</b>${r.st?` (${esc(lab(STAGE,r.st).toLowerCase())})`:""}<button type="button" data-i="${i}" aria-label="Remove">✕</button></span>`).join("");
     F.querySelectorAll(".obrel button").forEach(b=>b.onclick=()=>{rels.splice(+b.dataset.i,1);paint()})};
-  const qi=F.querySelector(".obqi"),sg=F.querySelector(".obsug");
+  F._paint=paint;const qi=F.querySelector(".obqi"),sg=F.querySelector(".obsug");
   qi.oninput=()=>{const r=searchSp(qi.value);sg.innerHTML=r.map((x,i)=>`<button type="button" data-i="${i}">${x.id?`<b>${esc(nm(x.id))}</b> <i>${esc((sp(x.id)||{}).s||"")}</i>`:`<b>${esc(x.tx)}</b> <i>any ${esc(x.g)}</i>`}</button>`).join("");
     sg.querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=r[+b.dataset.i];rels.push(Object.assign({},x.id?{id:x.id}:{tx:x.tx,g:x.g},{r:F.querySelector(".obr").value,st:F.querySelector(".obst").value}));delete rels[rels.length-1].sc;qi.value="";sg.innerHTML="";paint()})};
   const ta=F.querySelector(".obnote");let tm=0;const auto=()=>{clearTimeout(tm);tm=setTimeout(()=>{const oth=[...F.querySelectorAll(".obo:not([hidden])")].map(x=>x.value).join(". ");const p=parse(ta.value+". "+oth,self);const bits=[];
     if(p.bh.length)bits.push(p.bh.map(k=>bhL(self,k)).join(", ").toLowerCase());if(p.mh.length)bits.push(p.mh.map(k=>mhL(self,k)).join(", ").toLowerCase());
     for(const r of p.rel)bits.push(`${RELW[r.r].toLowerCase()} ${r.id?nm(r.id):r.tx}${r.st?" ("+lab(STAGE,r.st).toLowerCase()+")":""}`);
-    F.querySelector(".obauto").textContent=bits.length?"From your note, the app will also log: "+bits.join("; ")+".":""},350)};ta.addEventListener("input",auto)}
+    for(const f of p.also||[])bits.push(factTxt(f));for(const x of (p.names||[]).slice(0,2))bits.push(`a new name, ${x.tx} (the app will look for a match)`);if(p.rain)bits.push("in the rain");F.querySelector(".obauto").textContent=bits.length?"From your note, the app will also log: "+bits.join("; ")+".":""},350)};ta.addEventListener("input",auto)}
 function read(root){const F=root.querySelector(".obform");if(!F)return null;const ob={};
   F.querySelectorAll(".obchips").forEach(row=>{const v=[...row.querySelectorAll(".obc.on")].map(b=>b.dataset.v).filter(x=>x!=="other");if(row.dataset.ob!=="n"&&row.dataset.ob!=="ls"&&row.querySelector(".oboc.on")){const t=(F.querySelector(`.obo[data-for="${row.dataset.ob}"]`)||{}).value;if(t&&t.trim())ob[row.dataset.ob+"o"]=t.trim().slice(0,80)}if(!v.length)return;if(row.dataset.ob==="n")ob.n=+v[0];else if(row.dataset.ob==="ls")ob.ls=v[0];else ob[row.dataset.ob]=v});
   if(F._rels&&F._rels.length)ob.rel=F._rels.map(r=>{const o={r:r.r};if(r.id)o.id=r.id;else{o.tx=r.tx;o.g=r.g}if(r.st)o.st=r.st;return o});
-  const w=wxNow();if(w&&Object.keys(ob).length)ob.wx=w;
+  const w=F._ed?F._wx:wxNow();if(w&&Object.keys(ob).length)ob.wx=w;
   return Object.keys(ob).length?ob:null}
 function wxNow(){try{let w=JSON.parse(localStorage.getItem("fj-wx")||"null");if(typeof w==="string")w=JSON.parse(w);if(!w||!w.at||Date.now()-w.at>3*3600e3||w.t==null)return null;const o={t:w.t};if(w.h!=null)o.h=w.h;if(w.c)o.c=w.c;return o}catch(e){return null}}
 function chips(ob,text,self){const p=parse([text,ob&&ob.mho,ob&&ob.bho].filter(Boolean).join(". "),self);const bits=[];if(!ob&&!p.bh.length&&!p.rel.length)return "";ob=ob||{};
@@ -152,6 +244,31 @@ function collect(){const out=[];const f=FJ();
 /* field notes page entries (Journal › Field notes): {id,ts,text,ob,sp:[ids],pins:[{la,lo,t,l}],ph:[asset ids],area} */
 function fnAll(){const a=LSget("fj-fnotes",[]);return Array.isArray(a)?a:[]}
 function fnPut(list){try{localStorage.setItem("fj-fnotes",JSON.stringify(list))}catch(e){}}
+/* every note in the app, once each: species cards, map finds, Field notes, project visits, marker notes, your spots, traps and session notes */
+function allNotes(){const out=[];const f=FJ();const add=o=>{o.key=o.src+":"+o.ref;if(o.area===undefined)o.area=o.la!=null?areaNear(o.la,o.lo):null;out.push(o)};
+  if(f&&f.notesAll)for(const x of f.notesAll()){const n=x.n;add({src:"note",ref:n.id,ts:n.ts,u:n.u,sid:x.id,sp:[x.id],area:n.area,la:null,lo:null,text:n.text||"",ob:n.ob||null,ph:[n.img,...(n.ph||[])].filter(Boolean)})}
+  else for(const [k,v] of Object.entries(LSget("fj-state",{})||{}))if(k[0]==="s"&&v&&Array.isArray(v.notes))for(const n of v.notes)add({src:"note",ref:n.id,ts:n.ts,u:n.u,sid:+k.slice(1),sp:[+k.slice(1)],area:n.area,la:null,lo:null,text:n.text||"",ob:n.ob||null,ph:[n.img,...(n.ph||[])].filter(Boolean)});
+  for(const e of LSget("fm_log",[])){if(!e||e.auto||!e.id||!(e.note||e.ob||e.ph||(e.xph||[]).length)||e.miss&&!e.note)continue;add({src:"map",ref:e.t+(e.miss?"m":""),ts:e.t,u:e.u,sid:e.miss?null:+e.id,sp:e.miss?[]:[+e.id],la:e.la,lo:e.lo,pj:e.pj,text:e.note||"",ob:e.ob||null,ph:[e.ph,...(e.xph||[])].filter(Boolean)})}
+  for(const n of fnAll()){const p=(n.pins||[])[0];const S=(n.sp||[]).map(Number);add({src:"fn",ref:n.id,ts:n.ts,u:n.u,sid:S.length===1?S[0]:null,sp:S,la:p?p.la:null,lo:p?p.lo:null,area:p?areaNear(p.la,p.lo):n.area||null,text:n.text||"",ob:n.ob||null,ph:n.ph||[]})}
+  if(window.NGP)try{for(const p of NGP.all()){const q=NGP.pos(p);for(const v of p.v||[])add({src:"pj",ref:p.id+"-"+v.t,ts:v.t,sid:null,sp:(v.n||[]).map(x=>+x[0]),la:q.la,lo:q.lo,pj:p.id,text:v.tx||"",ob:null,ph:v.ph||[]})}}catch(e){}
+  for(const [k,m] of Object.entries(LSget("fm_mnote",{})||{}))if(m&&m.note)add({src:"mark",ref:k,ts:m.t||0,sid:m.id||null,sp:m.id?[+m.id]:[],la:m.la!=null?m.la:null,lo:m.lo!=null?m.lo:null,text:m.note,ob:null,ph:[]});
+  for(const u of LSget("fm_zones",[]))if(u&&u.note)add({src:"zone",ref:u.id||u.la+","+u.lo,ts:u.nt||u.t||0,sid:null,sp:[],la:u.la,lo:u.lo,pj:u.pj,text:u.note,ob:null,ph:[]});
+  for(const u of LSget("fm_traps",[]))if(u&&u.note)add({src:"trap",ref:u.id,ts:u.nt||u.t||0,sid:null,sp:[],la:u.la,lo:u.lo,text:u.note,ob:null,ph:[]});
+  let SS=LSget("fj-sess",{});if(typeof SS==="string")try{SS=JSON.parse(SS)}catch(e){SS={}}for(const s of Object.values(SS||{}))for(const l of s&&s.log||[])if(l.text)add({src:"sess",ref:l.ts,ts:l.ts,sid:null,sp:[],la:null,lo:null,area:s.area||s.a||null,text:l.text,ob:null,ph:[]});
+  return out}
+/* every link between species in any note: [{s,r,o,ts,la,lo,pj,src,ref,q,sure}]. r: eat (s eats o), on, shelter (s hides in or under o), with, host (o lives on s), web (o was in s's web).
+   A group word becomes the species you logged right there, when there is one (via keeps the word). */
+let FCT=null;
+function facts(opt){if(!FCT||Date.now()-FCT.at>4000){const L=[];const all=collect();
+    for(const n of allNotes()){const seen=new Set();const spot={la:n.la,lo:n.lo,area:n.area,ts:n.ts};
+      const res=o=>{if(o.id||!o.g)return o;const G=GROUPS.concat(PLG).filter(g=>g[2]===o.g&&g[3]===o.tx);const fits=i=>G.some(g=>inGroup(i,g));const own=n.sp.find(fits);if(own)return Object.assign({},o,{id:own,via:o.tx});if(!n.ts)return o;const y=all.filter(y=>fits(y.sid)&&near(spot,y)).sort((a,b)=>Math.abs(a.ts-n.ts)-Math.abs(b.ts-n.ts))[0];return y?Object.assign({},o,{id:y.sid,via:o.tx}):o};
+      const add=(s,r,o,sure,ex)=>{s=res(s);o=res(o);if(s.id&&s.id===o.id&&!s.st&&!o.st)return;const k=sideKey(s)+r+sideKey(o);if(seen.has(k))return;seen.add(k);L.push(Object.assign({s,r,o,ts:n.ts,la:n.la,lo:n.lo,area:n.area,pj:n.pj,src:n.src,ref:n.ref,q:"",sure},ex||{}))};
+      const me=n.sid?{id:n.sid}:null;if(me&&n.ob)for(const r of n.ob.rel||[]){const o=r.id?{id:+r.id}:{g:r.g,tx:r.tx};if(r.r==="eaten"){const m=Object.assign({},me);if(r.st)m.st=r.st;add(o,"eat",m,1)}else{if(r.st)o.st=r.st;add(me,r.r,o,1)}}
+      const X=extract([n.text,n.ob&&n.ob.mho,n.ob&&n.ob.bho].filter(Boolean).join(". "),n.sid);for(const f of X.facts){const s=Object.assign({},f.s);if(s.id&&s.id===n.sid&&n.ob&&n.ob.ls&&/eggs|young/.test(n.ob.ls)&&!s.st)s.st=n.ob.ls;add(s,f.r,f.o,f.sure,{q:f.q,dead:f.dead,atb:f.at})}}
+    FCT={at:Date.now(),L}}
+  let L=FCT.L;if(opt&&(opt.la!=null||opt.pj))L=L.filter(f=>opt.pj&&f.pj===opt.pj||opt.la!=null&&f.la!=null&&Math.hypot((f.la-opt.la)*111000,(f.lo-opt.lo)*92000)<=(opt.r||40));return L.slice()}
+/* what notes on other species say about this one: "an egg sac under loose bark, a brown widow" in a false widow's note */
+function aboutOther(id){const out=[];for(const n of allNotes()){if(n.sid===id||!n.text)continue;for(const o of extract(n.text,n.sid).obs)if(o.w.id===id)out.push(Object.assign({},o,{ts:n.ts,src:n.src,ref:n.ref,area:n.area,la:n.la,lo:n.lo}))}return out}
 const near=(a,b)=>{if(a.la&&b.la)return Math.hypot((a.la-b.la)*111000,(a.lo-b.lo)*92000)<=40&&Math.abs(a.ts-b.ts)<36*3600e3;return a.area&&a.area===b.area&&Math.abs(a.ts-b.ts)<3*3600e3};
 const hourW=h=>h<5?"night":h<11?"morning":h<15?"midday":h<18?"afternoon":h<21?"evening":"night";
 const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -169,20 +286,20 @@ function digest(id){const all=collect();const mine=all.filter(x=>x.sid===id);con
     if(ob.n>=3)D.pops.push({n:ob.n,ts:x.ts,area:x.area,mh:ob.mh||p.mh,key:popKey(x)});
     for(const k of new Set([...(ob.mh||[]),...p.mh]))D.mh[k]=(D.mh[k]||0)+1;for(const k of new Set([...(ob.bh||[]),...p.bh]))D.bh[k]=(D.bh[k]||0)+1;
     if(ob.wx&&ob.wx.t!=null)D.temps.push(ob.wx.t);if(x.text||x.ob){const h=hourW(d.getHours());D.hours[h]=(D.hours[h]||0)+1;D.months[d.getMonth()]=(D.months[d.getMonth()]||0)+1}
-    for(const r of (ob.rel||[]).concat(p.rel)){if(r.r==="eaten")addRel(D.inn,{r:"eats",id:r.id,tx:r.tx,g:r.g,st:r.st},x);else addRel(D.out,r,x)}
     for(const y of all)if(y.sid!==id&&near(x,y)){const w=D.with.get(y.sid)||{n:0,ts:0};w.n++;w.ts=Math.max(w.ts,y.ts);D.with.set(y.sid,w)}}
   /* confirmed photos also show where it sits (leaf or flower), when the note didn't say */if(window.NGP&&NGP.plSpots)try{for(const m of NGP.plSpots(id)){D.mh[m]=(D.mh[m]||0)+1;D.mhp=(D.mhp||0)+1}}catch(e){}
-  /* what other species' notes say about this one */
-  for(const y of all){if(y.sid===id)continue;const p=parse(allText(y),y.sid);for(const r of ((y.ob||{}).rel||[]).concat(p.rel)){
-    const hit=r.id===id||(r.g&&G&&r.g===G[2]&&mine.some(x=>near(x,y)));if(!hit)continue;
-    if(r.r==="eat")addRel(D.inn,{r:"eats",id:y.sid,st:r.st},y);else if(r.r==="eaten")addRel(D.out,{r:"eat",id:y.sid},y);else if(r.r==="on")addRel(D.inn,{r:"on",id:y.sid},y);else addRel(D.out,{r:"with",id:y.sid},y)}}
-  /* a group word ("isopods") becomes the species you logged right there, when there is one */
-  for(const r of D.out.concat(D.inn))if(!r.id&&r.g){const x=mine.map(m=>all.filter(y=>y.sid!==id&&near(m,y)&&GROUPS.some(g=>g[2]===r.g&&inGroup(y.sid,g)))).flat()[0];if(x){r.id=x.sid;r.via=r.tx}}
-  for(const r of D.out)if(r.r==="eat"||r.r==="on")r.known=relKnown(id,r);for(const r of D.inn)if(r.r==="eats")r.known=r.id?relKnown(r.id,{r:"eat",id,g:null}):true;
+  /* every link any note makes with this species, whoever's note it is */
+  const lk=(arr,r,o,f,st)=>{const n0=arr.length;const cx=!o.id&&!o.g;addRel(arr,{r,id:o.id,tx:o.tx,g:o.g,st:st||""},f);const x=arr.find(y=>y.key===r+"|"+(o.id||o.tx)+"|"+(st||""));if(x){if(cx)x.cx=1;if(o.via&&arr.length>n0)x.via=o.via;if(f.r==="shelter")x.sh=1;if(f.dead)x.dead=1;x.sure=Math.max(x.sure||0,f.sure)}};
+  for(const f of facts()){const a=f.s.id===id,b=f.o.id===id;if(f.r==="web"||!a&&!b)continue;if(a){lk(D.out,f.r==="shelter"?"on":f.r,f.o,f,f.r==="eat"||f.r==="host"?f.o.st:"")}
+    if(b&&!a){if(f.r==="eat")lk(D.inn,"eats",f.s,f,f.o.st);else if(f.r==="on"||f.r==="shelter")lk(D.inn,"on",f.s,f,"");else if(f.r==="with")lk(D.out,"with",f.s,f,"");else if(f.r==="host")lk(D.out,"on",f.s,f,"")}}
+  D.men=0;const seenN=new Set();for(const o of aboutOther(id)){if(!seenN.has(o.src+o.ref)){seenN.add(o.src+o.ref);D.men++}D.last=Math.max(D.last,o.ts||0);for(const k of o.mh)D.mh[k]=(D.mh[k]||0)+1;for(const k of o.bh)D.bh[k]=(D.bh[k]||0)+1;if(o.w.st==="eggs")D.eggs=(D.eggs||0)+1;if(o.rain)D.rain=(D.rain||0)+1}
+  for(const f of facts())if((f.s.id===id||f.o.id===id)&&!seenN.has(f.src+f.ref)&&!mine.some(x=>x.src===f.src&&x.ref===f.ref)){seenN.add(f.src+f.ref);D.men++;D.last=Math.max(D.last,f.ts||0)}
+  for(const x of mine){if(x.ob&&x.ob.ls==="eggs")D.eggs=(D.eggs||0)+1;if(x.text&&parse(allText(x),id).rain)D.rain=(D.rain||0)+1}
+  for(const r of D.out)if(r.r==="eat"||r.r==="on")r.known=r.cx?true:relKnown(id,r);for(const r of D.inn)if(r.r==="eats")r.known=r.id?relKnown(r.id,{r:"eat",id,g:null}):true;
   return D}
 function digestHTML(id){const D=digest(id);const s=sp(id)||{};const k=s.k||"a";const f=FJ();const aname=a=>{try{return a&&f.AREA[a]?f.AREA[a].short:""}catch(e){return ""}};
   const what=k==="a"?"species":k==="p"?"plant":s.slime?"slime mold":"fungus";
-  if(!D.n)return `<div class="obsum obempty"><span class="obico">🔬</span><div><b>Start this ${what}'s field record</b><small>${k==="a"?"Log a find or add a note: how many, where exactly, what it was doing.":"Log a find or add a note: where it grows, what stage it's in, what was on it."} The app builds a picture of it from your own finds.</small></div></div>`;
+  if(!D.n&&!D.men)return `<div class="obsum obempty"><span class="obico">🔬</span><div><b>Start this ${what}'s field record</b><small>${k==="a"?"Log a find or add a note: how many, where exactly, what it was doing.":"Log a find or add a note: where it grows, what stage it's in, what was on it."} The app builds a picture of it from your own finds.</small></div></div>`;
   const top=(o,L,lim)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,lim||4).map(([k,n])=>`<span class="obpill">${esc(L(k))}${n>1?` <i>×${n}</i>`:""}</span>`).join("");
   const spB=(r)=>r.id?`<button class="obsp" data-sp="${r.id}">${esc(nm(r.id))}</button>`:`<span class="obpill">${esc(r.tx)}</span>`;const stW=(x,inn)=>x.st?(inn?` <small>(eating its ${x.st==="eggs"?"eggs":"young"})</small>`:` <small>(${esc(lab(STAGE,x.st).toLowerCase())})</small>`):"";
   const rows=[];const day=t=>new Date(t).toLocaleDateString([], {month:"short",day:"numeric"});
@@ -190,20 +307,21 @@ function digestHTML(id){const D=digest(id);const s=sp(id)||{};const k=s.k||"a";c
   if(Object.keys(D.mh).length)rows.push(["📍","Where you find it",`<div class="obpills">${top(D.mh,c=>mhL(id,c),6)}</div>${D.mhp?`<small>${D.mhp===1?"One of these was":D.mhp+" of these were"} read from your photos</small>`:""}`]);
   const cond=[];if(D.temps.length){const a=Math.min(...D.temps),b=Math.max(...D.temps);cond.push(a===b?a+"°F":a+"–"+b+"°F")}
   if(Object.keys(D.hours).length)cond.push(Object.entries(D.hours).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(" and "));
-  if(Object.keys(D.months).length)cond.push(Object.keys(D.months).map(m=>MON[m]).join(", "));if(cond.length)rows.push(["🌡","Conditions",`<div class="obpills">${cond.map(c=>`<span class="obpill">${esc(c)}</span>`).join("")}</div>`]);
+  if(Object.keys(D.months).length)cond.push(Object.keys(D.months).map(m=>MON[m]).join(", "));if(D.rain)cond.push("in the rain"+(D.rain>1?" ×"+D.rain:""));if(cond.length)rows.push(["🌡","Conditions",`<div class="obpills">${cond.map(c=>`<span class="obpill">${esc(c)}</span>`).join("")}</div>`]);
   if(Object.keys(D.bh).length)rows.push(["🔬","Seen doing",`<div class="obpills">${top(D.bh,c=>bhL(id,c),8)}</div>`]);
-  let anyNew=false;const relRow=(arr,r,ico,title)=>{const L=arr.filter(x=>x.r===r);if(!L.length)return;rows.push([ico,title,L.map(x=>{const nw=x.known===false;if(nw)anyNew=true;return `<div class="obline">${spB(x)}${stW(x,arr===D.inn&&r==="eats")}${nw?` <span class="obnew">New for the app</span>`:x.known==="maybe"?` <span class="obnew mb">Fits its diet, not listed</span>`:""}${x.via?`<small>your note said “${esc(x.via)}”</small>`:""}</div>`}).join("")])};
+  if(D.eggs)rows.push(["🥚","Eggs",`<div class="obline">You've found its eggs or egg sacs${D.eggs>1?` ${D.eggs} times`:""}</div>`]);
+  let anyNew=false;const relRow=(arr,r,ico,title)=>{const L=arr.filter(x=>x.r===r);if(!L.length)return;rows.push([ico,title,L.map(x=>{const nw=x.known===false;if(nw)anyNew=true;return `<div class="obline">${spB(x)}${stW(x,arr===D.inn&&r==="eats")}${nw?` <span class="obnew">New for the app</span>`:x.known==="maybe"?` <span class="obnew mb">Fits its diet, not listed</span>`:""}${x.cx?`<small>not a species in the app yet</small>`:""}${x.dead?`<small>${arr===D.inn?"found dead with it":"found dead, so likely a meal"}</small>`:""}${x.sh?`<small>${arr===D.inn?"sheltering on it":"sheltering there"}</small>`:""}${x.via?`<small>your note said “${esc(x.via)}”</small>`:""}</div>`}).join("")])};
   relRow(D.out,"eat","🕸","Seen eating");relRow(D.inn,"eats","🛡","Eaten by");relRow(D.out,"on","🌿","Seen on");relRow(D.inn,"on","🐜","Bugs seen on it");relRow(D.out,"host","🐜","Living on it");
   const w=[...D.out.filter(x=>x.r==="with").map(x=>x.id).filter(Boolean),...D.with.keys()];const wu=[...new Set(w)].filter(x=>sp(x)).slice(0,8);
   if(wu.length)rows.push(["🤝","Found with",`<div class="obpills">${wu.map(x=>`<button class="obsp obpill" data-sp="${x}">${esc(nm(x))}</button>`).join("")}</div>`]);
-  return `<div class="obsum"><div class="obtiles"><div class="obtile"><b>${D.n}</b><small>find${D.n>1?"s":""}</small></div><div class="obtile"><b>${D.pops.length}</b><small>population${D.pops.length===1?"":"s"}</small></div><div class="obtile"><b>${D.notes}</b><small>with notes</small></div><div class="obtile"><b>${D.last?day(D.last):"–"}</b><small>last seen</small></div></div>
+  return `<div class="obsum"><div class="obtiles"><div class="obtile"><b>${D.n}</b><small>find${D.n>1?"s":""}</small></div><div class="obtile"><b>${D.pops.length}</b><small>population${D.pops.length===1?"":"s"}</small></div><div class="obtile"><b>${D.notes+(D.men||0)}</b><small>with notes</small></div><div class="obtile"><b>${D.last?day(D.last):"–"}</b><small>last seen</small></div></div>
    ${rows.length?`<div class="obrows">${rows.map(([ic,t,v])=>`<div class="obrow r${({"🪺":"pop","📍":"where","🌡":"cond","🔬":"do","🤝":"with"})[ic]||"rel"}"><span class="obico">${ic}</span><div class="obrb"><div class="obrt">${esc(t)}</div>${v}</div></div>`).join("")}</div>`:`<p class="cap">Tap “Add details” next time (how many, where exactly, what it was doing) and this fills in.</p>`}
    ${anyNew?`<div class="obtip"><span class="obnew">New for the app</span> The app's sourced notes don't mention this. Behavior like it is rarely recorded, so add it to your iNaturalist observation with the “Eating” or “Interaction” field.</div>`:""}
    <p class="cap obfoot">Built from your own finds and notes, rechecked every night. Kept apart from the sourced facts above.</p></div>`}
 function wireSum(root){root.querySelectorAll(".obsp").forEach(b=>b.onclick=e=>{e.preventDefault();const f=FJ();if(f&&f.openDetail)f.openDetail(+b.dataset.sp)})}
 
 /* ---------- what the offline assistant adds from your notes ---------- */
-function answerAdd(id,q){const D=digest(id);if(!D.n)return "";const n=" "+norm(q)+" ";const L=x=>x.id?`[[${x.id}|${nm(x.id).replace(/[\[\]|]/g,"")}]]`:x.tx;const st=x=>x.st?` (${lab(STAGE,x.st).toLowerCase()})`:"";const out=[];
+function answerAdd(id,q){const D=digest(id);if(!D.n&&!D.men)return "";const n=" "+norm(q)+" ";const L=x=>x.id?`[[${x.id}|${nm(x.id).replace(/[\[\]|]/g,"")}]]`:x.tx;const st=x=>x.st?` (${lab(STAGE,x.st).toLowerCase()})`:"";const out=[];
   const want=k=>({eat:/\b(eat|eats|food|feed|diet|hunt|prey|eaten|predator|what eats)\b/,where:/\b(where|find|look|habitat|spot|under|live|lives)\b/,when:/\b(when|season|month|time|temperature|weather|night|day|active)\b/,beh:/\b(behavior|behaviour|doing|mate|mating|eggs|young|colony|population|group|social)\b/,mine:/\b(i|my|me|notes?|seen|saw|found|logged|observ)\b/}[k].test(n));
   const any=["eat","where","when","beh","mine"].some(want);if(!any)return "";
   if(want("eat")||want("mine")){const e=D.out.filter(x=>x.r==="eat"),b=D.inn.filter(x=>x.r==="eats");if(e.length)out.push(`You've seen it eating ${e.map(x=>L(x)+st(x)).join(", ")}.`+(e.some(x=>x.known===false)?" The app's sources don't mention that, so it's a notable record.":""));if(b.length)out.push(`You've seen ${b.map(L).join(", ")} eating it${b.some(x=>x.st==="young")?" (the young ones)":b.some(x=>x.st==="eggs")?" (its eggs)":""}.`)}
@@ -275,7 +393,7 @@ function trendHTML(key){if(!key)return "";const x=rvList().find(y=>y.key===key);
 let BHC=null;
 function bhCounts(){if(BHC&&Date.now()-BHC.at<15000)return BHC;const c={at:Date.now(),k:{},pop:0,rel:0,kinds:0};const seen=new Set();
   const ents=collect().concat(fnAll().filter(n=>!(n.sp||[]).length).map(n=>({sid:null,ts:n.ts,text:n.text||"",ob:n.ob||null,src:"fn",ref:n.id})));
-  for(const x of ents){const ob=x.ob||{};const id=src=>x.src+":"+x.ref;let p={bh:[],rel:[]};try{p=parse(allText(x),x.sid)}catch(e){}
+  for(const x of ents){const ob=x.ob||{};const id=src=>x.src+":"+x.ref;let p={bh:[],rel:[]};try{p=parse(allText(x),x.sid);if(x.sid){const q=" "+norm(allText(x))+" ";for(const [re,k] of BEHW)if(re.test(q)&&!p.bh.includes(k))p.bh.push(k)}}catch(e){}
     const bh=new Set([...(ob.bh||[]),...p.bh]);const one=id(x);if(seen.has(one+"|"))continue;seen.add(one+"|");
     for(const k of bh)c.k[k]=(c.k[k]||0)+1;if(ob.n>=3)c.pop++;if((ob.rel||[]).concat(p.rel).some(r=>r.r==="eat"||r.r==="eaten"))c.rel++}
   c.kinds=Object.keys(c.k).filter(k=>!/^(dead|hide)$/.test(k)).length;BHC=c;return c}
@@ -295,8 +413,8 @@ function prefill(root,ob){if(!root||!ob)return;const tog=root.querySelector(".ob
   if(ob.ls)set("ls",[ob.ls]);if(ob.ls&&more){more.hidden=false;if(tog)tog.hidden=true}
   if(ob.n)set("n",[ob.n]);set("mh",ob.mh||[]);set("bh",ob.bh||[]);
   const o=(f,v)=>{if(!v)return;const i=root.querySelector(`.obo[data-for="${f}"]`);if(i){i.value=v;i.hidden=false;const c=root.querySelector(`.obchips[data-ob="${f}"] .oboc`);if(c)c.classList.add("on")}};o("mh",ob.mho);o("bh",ob.bho);
-  if((ob.rel||[]).length){root._obrel=ob.rel.slice();const list=root.querySelector(".obrl");if(list)list.innerHTML=ob.rel.map(r=>`<span class="obt rel">${esc(r.r)} ${esc(r.id?nm(r.id):r.tx)}</span>`).join("")}}
-const NGN=window.NGN={inGroup,groupsIn:t=>GROUPS.filter(g=>g[0].test(" "+norm(t)+" ")),LSTG,LSW,lsFromCam,lsStage,prefill,form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,COUNTW,MHALL,BHALL,host:null,_reset(){NIDX=null;BHC=null},fnAll,fnPut,rvList,rvMark,rvSnooze,rvStop,rvNear,RVW,bhSeen,bhCounts,walkNotes,searchSp,areaNear,nm,mhL,bhL,allText};
+  const F=root.querySelector(".obform");if(F&&F._rels&&(ob.rel||[]).length&&!F._rels.length){for(const r of ob.rel)F._rels.push(Object.assign({},r));if(F._paint)F._paint()}if(F){F._ed=1;F._wx=ob.wx||null}}
+const NGN=window.NGN={inGroup,groupsIn:t=>GROUPS.filter(g=>g[0].test(" "+norm(t)+" ")),LSTG,LSW,lsFromCam,lsStage,prefill,form,wire,read,parse,chips,digest,digestHTML,wireSum,answerAdd,brief,review,popAt,collect,COUNT,COUNTW,MHALL,BHALL,host:null,extract,facts,factTxt,sideTxt,allNotes,aboutOther,norm,_reset(){NIDX=null;BHC=null;FCT=null;EXC.clear();window.dispatchEvent(new Event("ng-notes"))},fnAll,fnPut,rvList,rvMark,rvSnooze,rvStop,rvNear,RVW,bhSeen,bhCounts,walkNotes,searchSp,areaNear,nm,mhL,bhL,allText};
 /* the offline assistant on species cards also reads your notes */
 function hookAnswer(){if(!window.fjAnswer||window.fjAnswer._ngn)return false;const orig=window.fjAnswer;const f=function(id,q){if(/what have i noted/i.test(q)){let b="";try{b=answerAdd(id,"my notes")}catch(e){}if(b)return b}const a=orig(id,q);let b="";try{b=answerAdd(id,q)}catch(e){}return b?(/^I couldn't find/.test(a)?b:a+"\n\n"+b):a};f._ngn=1;window.fjAnswer=f;
   const os=window.fjSugg;if(os)window.fjSugg=function(id){const r=os(id);try{if(digest(id).n)r.unshift("What have I noted about it?")}catch(e){}return r};return true}
