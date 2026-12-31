@@ -61,7 +61,8 @@ function snap(la,lo,W,ok){const {fs,kx}=W,C=[];const R=SNAP/MLA*1.3;for(const f 
   C.sort((a,b)=>a[0]-b[0]);for(const c of C.slice(0,40))if(ok(c[1],c[2]))return [+c[1].toFixed(6),+c[2].toFixed(6)];return null}
 /* places whose weather is on, leaving out any that would sit closer than GAP to one already picked */
 const wait=new Map();
-function out(kinds){const L=[];for(const k of kinds)for(const key in st.at){const p=st.at[key];if(!p||key.slice(0,key.indexOf(":"))!==k)continue;if(L.every(q=>dist(p[0],p[1],q[2][0],q[2][1])>=GAP))L.push([key,k,p])}return L}
+/* gathered ones keep their place until the 3 hours are up, whatever the weather does */
+function out(kinds){const L=[];for(const key in st.got){const p=st.at[key];if(p)L.push([key,key.slice(0,key.indexOf(":")),p])}for(const k of kinds)for(const key in st.at){const p=st.at[key];if(!p||st.got[key]||key.slice(0,key.indexOf(":"))!==k)continue;if(L.every(q=>dist(p[0],p[1],q[2][0],q[2][1])>=GAP))L.push([key,k,p])}return L}
 /* a place is settled the first time its square is on screen with the streets loaded, then kept until the 3 hours are up */
 function settle(kinds){const map=X.map;if(!map||map.getZoom()<14||S.la==null)return;try{if(!map.isSourceLoaded("ofm"))return}catch(e){return}
   const w=st.w,b=map.getBounds(),dla=CELL/MLA,dlo=CELL/(MLA*.8276);const i0=Math.floor(b.getSouth()/dla),i1=Math.floor(b.getNorth()/dla),j0=Math.floor(b.getWest()/dlo),j1=Math.floor(b.getEast()/dlo);if((i1-i0)*(j1-j0)>400)return;let W=null,ch=0;const all=out(kinds).map(x=>x[2]);
@@ -72,7 +73,7 @@ function settle(kinds){const map=X.map;if(!map||map.getZoom()<14||S.la==null)ret
     /* no room beside another drop that's out now: ask again when that changes. No street or trail nearby: never */
     if(!p&&full){wait.set(s,sig);continue}st.at[key]=p||0;if(p)all.push(p);ch=1}
   if(ch)save()}
-function list(){if(S.f.stops===0)return [];const kinds=live();if(!kinds.length)return [];settle(kinds);plan(kinds);return out(kinds).filter(([key,,p])=>!st.got[key]&&(S.la==null||dist(p[0],p[1],S.la,S.lo)<=NEAR)).map(x=>mk(...x))}
+function list(){if(S.f.stops===0)return [];const kinds=live();if(kinds.length)settle(kinds);plan(kinds);return out(kinds).filter(([,,p])=>(S.la==null||dist(p[0],p[1],S.la,S.lo)<=NEAR)).map(x=>mk(...x))}
 const cache=new Map();
 function mk(key,k,p){const id=st.w+"|"+key;let s=cache.get(id);if(!s){if(cache.size>300)cache.clear();s={key:"wx:"+id,id:key,w:st.w,wx:k,la:p[0],lo:p[1],k:"wx-"+k,m:"L:wx-"+k,name:KIND[k].n};cache.set(id,s)}return s}
 const find=key=>[...cache.values()].find(s=>s.key===key)||null;
@@ -85,12 +86,12 @@ function gather(s,B){fresh();if(s.w!==st.w||done(s))return null;const n=count();
   /* the first 3 a day give the weather's own item. After that it's an uncommon or rare one from the usual bag */
   if(n<FULL)o.key=KIND[s.wx].item;else{o.items=1;o.weights=[0,65,35]}return B.grant(o)}
 function body(s,esc){const K=KIND[s.wx],B=(()=>{try{return window.parent.NGBag}catch(e){return null}})(),it=B&&B.ITEMS[K.item],left=Math.max(0,FULL-count());
-  return `${K.warn?`<section><p class="stw"><b>${esc(K.warn)}</b></p></section>`:""}<section><h3>${it?esc(it.n):"What's inside"}</h3>${it?`<div class="wxit"><img alt="" src="${esc(B.pic(K.item))}"><p>${esc(it.d)}<small>Found only at ${esc(K.n)}s.</small></p></div>`:""}<p class="sts">${left?`You can still get ${left} weather item${left>1?"s":""} today. After that, drops give an uncommon or rare item instead.`:"You've had your 3 weather items for today, so this one gives an uncommon or rare item instead."}</p></section>
+  return `${K.warn?`<section><p class="stw"><b>${esc(K.warn)}</b></p></section>`:""}<section><h3>${it?esc(it.n):"What's inside"}</h3>${it?`<div class="wxit"><img alt="" src="${esc(B.pic(K.item))}"><p>${esc(it.d)}<small>Found only at ${esc(K.n)}s.</small></p></div>`:""}<p class="sts">${left?`You can still get ${left} weather item${left>1?"s":""} today. After that, drops give an uncommon or rare item instead.`:"You've had your 3 weather items for today. Until tomorrow, drops give an uncommon or rare item instead."}</p></section>
    <section><h3>While you're out here</h3><p>${esc(K.d)}</p></section>
    <section><h3>How weather drops work</h3><p>${esc(K.s)}. This one stays until ${until()}, ${K.stay?"or 2 hours after the storm if that comes first":"as long as "+esc(K.when)}. You can open it once, and new ones turn up in other places after that. A ~ on the timer means the end is a guess from the forecast, so it can change.</p></section>`}
 /* a short note the first time a kind shows up */
-function hello(L){if(S.demo||S.la==null)return;for(const s of L){if(st.seen[s.wx])continue;const d=dist(S.la,S.lo,s.la,s.lo);if(d>1500)continue;st.seen[s.wx]=1;save();const m=Math.round(d/10)*10;toast(`${s.name} nearby, about ${m>=1000?(m/1000).toFixed(1)+" km":m+" m"} away`);return}}
+function hello(L){if(S.demo||S.la==null)return;for(const s of L){if(st.seen[s.wx]||st.got[s.id])continue;const d=dist(S.la,S.lo,s.la,s.lo);if(d>1500)continue;st.seen[s.wx]=1;save();const m=Math.round(d/10)*10;toast(`${s.name} nearby, about ${m>=1000?(m/1000).toFixed(1)+" km":m+" m"} away`);return}}
 setInterval(()=>{if(!document.hidden&&window.NGST)NGST.draw()},60e3);
 window.addEventListener("storage",e=>{if(e.key===STORE){st=LS.get(STORE,{})||{};if(window.NGST)NGST.draw()}});
-window.NGWX={list,find,done,gone,gather,body,hello,KIND,now,live,ends,left,_st:()=>st,_set:v=>{st=v;save()},GAP};
+window.NGWX={until,list,find,done,gone,gather,body,hello,KIND,now,live,ends,left,_st:()=>st,_set:v=>{st=v;save()},GAP};
 })();
