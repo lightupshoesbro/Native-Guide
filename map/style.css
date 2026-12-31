@@ -438,7 +438,13 @@ html,body{overscroll-behavior:none}#card{overscroll-behavior:contain}
 .pjg{display:flex;gap:7px;align-items:center;margin-top:10px;font-size:14px}.pjg span{margin-right:4px;font-weight:600}.pjg button{border:1.5px solid #e0d3b0;background:#fff;border-radius:999px;padding:8px 15px;font-size:13.5px!important}.pjg .on{background:#4f7d3a;border-color:#4f7d3a;color:#fff!important}
 .pjadd{display:inline-block;border:1.5px dashed #a9793f!important;border-radius:12px;padding:10px 14px;font-size:14px!important;font-weight:600!important;background:none;margin:8px 6px 0 0;cursor:pointer}.pjmn button{display:block;width:100%;text-align:left;border:1px solid #e6d9b8;background:#fffaf0;border-radius:14px;padding:14px 16px;margin:9px 0;font-size:15px!important}.pjmn .rm{color:#a03c28!important}
 @media (prefers-reduced-motion:reduce){#pjv{animation:none}}
-.pjsign{z-index:4}.pjsign.beside .pjn{display:none}
+.pjsign{z-index:4}
+/* a project on a marker that was already there: a small flag with the visit count and the food web button on its right side */
+.pjon{z-index:4!important;opacity:1!important}.pjarea{z-index:4}.pjat{position:absolute;left:calc(100% - 9px);top:-6px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;z-index:4}
+.bub.pjon .pjat{left:calc(100% + 1px);top:-28px}.pjon .n,.pjarea .n{right:auto;left:0;top:auto;bottom:4px}
+.pjtag{display:flex;align-items:center;gap:3px;height:24px;min-width:26px;box-sizing:border-box;padding:0 7px 0 5px;border-radius:8px;border:2px solid #7a4f28;background:repeating-linear-gradient(178deg,#c08a52 0 9px,#b17c46 9px 10px,#c79460 10px 18px);color:#fff;font:700 12px/1 system-ui,sans-serif;text-shadow:0 1px 2px rgba(50,25,5,.8);box-shadow:0 2px 5px rgba(40,25,10,.35);cursor:pointer}
+.pjtag i{width:9px;height:12px;border-left:2px solid #fff;background:linear-gradient(#e2553c,#e2553c) 0 0/8px 7px no-repeat}
+.pjat .pjw{width:32px;height:32px;border-radius:50%;border:2px solid #7a4f28;background:#fffaf0;padding:3px;box-shadow:0 2px 6px rgba(40,25,10,.35)}.pjat .pjw svg{width:100%;height:100%;display:block}
 /* the "mark a spot", "set a trap" and "start a project" buttons on the dark log screen were dark green on dark green */
 #card:has(#lgQ) .btn.ghost.zbtn{color:#f2ecd9!important}
 /* ---------- map stops ---------- */

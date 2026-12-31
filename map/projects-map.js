@@ -38,12 +38,41 @@ function zone(z){for(const p of P.all()){if(!(p.z&&z.own.id===p.z))continue;for(
 
 /* ---------- the wooden signs on the map ---------- */
 const MK=new Map();
-function draw(){const map=X.map;if(!map)return;const Z=X.UZ;const want=new Set();for(const p of P.all()){const q=P.pos(p,Z);want.add(p.id);const cl=C0.find(o=>o.p.id===p.id);const n=cl?cl.V.length:P.visits(p,vctx(q)).length;const beside=q.z&&(S.custom||S.mode==="micro"||q.z.type==="nest");const sig=[p.name,p.kind,n,beside?1:0].join("|");let m=MK.get(p.id);
+const WEB=`<button type="button" class="pjw" aria-label="Food web"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L12 6l6 12M6 18h12" fill="none" stroke="#6d8f3e" stroke-width="2"/><circle cx="12" cy="5.500" r="3.600" fill="#c2723a"/><circle cx="5.500" cy="18" r="3.600" fill="#6d8f3e"/><circle cx="18.500" cy="18" r="3.600" fill="#a9793f"/></svg></button>`;
+const wireWeb=(el,p)=>{const b=el.querySelector(".pjw");if(b)b.addEventListener("click",e=>{e.stopPropagation();NGFW.open(p.id)})};
+const nVis=(p,q)=>{const cl=C0.find(o=>o.p.id===p.id);return cl?cl.V.length:P.visits(p,vctx(q)).length};
+/* One marker per project (Dec 31 2026). A project started on a marker that's already on the map stays on that marker, which gets a small flag with the visit count
+   and the food web button. The project draws its own sign only where no such marker is showing. p.at={c,k,la,lo,..} remembers the marker (c: Z spot, P plants, H habitat, N nest, M your find). */
+let LMK=null;
+const elOf=(M,key)=>{if(M)for(const [k,m] of M)if(k.startsWith(key+"|")){const e=m.getElement();return e.style.display==="none"&&!e.dataset.pjh?null:e}return null};
+function hostOf(M,p,q){const a=p.at,moved=a&&dist(a.la,a.lo,q.la,q.lo)>1.5;let c=[];
+  if(!moved){/* older projects didn't save their marker: only one sitting exactly on the spot counts */
+    const mine=a?a.c==="M":true,pl=a?a.c==="P"||a.c==="H":true,ne=a?a.c==="N":true;const old=!a&&q.z&&q.z.pj===p.id;
+    const hit=(o,lim)=>{const d=dist(o.la,o.lo,q.la,q.lo);return a?(o.key===a.k&&d<30||d<=lim?d:-1):old&&d<=1?d:-1};
+    if(a||old){if(pl)for(const o of S.plants||[]){const d=hit(o,8);if(d>=0&&!o.hide)c.push([d,o])}
+      if(ne)for(const o of S.nests||[]){if(o.own)continue;const d=hit(o,8);if(d>=0&&!o.hide)c.push([d,o])}
+      if(mine)for(const o of S.bub||[]){const e=o.mine;if(e&&e.la!=null&&(e.custom||o.pin)){const d=dist(e.la,e.lo,q.la,q.lo);if(a&&e.t===a.t&&(!a.id||+o.id===a.id)||d<=1)c.push([d,o]);continue}
+        /* the normal map shows an older find as its species' bubble, still on the same spot */
+        const d=dist(o.la,o.lo,q.la,q.lo);if(d<=3&&o.id&&X.LOG.some(x=>!x.miss&&x.custom&&+x.id===+o.id&&dist(x.la,x.lo,q.la,q.lo)<=1))c.push([d+5,o])}}}
+  c.sort((x,y)=>x[0]-y[0]);for(const [,o] of c){const e=elOf(M,o.key);if(e)return {e,own:0}}
+  if(q.z)for(const k of ["U"+q.z.id,"UN"+q.z.id]){const e=elOf(M,k);if(e)return {e,own:1}}return null}
+function marks(M){if(M)LMK=M;M=LMK;const on=new Set(),hid=new Set();if(M)for(const p of P.all()){const q=P.pos(p,X.UZ);const h=hostOf(M,p,q);const sg=MK.get(p.id);
+    if(h&&on.has(h.e))continue;if(sg)sg.m.getElement().style.display=h?"none":"";if(!h)continue;on.add(h.e);const n=nVis(p,q);const sig=[p.id,p.name,n,window.NGFW?1:0].join("|");
+    if(!h.own&&q.z)for(const k of ["U"+q.z.id,"UN"+q.z.id]){const e=elOf(M,k);if(e&&e!==h.e){e.style.display="none";e.dataset.pjh=1;hid.add(e)}}
+    /* a habitat marker is only a sample of the ground, so its place shifts as you walk: don't show a second one inside the circle */
+    if(h.e.dataset.pj===sig)continue;strip(h.e);h.e.dataset.pj=sig;h.e.classList.add("pjon");const t=document.createElement("div");t.className="pjat";t.innerHTML=`<button type="button" class="pjtag" aria-label="Open project"><i></i>${n||""}</button>${n&&window.NGFW?WEB:""}`;
+    t.addEventListener("click",e=>e.stopPropagation());t.querySelector(".pjtag").addEventListener("click",()=>open(p.id));wireWeb(t,p);h.e.appendChild(t);
+    let lb=h.e.querySelector(".mlab");if(lb){lb.dataset.o=lb.textContent;lb.textContent=p.name}else{lb=document.createElement("span");lb.className="mlab pjl0";lb.textContent=p.name;h.e.appendChild(lb)}}
+  if(M)for(const m of M.values()){const e=m.getElement();if(e.dataset.pj&&!on.has(e))strip(e);if(e.dataset.pjh&&!hid.has(e)){delete e.dataset.pjh;e.style.display=""}}
+  for(const p of P.all()){const a=p.at;if(!a||a.c!=="H")continue;const q=P.pos(p,X.UZ);for(const o of S.plants||[])if(o.key[0]==="H"&&dist(o.la,o.lo,q.la,q.lo)<=q.r+8){const e=elOf(M,o.key);if(e&&!on.has(e))e.style.display="none"}}}
+function strip(e){delete e.dataset.pj;e.classList.remove("pjon");const t=e.querySelector(".pjat");if(t)t.remove();const l=e.querySelector(".mlab");if(l){if(l.classList.contains("pjl0"))l.remove();else if(l.dataset.o!=null)l.textContent=l.dataset.o}}
+function draw(){const map=X.map;if(!map)return;const Z=X.UZ;const want=new Set();for(const p of P.all()){const q=P.pos(p,Z);want.add(p.id);const n=nVis(p,q);/* started on a marker: keep that look in the map modes that don't show it */const area=!!(p.at||q.z&&q.z.pj!==p.id);const ty=q.z&&X.MZT[q.z.type]?q.z.type:p.kind;const sig=[p.name,ty,n,area?1:0].join("|");let m=MK.get(p.id);
     if(m&&m.sig!==sig){m.m.remove();MK.delete(p.id);m=null}
-    if(!m){const el=document.createElement("div");el.className="pjsign"+(beside?" beside":"");el.innerHTML=`<span class="pjpl"><img alt="" src="${kImg(p.kind)}"></span><i></i><b class="pjn"></b><em></em>${n&&window.NGFW?`<button type="button" class="pjw" aria-label="Food web"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L12 6l6 12M6 18h12" fill="none" stroke="#6d8f3e" stroke-width="2"/><circle cx="12" cy="5.500" r="3.600" fill="#c2723a"/><circle cx="5.500" cy="18" r="3.600" fill="#6d8f3e"/><circle cx="18.500" cy="18" r="3.600" fill="#a9793f"/></svg></button>`:""}`;const wb=el.querySelector(".pjw");if(wb)wb.addEventListener("click",e=>{e.stopPropagation();NGFW.open(p.id)});el.querySelector(".pjn").textContent=p.name;const em=el.querySelector("em");em.textContent=n;em.title="Visits";if(!n)em.remove();
-      el.addEventListener("click",e=>{e.stopPropagation();open(p.id)});m={sig,m:new maplibregl.Marker({element:el,anchor:"bottom",offset:beside?[34,0]:[0,0],pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat([q.lo,q.la]).addTo(map)};MK.set(p.id,m)}
+    if(!m){const el=document.createElement("div");el.className=area?"microm pjarea":"pjsign";el.innerHTML=area?`<img alt="" src="${kImg(ty)}"><span class="mlab"></span><div class="pjat"><span class="pjtag"><i></i>${n||""}</span>${n&&window.NGFW?WEB:""}</div>`:`<span class="pjpl"><img alt="" src="${kImg(ty)}"></span><i></i><b class="pjn"></b><em></em>${n&&window.NGFW?WEB:""}`;wireWeb(el,p);el.querySelector(".pjn,.mlab").textContent=p.name;const em=el.querySelector("em");if(em){em.textContent=n;em.title="Visits";if(!n)em.remove()}
+      el.addEventListener("click",e=>{e.stopPropagation();open(p.id)});m={sig,m:new maplibregl.Marker({element:el,anchor:area?"center":"bottom",offset:area?X.mkOff({sp:1,ev:1,type:ty}):[0,0],pitchAlignment:"viewport",rotationAlignment:"viewport"}).setLngLat([q.lo,q.la]).addTo(map)};MK.set(p.id,m)}
     else m.m.setLngLat([q.lo,q.la])}
   for(const [k,m] of MK)if(!want.has(k)){m.m.remove();MK.delete(k)}
+  try{marks()}catch(e){}
   try{if(!map.getSource("pjr")){map.addSource("pjr",{type:"geojson",data:{type:"FeatureCollection",features:[]}});map.addLayer({id:"pjr-f",type:"fill",source:"pjr",paint:{"fill-color":"#8a5a2b","fill-opacity":.07}});map.addLayer({id:"pjr-l",type:"line",source:"pjr",paint:{"line-color":"#8a5a2b","line-width":2,"line-opacity":.75,"line-dasharray":[2,1.6]}})}
     map.getSource("pjr").setData({type:"FeatureCollection",features:P.all().map(p=>{const q=P.pos(p,Z);return {type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[X.circ(q.la,q.lo,q.r,40)]}}})})}catch(e){}}
 /* walking up to a project: a small bar you can tap, once per visit */
@@ -76,7 +105,8 @@ function start(la,lo,o,p){o=o||{};const v=shell("mid");let kind=p?p.kind:X.MZT[o
   $("#pjS").onclick=()=>{const name=$("#pjN").value.trim()||kName(kind),ask=$("#pjQ").value.trim();
     if(p){p.name=name;p.kind=kind;p.ask=ask;if(!P.save(p)){full();return}const z=q.z;if(z&&z.pj===p.id){z.name=name;z.type=kind;X.saveUZ()}X.recalc(true);draw();open(p.id);return}
     const r=+$("#pjR").value;const id="p"+Date.now().toString(36);let zid=o.z||null;const np={id,name,la:+la.toFixed(6),lo:+lo.toFixed(6),r,kind,t:tnow(),z:zid,ask,v:[]};
-    if(zid){const z=X.UZ.find(u=>u.id===zid);if(z){np.la=z.la;np.lo=z.lo;z.r=r;X.saveUZ()}else np.z=null}else{np.z="z"+id;X.addUZ({id:np.z,la:np.la,lo:np.lo,t:tnow(),type:kind,r,name,note:"",sp:[],pj:id})}
+    if(zid){const z=X.UZ.find(u=>u.id===zid);if(z){np.la=z.la;np.lo=z.lo;z.r=r;X.saveUZ()}else np.z=null}else{np.z="z"+id;X.addUZ({id:np.z,la:np.la,lo:np.lo,t:tnow(),type:kind,r,name,note:"",sp:[],pj:id,...(o.h&&o.h.c==="Z"?{mt:o.h.t}:{})})}
+    if(o.h)np.at=Object.assign({},o.h,{la:np.la,lo:np.lo});
     if(!P.save(np)){if(!zid)X.dropUZ(np.z);full();return}
     X.recalc(true);draw();IN.add(id);try{const s=JSON.parse(sessionStorage.getItem("pjin")||"{}");s[id]=Date.now();sessionStorage.setItem("pjin",JSON.stringify(s))}catch(e){}open(id);visit(id)}}
 const full=()=>toast("Couldn't save: this phone's storage for the app is full. Make a backup in Help, then free some space");
@@ -138,7 +168,7 @@ function visit(id,vt){const p=P.get(id);if(!p)return;const q=P.pos(p,X.UZ);const
   /* the note can name them: "plenty of earwigs and springtails" offers the species to pick from */
   const ta=$("#pjTx");ta.value=D.tx;let sT=0;const sug=()=>{const t=ta.value;const out=[];const lev=s=>{for(const [re,n] of PLENTY)if(re.test(s))return n;return 1};
     for(const sen of t.split(/(?<=[.!?;])\s+|\n+/))for(const g of N().groupsIn?N().groupsIn(sen):[]){const ids=inG(g);if(!ids.length||ids.some(i=>D.n[i]!=null))continue;out.push([g[3],ids.slice(0,4),lev(sen)])}
-    $("#pjSug").innerHTML=out.slice(0,3).map(([l,ids,n])=>`<small>Which ${esc(l)}?</small>`+ids.map(i=>`<button type="button" data-a="${i}" data-n="${n}">${esc(sN(i))}</button>`).join("")).join("");$("#pjSug").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>add(+b.dataset.a,+b.dataset.n))};
+    if(!$("#pjSug"))return;$("#pjSug").innerHTML=out.slice(0,3).map(([l,ids,n])=>`<small>Which ${esc(l)}?</small>`+ids.map(i=>`<button type="button" data-a="${i}" data-n="${n}">${esc(sN(i))}</button>`).join("")).join("");$("#pjSug").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>add(+b.dataset.a,+b.dataset.n))};
   ta.oninput=()=>{D.tx=ta.value;keep();clearTimeout(sT);sT=setTimeout(sug,400)};sug();
   const gd=()=>v.querySelectorAll("[data-g]").forEach(b=>b.classList.toggle("on",b.dataset.g===D.g));gd();v.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{D.g=D.g===b.dataset.g?"":b.dataset.g;keep();gd()});
   const phs=()=>{$("#pjPh").innerHTML=D.ph.map((k,i)=>`<span class="pjph" data-k="${esc(k)}"><button type="button" data-x="${i}" aria-label="Remove photo">✕</button></span>`).join("");fill($("#pjPh"));$("#pjPh").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{D.ph.splice(+b.dataset.x,1);keep();phs()})};phs();
@@ -199,7 +229,7 @@ async function tick(){if(run||!window.FM_CAM||!window.FM_CAM.ready||!okNow())ret
 function evening(dk,eve){try{if(eve&&localStorage.getItem("ng-dlday")!==dk){localStorage.setItem("ng-dlday",dk);P.daily(sN)}}catch(e){}}
 setInterval(()=>{tick().catch(()=>{run=false})},45000);setTimeout(()=>{tick().catch(()=>{run=false})},20000);
 /* the drawing waits for the map's first recalc; projects also show before the first GPS fix has settled */
-window.NGPM={calc,score,zone,draw,near,cardBtn,open,start,visit,answer,close,tick,queue,readOne,exif,urgent(){URG=1},busy:()=>!!(window.NGFW&&NGFW.isOpen())||!!VW&&(VW.classList.contains("vis")||VW.classList.contains("mid"))||run,pause(b){paused=b?1:0}};
+window.NGPM={calc,score,zone,draw,marks,near,cardBtn,open,start,visit,answer,close,tick,queue,readOne,exif,urgent(){URG=1},busy:()=>!!(window.NGFW&&NGFW.isOpen())||!!VW&&(VW.classList.contains("vis")||VW.classList.contains("mid"))||run,pause(b){paused=b?1:0}};
 window.__FMT.openProject=id=>open(id);
 /* a draft from before a reload is offered again on its project's page */
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&VW)close()});
