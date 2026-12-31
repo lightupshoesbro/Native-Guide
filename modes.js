@@ -32,12 +32,12 @@ function apply(){document.documentElement.dataset.ngmode=st.m;paint();const w=wi
   if(st.m!=="rec"){wake();try{if(!document.getElementById("mapOv")&&unloaded&&window.fjMap&&localStorage.getItem("fm_gps")==="1")window.fjMap(true)}catch(e){}unloaded=false}}
 function set(m,byHand){if(!M[m])return;const was=st.m;st.m=m;picked=!!byHand;st.hold=byHand?Date.now()+30*MIN:0;reset();save();apply();if(!byHand&&was!==m)note(m,was)}
 let unloaded=false;
-function wake(){const w=win();if(w&&w.__FMT.paused)try{w.__FMT.mapResume()}catch(e){}}
+function wake(){if(sf)return;const w=win();if(w&&w.__FMT.paused)try{w.__FMT.mapResume()}catch(e){}}
 
 /* ---------- what you're doing, checked every 5 seconds ---------- */
 let mapMs=0,offMs=0,last=Date.now(),lastN=null,finds=[],camT=0,liveWas=false,warmT=0;
 function reset(){mapMs=0;offMs=0;finds=[];warmT=0}
-function tick(){const now=Date.now(),dt=Math.min(now-last,10e3);last=now;if(document.hidden)return;
+function tick(){const now=Date.now(),dt=Math.min(now-last,10e3);last=now;if(document.hidden)return;if(sf){safeRest();return}
   const w=win(),T=w&&w.__FMT,on=mapOn();let busy=false,live=false;
   if(T){try{busy=T.modeBusy();live=T.liveOn;const n=T.LOG.length;if(lastN!=null&&n>lastN){finds.push(now);mapMs=0}lastN=n}catch(e){}}else lastN=null;
   if(live){camT=now;if(!liveWas)finds.push(now);mapMs=0}liveWas=live;
@@ -65,6 +65,41 @@ function tick(){const now=Date.now(),dt=Math.min(now-last,10e3);last=now;if(docu
 try{const t=+localStorage.getItem("ng-warm")||0;if(t){localStorage.removeItem("ng-warm");if(Date.now()-t<15*MIN)localStorage.setItem("ng-warmoff",String(Date.now()))}}catch(e){}
 addEventListener("pagehide",()=>{try{localStorage.removeItem("ng-warm")}catch(e){}});
 document.addEventListener("visibilitychange",()=>{last=Date.now();if(document.hidden)try{localStorage.removeItem("ng-warm")}catch(e){}});
+
+/* ---------- screen safety: a black screen for rain, heat or a pocket, only during a walk ----------
+   The walk's own GPS, step count, saving and screen lock carry on. The map, its GPS and compass, the camera model, sounds and all drawing rest.
+   Taps do nothing; only a full slide of the knob brings the map back. The page has to stay on screen, so this is as close to "off" as a web app gets. */
+const SKEY="ng-safe";let sf=null;
+const walkNow=()=>{try{return window.__FJ&&window.__FJ.walkNow()}catch(e){return null}};
+function safeRest(){const w=win();if(!w)return;try{if(!w.__FMT.paused)w.__FMT.mapPause()}catch(e){}try{w.NGPM&&w.NGPM.pause(true)}catch(e){}try{const C=w.FM_CAM;if(C&&C.loaded&&C.release)C.release()}catch(e){}}
+function safeOn(){if(sf||!walkNow())return;close();hideNote();window.__ngSafe=true;try{localStorage.setItem(SKEY,String(Date.now()))}catch(e){}
+  try{const a=window.NGS&&NGS._ctx();if(a){NGS._seq.pick();a.suspend()}}catch(e){}
+  const d=document.createElement("div");d.id="ngsafe";d.setAttribute("role","dialog");d.setAttribute("aria-label","Screen safety");
+  d.innerHTML=`<div class="sfm"><b></b><span>steps</span><small></small></div><p class="sfh">Taps are off. Your walk is still recording.</p><div class="sft"><i>Slide to go back</i><button type="button" aria-label="Slide right to go back to the map">${svg('<path d="M9 5l7 7-7 7"/>')}</button></div>`;
+  document.body.appendChild(d);document.body.classList.add("ngsafeon");
+  const block=e=>{if(e.cancelable)e.preventDefault();e.stopPropagation()};for(const k of ["touchstart","touchmove","touchend","click","dblclick","contextmenu","wheel"])d.addEventListener(k,block,{passive:false});
+  const tr=d.querySelector(".sft"),kn=tr.querySelector("button");let id=null,x0=0,x=0;const max=()=>tr.clientWidth-kn.offsetWidth-8;
+  const put=(v,go)=>{x=v;kn.style.transition=go?"":"none";kn.style.transform=`translateX(${v}px)`;tr.firstElementChild.style.opacity=String(Math.max(0,1-2*v/max()))};
+  kn.addEventListener("pointerdown",e=>{if(id!=null)return;id=e.pointerId;x0=e.clientX;try{kn.setPointerCapture(id)}catch(_){}});
+  kn.addEventListener("pointermove",e=>{if(e.pointerId===id)put(Math.max(0,Math.min(max(),e.clientX-x0)))});
+  const end=ok=>e=>{if(e.pointerId!==id)return;id=null;if(ok&&x>=max()*.92)safeOff(true);else put(0,1)};
+  kn.addEventListener("pointerup",end(true));kn.addEventListener("pointercancel",end(false));
+  kn.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){put(Math.min(max(),x+max()/4),1);if(x>=max()*.92)safeOff(true)}});
+  sf={d,n:0,iv:setInterval(safePaint,5000)};safePaint();safeRest();setTimeout(()=>{const h=d.querySelector(".sfh");if(h)h.classList.add("off")},8000)}
+function safePaint(){if(!sf)return;const w=walkNow();if(!w){safeOff(false);return}if(document.hidden)return;
+  const W=window.__FJ.WALK||{},m=Math.max(0,Math.floor((Date.now()-(W.start||Date.now()))/MIN));const put=(q,t)=>{const e=sf.d.querySelector(q);if(e.textContent!==t)e.textContent=t};
+  put(".sfm b",w.n.toLocaleString());put(".sfm small",`${((W.m||0)/1000).toFixed(2)} km · ${m<60?m+" min":Math.floor(m/60)+" h "+m%60+" min"}${w.paused?" · paused":""}`);
+  /* the numbers move a little every minute so they don't sit on the same pixels for a whole walk */
+  if(sf.n++%12===0){const k=sf.n/12|0;sf.d.querySelector(".sfm").style.transform=`translate(${[0,14,-10,8,-16][k%5]}px,${[0,-18,12,24,-8,16,-24][k%7]}px)`}}
+function safeOff(toMap){if(!sf)return;clearInterval(sf.iv);sf.d.remove();sf=null;window.__ngSafe=false;try{localStorage.removeItem(SKEY)}catch(e){}document.body.classList.remove("ngsafeon");last=Date.now();
+  try{const a=window.NGS&&NGS._ctx();if(a){a.resume();NGS._seq.pick()}}catch(e){}if(toMap&&window.fjMap)window.fjMap();wake();safeBtn()}
+/* the toggle sits under the step count on the map while a walk is running */
+let sb=null;function safeBtn(){const on=!sf&&mapOn()&&walking();if(!sb){if(!on)return;sb=document.createElement("button");sb.type="button";sb.id="ngsafeBtn";sb.setAttribute("aria-label","Turn on screen safety: black screen, taps off, walk keeps recording");
+    sb.innerHTML=svg('<path d="M12 3v1.5M3.5 13a8.5 8.5 0 0 1 17 0zM12 13v5.5a2 2 0 0 0 4 0"/>')+"<small>Safety</small>";sb.onclick=safeOn;document.body.appendChild(sb)}
+  if(sb.classList.contains("show")!==on)sb.classList.toggle("show",on)}
+setInterval(safeBtn,1000);
+/* the page reloaded with it on: once the walk is picked back up, so is the black screen */
+{let t=0;try{t=+localStorage.getItem(SKEY)||0;if(t&&Date.now()-t>12*60*MIN){t=0;localStorage.removeItem(SKEY)}}catch(e){}if(t){let k=0;const iv=setInterval(()=>{if(walking()){clearInterval(iv);safeOn()}else if(++k>20){clearInterval(iv);try{localStorage.removeItem(SKEY)}catch(e){}}},400)}}
 
 /* ---------- the mode button, the picker and the "switched" note ---------- */
 function paint(){document.querySelectorAll("[data-ngm]").forEach(b=>{const x=M[st.m];b.innerHTML=x.ic+(b.classList.contains("ngmpill")?`<span>${x.n}</span>`:"");b.setAttribute("aria-label",`App mode: ${x.n}. Change mode`);b.dataset.on=st.m;b.onclick=open})}
@@ -96,11 +131,19 @@ const css=document.createElement("style");css.textContent=`
 .ngmnote{position:fixed;z-index:9500;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:7px 8px 7px 14px;border-radius:999px;background:#1f3a2b;color:#fff;font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3);white-space:nowrap}.ngmnote svg{width:20px;height:20px}.ngmnote button{border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font:600 13px inherit;font-family:inherit;min-height:34px;padding:0 13px;cursor:pointer}
 /* the journal behind the open map holds its animations until you come back */
 body.mapon #app *,body.mapon #app *::before,body.mapon #app *::after,body.mapon #aeroSky,body.mapon #aeroSky *,body.mapon .aerosun,body.mapon .mapfab{animation-play-state:paused!important}
+/* screen safety */
+#ngsafeBtn{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 224px);z-index:9100;width:56px;height:50px;border-radius:14px;border:2px solid #44545e;background:#fffdf7;color:#26343d;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font-family:inherit;cursor:pointer}#ngsafeBtn.show{display:flex}#ngsafeBtn svg{width:23px;height:23px}#ngsafeBtn small{font-size:9.5px;text-transform:uppercase;letter-spacing:.03em;opacity:.8}
+body.ngsafeon>*:not(#ngsafe){visibility:hidden!important}body.ngsafeon{overflow:hidden}
+#ngsafe{position:fixed;inset:0;z-index:2147483000;background:#000;color:#aab4ae;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;font-family:inherit}
+.sfm{display:grid;justify-items:center;margin-bottom:120px}.sfm b{font-size:72px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.sfm span{font-size:18px;margin-top:4px}.sfm small{font-size:16px;margin-top:14px;color:#8d9791}
+.sfh{position:absolute;left:24px;right:24px;bottom:calc(env(safe-area-inset-bottom) + 168px);margin:0;text-align:center;font-size:15px;color:#8d9791;transition:opacity 1s}.sfh.off{opacity:0}
+.sft{position:absolute;left:28px;right:28px;bottom:calc(env(safe-area-inset-bottom) + 72px);max-width:380px;margin:0 auto;height:72px;border-radius:36px;border:1.5px solid #39423d;touch-action:none}.sft i{position:absolute;inset:0 0 0 68px;display:grid;place-items:center;font-style:normal;font-size:16px;color:#8d9791;pointer-events:none}
+.sft button{position:absolute;left:4px;top:3px;width:64px;height:64px;border-radius:50%;border:0;background:#2b332f;color:#c5cec9;display:grid;place-items:center;padding:0;touch-action:none;transition:transform .2s}.sft button svg{width:26px;height:26px}
 /* Adventure: no drifting background */
 :root[data-ngmode=adv] #aeroSky,:root[data-ngmode=adv] .aerosun{display:none}
 @media (prefers-reduced-motion:reduce){.ngmsh{animation:none}}`;
 document.head.appendChild(css);
 {const h=document.getElementById("helpBtn");if(h&&!document.getElementById("ngmBtn")){const b=document.createElement("button");b.type="button";b.className="iconbtn";b.id="ngmBtn";b.dataset.ngm="";h.before(b)}}
-window.NGM={get p(){return P[st.m]},get mode(){return st.m},get auto(){return st.auto},set:m=>set(m,true),open,paint,_t:{tick,add:(a,b)=>{mapMs+=a||0;offMs+=b||0},get s(){return {mapMs,offMs,finds:finds.length,picked}}}};
+window.NGM={safe:v=>v===undefined?!!sf:v?safeOn():safeOff(true),get p(){return P[st.m]},get mode(){return st.m},get auto(){return st.auto},set:m=>set(m,true),open,paint,_t:{tick,add:(a,b)=>{mapMs+=a||0;offMs+=b||0},get s(){return {mapMs,offMs,finds:finds.length,picked}}}};
 apply();setInterval(tick,5000);
 })();

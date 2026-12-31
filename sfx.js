@@ -23,7 +23,7 @@ function init(){if(A)return A;const C=window.AudioContext||window.webkitAudioCon
   MUS.connect(MASTER);FX.connect(MASTER);
   const nb=A.createBuffer(1,A.sampleRate*2,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;NOISE=nb;
   return A}
-function unlock(){if(UP)return;if(!init())return;if(A.state==="suspended")A.resume();if(!SEQ.timer)SEQ.start()}
+function unlock(){if(UP||window.__ngSafe)return;if(!init())return;if(A.state==="suspended")A.resume();if(!SEQ.timer)SEQ.start()}
 ["pointerdown","keydown","touchstart"].forEach(e=>addEventListener(e,unlock,{capture:true,passive:true}));
 
 /* ---------- instruments: each schedules one note at time t into a destination */
@@ -188,11 +188,11 @@ const SEQ={timer:null,cur:null,gains:{},state:{},want:null,menuIdx:0,menuSince:0
  isMenu:k=>k==="wood"||k==="up"||k==="calm",
  ctx(){if(IS_MAP)return "map";const vis=sel=>{const e=document.querySelector(sel);return e&&e.offsetParent!==null};if(document.body&&document.body.classList.contains("mapon"))return "map";
   {const g=document.querySelector(".gmstage[data-track]");if(g&&g.offsetParent!==null&&TR[g.dataset.track])return g.dataset.track}if(vis(".msfc")||vis(".pxtflash"))return "flash";if(vis(".qzopt,.pxopt,#qzF,.mspic,.pxdone .pxring,.qzres,.qzend"))return "quiz";return "menu"},
- pick(){if(!S.music||document.hidden){if(this.cur)this.play(null);return}const c=this.ctx();let k=c;
+ pick(){if(!S.music||document.hidden||window.__ngSafe){if(this.cur)this.play(null);return}const c=this.ctx();let k=c;
   if(c==="menu"){const L=["wood","up","calm"];if(S.menu!=="auto")k=S.menu;else{if(this.menuLoops>=2){this.menuIdx=(this.menuIdx+1)%3;this.menuLoops=0}k=L[this.menuIdx]}}
   this.play(k)}
 };
-document.addEventListener("visibilitychange",()=>{if(!A)return;if(document.hidden){SEQ.play(null)}else{if(A.state==="suspended")A.resume();SEQ.pick()}});
+document.addEventListener("visibilitychange",()=>{if(!A)return;if(document.hidden){SEQ.play(null)}else{if(window.__ngSafe)return;if(A.state==="suspended")A.resume();SEQ.pick()}});
 
 /* ---------- sound effects (original), each with a haptic pattern */
 let lastFx={};
@@ -228,7 +228,7 @@ const HAP={tap:8,nav:10,open:10,back:8,flip:12,bubble:6,right:[14,30,14],wrong:[
 // iPhone Safari has no vibrate(); a hidden switch toggle gives a light tap there on newer iOS versions.
 let hsw=null;function iosTick(){try{if(!hsw){const l=document.createElement("label");l.style.cssText="position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");l.appendChild(i);document.body.appendChild(l);hsw=l}hsw.click()}catch(e){}}
 function haptic(k){if(!S.hap)return;const p=HAP[k];if(p==null)return;if(navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}else if(/iP(hone|ad|od)/.test(navigator.userAgent)&&(k!=="tap"&&k!=="bubble"))iosTick()}
-function fx(k){fx.last=k;(fx.log=fx.log||[]).push(k);if(fx.log.length>20)fx.log.shift();if(UP)return UP.fx(k);haptic(k);if(!S.sfx||!init()||!FXD[k])return;if(A.state==="suspended")A.resume();const now=performance.now();if(lastFx[k]&&now-lastFx[k]<120)return;lastFx[k]=now;
+function fx(k){fx.last=k;(fx.log=fx.log||[]).push(k);if(fx.log.length>20)fx.log.shift();if(window.__ngSafe)return;if(UP)return UP.fx(k);haptic(k);if(!S.sfx||!init()||!FXD[k])return;if(A.state==="suspended")A.resume();const now=performance.now();if(lastFx[k]&&now-lastFx[k]<120)return;lastFx[k]=now;
   // big moments win over the small sounds they trigger
   if(k==="find"&&now-(lastFx.add||0)<700)return;if((k==="tap"||k==="bubble"||k==="xp"||k==="open")&&now-(lastFx.add||0)<400)return;if((k==="tap"||k==="bubble"||k==="xp")&&(now-(lastFx.find||0)<500||now-(lastFx.levelup||0)<800||now-(lastFx.win||0)<800))return;
   try{FXD[k](A.currentTime+.01)}catch(e){}}
