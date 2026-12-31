@@ -21,7 +21,21 @@ function loadHeads(){if(HD)return Promise.resolve(HD);if(hdP)return hdP;hdP=(asy
     if(tb.byteLength!==J.ids.length*D||hb.byteLength!==J.sp.length*(D+8))throw new Error("size");
     const ti=new Int8Array(tb),E=new Float32Array(ti.length);for(let i=0;i<J.ids.length;i++){let n=0;for(let k=0;k<D;k++)n+=ti[i*D+k]*ti[i*D+k];n=Math.sqrt(n)||1;for(let k=0;k<D;k++)E[i*D+k]=ti[i*D+k]/n}
     const N=J.sp.length;return HD={w:new Int8Array(hb,0,N*D),s:new Float32Array(hb.slice(N*D,N*D+N*4)),b:new Float32Array(hb.slice(N*D+N*4)),sp:J.sp,at:new Map(J.sp.map((x,i)=>[x,i])),a:J.a,T:J.T,emb:E,ids:J.ids}})().catch(e=>{hdP=null;throw e});return hdP}
-function loadOrt(){if(window.ort)return Promise.resolve(window.ort);if(ortP)return ortP;ortP=new Promise((ok,no)=>{const s=document.createElement("script");s.src="lib/ort/ort.wasm.min.js";s.onload=()=>{const o=window.ort;o.env.wasm.wasmPaths=new URL("lib/ort/",location.href).href;o.env.wasm.numThreads=1;ok(o)};s.onerror=()=>{ortP=null;no(new Error("ort"))};document.head.appendChild(s)});return ortP}
+/* Dec 31 2026: the model runs in a background worker, so the page keeps running during a look (about 1 to 2 s) and the live view can go on collecting frames.
+   If the worker can't start or stops answering, everything goes back to running on the page like before (fm_cam_main remembers that for a week). */
+let ortW=null;const wOK=()=>{try{return typeof Worker!=="undefined"&&!(Date.now()-(+localStorage.getItem("fm_cam_main")||0)<7*864e5)}catch(e){return false}};
+function dropOrt(){if(ortW){try{ortW.terminate()}catch(e){}ortW=null}window.ort=undefined;ortP=null}
+function workerOff(){try{localStorage.setItem("fm_cam_main",String(Date.now()))}catch(e){}imgS=null;dropOrt()}
+/* counts only seconds with the app on screen: a phone pauses everything in the background */
+function awake(n,f){const iv=setInterval(()=>{if(!document.hidden&&--n<=0){clearInterval(iv);f()}},1000);return iv}
+/* get() hands over the model file; it is asked again if the first try used it up */
+async function mkSession(get){let ort=await loadOrt();if(!ort.env.wasm.proxy)return ort.InferenceSession.create(await get(),SO);
+  const W0=window.Worker;let tm=0;/* keep hold of the worker, so its memory can be given back later */
+  window.Worker=function(...a){const w=new W0(...a);ortW=w;return w};window.Worker.prototype=W0.prototype;
+  try{const b=await get();return await Promise.race([ort.InferenceSession.create(b,SO),new Promise((_,no)=>{tm=awake(120,()=>no(new Error("worker")))})])}
+  catch(e){window.Worker=W0;workerOff();ort=await loadOrt();return ort.InferenceSession.create(await get(),SO)}
+  finally{clearInterval(tm);window.Worker=W0}}
+function loadOrt(){if(window.ort)return Promise.resolve(window.ort);if(ortP)return ortP;ortP=new Promise((ok,no)=>{const s=document.createElement("script");s.src="lib/ort/ort.wasm.min.js";s.onload=()=>{const o=window.ort;o.env.wasm.wasmPaths=new URL("lib/ort/",location.href).href;o.env.wasm.numThreads=1;o.env.wasm.proxy=wOK();ok(o)};s.onerror=()=>{ortP=null;no(new Error("ort"))};document.head.appendChild(s)});return ortP}
 const ready=()=>{try{return localStorage.getItem("fm_cam_ready")===VER}catch(e){return false}};
 async function fetchBytes(url,onP,label){const r=await fetch(url);if(!r.ok)throw new Error(label+" "+r.status);const tot=+r.headers.get("content-length")||0;
   if(!r.body||!tot){const b=new Uint8Array(await r.arrayBuffer());onP&&onP(label,1);return b}
@@ -44,7 +58,7 @@ async function setup(onP){const ort=await loadOrt();const c=await caches.open(CA
   // 2. image encoder, kept for offline use
   const ib=await fetchBytes(IMG,onP,"Downloading the camera model");
   onP&&onP("Saving the camera model for offline use",1);await c.put(new Request(IMG),new Response(ib));
-  onP&&onP("Loading the camera model (1-3 min, keep the screen on)",1);imgS=await ort.InferenceSession.create(ib,SO);
+  onP&&onP("Loading the camera model (1-3 min, keep the screen on)",1);{let once=ib;imgS=await mkSession(async()=>{if(once&&once.byteLength){const b=once;once=null;return b}return new Uint8Array(await (await c.match(new Request(IMG))).arrayBuffer())})}
   try{localStorage.setItem("fm_cam_ready",VER)}catch(e){}onP&&onP("Ready",1);return true}
 /* one load at a time: two callers loading the ~170 MB model together used to double the memory and crash phones */
 let ensP=null;
@@ -52,14 +66,15 @@ async function loadIds(){if(emb&&ids)return;try{const H=await loadHeads();emb=H.
   const r=await c.match(new Request(new URL(EMB,location.href).href)),q=await c.match(new Request(new URL(IDS,location.href).href));if(!r||!q)throw new Error("not set up");emb=new Float32Array(await r.arrayBuffer());ids=await q.json()}
 function ensure(){if(imgS&&emb)return Promise.resolve();if(ensP)return ensP;
   ensP=(async()=>{const ort=await loadOrt();await loadIds();
-    if(!imgS){const c=await caches.open(CACHE);const r=await c.match(new Request(IMG));if(!r)throw new Error("not set up");let b=new Uint8Array(await r.arrayBuffer());imgS=await ort.InferenceSession.create(b,SO);b=null}})();
+    if(!imgS){const c=await caches.open(CACHE);const r=await c.match(new Request(IMG));if(!r)throw new Error("not set up");imgS=await mkSession(async()=>new Uint8Array(await (await c.match(new Request(IMG))).arrayBuffer()))}})();
   ensP.finally(()=>{ensP=null}).catch(()=>{});return ensP}
 function pixels(src){const S=224;const w=src.width,h=src.height,sc=S/Math.min(w,h);const rw=Math.round(w*sc),rh=Math.round(h*sc);
   const c=document.createElement("canvas");c.width=S;c.height=S;const g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(src,(S-rw)/2,(S-rh)/2,rw,rh);
   const d=g.getImageData(0,0,S,S).data;const f=new Float32Array(3*S*S);for(let i=0;i<S*S;i++)for(let ch=0;ch<3;ch++)f[ch*S*S+i]=(d[i*4+ch]/255-MEAN[ch])/STD[ch];return f}
 let using=0;async function identify(canvas){using++;try{return await identify0(canvas)}finally{using--}}
 async function identify0(canvas){await ensure();const ort=window.ort;const x=pixels(canvas);
-  const out=await imgS.run({[imgS.inputNames[0]]:new ort.Tensor("float32",x,[1,3,224,224])});const v=out[imgS.outputNames[0]].data;const D=512;
+  let tm=0;const go=imgS.run({[imgS.inputNames[0]]:new ort.Tensor("float32",x,[1,3,224,224])});
+  const out=await(ortW?Promise.race([go,new Promise((_,no)=>{tm=awake(40,()=>{workerOff();no(new Error("the background model stopped, try again"))})})]).finally(()=>clearInterval(tm)):go);const v=out[imgS.outputNames[0]].data;const D=512;
   let s=0;for(let k=0;k<D;k++)s+=v[k]*v[k];s=Math.sqrt(s)||1;const N=ids.length;const uv=new Float32Array(D);for(let k=0;k<D;k++)uv[k]=v[k]/s;VEC.set(canvas,uv);if(!memP)memLoad();const lg=new Float32Array(N);let mx=-1e9;
   for(let i=0;i<N;i++){let d=0;const o=i*D;for(let k=0;k<D;k++)d+=emb[o+k]*v[k];lg[i]=100*d/s}
   /* life stages and signs ("61355:larva") all point back to their species: each species takes its best-matching prompt, so stages never
@@ -120,7 +135,7 @@ async function update(onP){const miss=await missing();if(!miss.length)return 0;c
   emb=all;ids=nids;missP=null;onP&&onP("Ready",1);return N}
 /* give the camera model's memory back (about 200 MB). Freeing the session alone leaves the WebAssembly heap at its full size, so the runtime goes too; the next ID loads both again from the phone's copy */
 let updating=0;
-async function release(){if(!imgS||ensP||using||updating)return false;const s=imgS;imgS=null;emb=null;ids=null;spM=null;spFor=null;missP=null;try{await s.release()}catch(e){}if(!imgS&&!ensP&&!using&&!updating){window.ort=undefined;ortP=null}return true}
-window.FM_CAM={get ready(){return ready()},get loaded(){return !!(imgS&&emb)},warm:()=>ensure(),vec:c=>VEC.get(c)||null,scene,remember,memLoad,memPrune,get memory(){return {photos:mem.length,species:new Set(mem.map(x=>x.id)).size,keys:mem.map(x=>x.k)}},release,setup:async f=>{updating++;try{return await setup(f)}finally{updating--}},missing,update:async f=>{updating++;try{return await update(f)}finally{updating--}},async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
+async function release(){if(!imgS||ensP||using||updating)return false;const s=imgS;imgS=null;emb=null;ids=null;spM=null;spFor=null;missP=null;try{await s.release()}catch(e){}if(!imgS&&!ensP&&!using&&!updating)dropOrt();return true}
+window.FM_CAM={get ready(){return ready()},get loaded(){return !!(imgS&&emb)},get background(){return !!ortW},warm:()=>ensure(),vec:c=>VEC.get(c)||null,scene,remember,memLoad,memPrune,get memory(){return {photos:mem.length,species:new Set(mem.map(x=>x.id)).size,keys:mem.map(x=>x.k)}},release,setup:async f=>{updating++;try{return await setup(f)}finally{updating--}},missing,update:async f=>{updating++;try{return await update(f)}finally{updating--}},async forget(){try{await caches.delete(CACHE);localStorage.removeItem("fm_cam_ready")}catch(e){}imgS=null;emb=null;ids=null}};
 window.FM_ID=async function(canvas){if(!ready())return null;return identify(canvas)};
 })();
