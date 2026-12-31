@@ -513,3 +513,10 @@ html,body{overscroll-behavior:none}#card{overscroll-behavior:contain}
 #live .lvtrk{position:absolute;left:0;top:0;border:2.5px solid #ffd75a;border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.35),inset 0 0 14px rgba(255,215,90,.35);opacity:0;pointer-events:none;transition:transform .12s linear,opacity .25s}
 #live .lvtrk.on{opacity:.95}
 @media (prefers-reduced-motion:reduce){#live .lvtrk{transition:opacity .25s}}
+
+/* Dec 31: the live camera's guesses sit side by side in one low row, so the picture stays clear */
+#live .lvcand{left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 218px);flex-wrap:nowrap;gap:8px;align-items:stretch}
+#live .lvcand button{flex:1 1 0;min-width:0;max-width:180px;min-height:52px;flex-direction:column;justify-content:center;gap:1px;padding:4px 5px;border-radius:16px;text-align:center}
+#live .lvcand button b{font-size:12.5px;line-height:1.15;white-space:normal;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+#live .lvcand button i{font-size:11px;line-height:1.15;opacity:.85}
+@media (max-height:720px){#live .lvframe{top:39%}}

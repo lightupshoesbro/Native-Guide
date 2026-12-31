@@ -1569,7 +1569,7 @@ async function openLive(){
     /* the buttons hold still: same species keep their places and only the % changes, and a new set waits a moment so it can't swap under your finger */
     const ids3=top3.map(x=>x[0]),had=[...box.querySelectorAll("button")];if(had.length&&had.length===ids3.length&&had.every(b=>ids3.includes(+b.dataset.id))){box.dataset.k=key;had.forEach(b=>{const x=top3.find(y=>y[0]===+b.dataset.id);b.querySelector("i").textContent=Math.round(100*x[1]/tot)+"%"});return}
     if(had.length&&Date.now()-(+box.dataset.t||0)<1500)return;box.dataset.t=Date.now();box.dataset.k=key;
-    box.innerHTML=top3.length?`<small>Is it one of these? Tap to take the photo</small>`+top3.map(([k,p])=>`<button type="button" data-id="${k}"><b>${esc(sN(k))}</b><i>${Math.round(100*p/tot)}%</i></button>`).join(""):"";
+    box.innerHTML=top3.length?top3.map(([k,p])=>`<button type="button" data-id="${k}"><b>${esc(sN(k))}</b><i>${Math.round(100*p/tot)}%</i></button>`).join(""):"";
     box.querySelectorAll("button").forEach(b=>b.onclick=e=>{e.stopPropagation();shoot(+b.dataset.id)})};
   const tick=async()=>{if(!st.on)return;if(st.busy||st.paused||!v.videoWidth||document.hidden){setTimeout(tick,250);return}
     st.busy=true;try{const t0=performance.now();const f=CH.box&&CH.best&&Date.now()-CH.best.t<2500?CH.best:null;const c=f?cutTo(f,1,224):grab(224);if(f){CH.last=f;CH.best=null}
@@ -1605,7 +1605,8 @@ async function openLive(){
     else{$("#lvShut").classList.remove("pulse");
       if(deep<0){nm.innerHTML=`<b>Scanning…</b><small>Get closer and hold steady</small>`;$("#lvSt").textContent="Scanning…"}
       else{const k=LRANK[deep];const val=L[deep];nm.innerHTML=`<b>${esc(k)}: ${esc(val)}</b><small>${dbt&&deep===5?`Looks like ${esc(sN(top))}, but ${esc(dbt.flags.length?dbt.flags[0][1].toLowerCase():"it doesn’t fit here")}. Take the photo to compare look-alikes`:capS&&(deep===5||deep===4&&st.stg.get(top)==="frass~")?`Looks like the ${esc(stageTxt(top,st.stg.get(top)))}: that alone can't confirm the species. Take the photo to pick it`:deep>=3?"Keep steady for a closer ID":"Move closer to see more"}</small>`;$("#lvSt").textContent=k+" found"}
-      if(st.follow){$("#lvSt").textContent=`Following it · ${CH.n} look${CH.n>1?"s":""}`;const sm=nm.querySelector("small");if(sm&&/steady|Move closer/.test(sm.textContent))sm.textContent="Keep it in view, every angle adds up"}}};
+      if(st.follow){$("#lvSt").textContent=`Following it · ${CH.n} look${CH.n>1?"s":""}`;const sm=nm.querySelector("small");if(sm&&/steady|Move closer/.test(sm.textContent))sm.textContent="Keep it in view, every angle adds up"}
+      {const sm=nm.querySelector("small");if(sm&&$("#lvCand button")&&/steady|Move closer|Keep it in view/.test(sm.textContent))sm.textContent="Is it one of these? Tap it to take the photo"}}};
   const shoot=async(force)=>{if(st.shot)return;st.shot=true;st.paused=true;
     /* a running bug: use the sharpest frame from the last moment instead of whatever the tap happened to catch, a little wider than the crop the model saw */
     const sf=CH.box&&[CH.best,CH.last].filter(f=>f&&Date.now()-f.t<1600).sort((a,b)=>b.q-a.q)[0]||null;const c=sf?cutTo(sf,1.7,1024,.6):grab(1024);if(!c){st.shot=false;st.paused=false;return}const best=force?{id:force,deep:6,stage:st.stg&&st.stg.get(force)||null}:st.best;const bf=bestFix();const la=bf[0],lo=bf[1];
