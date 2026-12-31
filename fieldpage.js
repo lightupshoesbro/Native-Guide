@@ -16,11 +16,17 @@ const findSp=q=>{try{return N().searchSp(q).filter(x=>x.id).map(x=>+x.id)}catch(
 const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let ui={f:"all",q:"",lim:40};
 /* area projects and what the day taught (projects.js, Dec 30 2026) */
-if(!window.NGP){const sc=document.createElement("script");sc.src="projects.js?v=3";sc.onload=()=>{try{rerender()}catch(e){}};document.head.appendChild(sc)}
+if(!window.NGP){const sc=document.createElement("script");sc.src="projects.js?v=3";sc.onload=()=>{try{rerender()}catch(e){}try{projects($("pxPj"))}catch(e){}};document.head.appendChild(sc)}
 {const st=document.createElement("style");st.textContent=`.fnpj{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid #d9c79c;background:#fffaf0;color:#33291a;border-radius:14px;padding:10px 12px;margin:7px 0;font:inherit;cursor:pointer}.fnpj .fl{width:38px;height:38px;border-radius:11px;background:#e6eed4;display:grid;place-items:center;font-size:19px;flex:none}.fnpj b{display:block;font-size:15px}.fnpj small{display:block;font-size:12.5px;color:#6f5c3a;line-height:1.35}.fnln{display:flex;gap:9px;font-size:14px;line-height:1.45;margin:7px 0}.fnln i{font-style:normal;flex:none;width:20px;text-align:center}.fncl{display:flex;gap:11px;margin:11px 0}.fncl .fnunph{flex:none}`;document.head.appendChild(st)}
 const mapT=()=>{try{const fr=$("mapFr");return fr&&fr.contentWindow||null}catch(e){return null}};
 /* open the map with this project's page on it (the map may still be loading) */
 function openPj(id){if(window.fjMap)window.fjMap();let n=0;const iv=setInterval(()=>{const w=mapT();if(w&&w.__FMT&&w.__FMT.openProject){clearInterval(iv);w.__FMT.openProject(id)}else if(++n>40)clearInterval(iv)},250)}
+/* Journal › Surveys: his projects. A check means visited this month, like the survey routes above it */
+function projects(el){const G=window.NGP;if(!el||!G)return;const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);
+  const L=G.all().map(p=>{const V=G.visits(p);return {p,V,n:G.stats(p,V).filter(s=>s.seen).length,t:V[0]?V[0].t:0}}).sort((a,b)=>(b.t||b.p.t)-(a.t||a.p.t));
+  const ago=t=>{const d=Math.round((new Date().setHours(0,0,0,0)-new Date(t).setHours(0,0,0,0))/864e5);return d<=0?"today":d===1?"yesterday":d<14?d+" days ago":day(t)};
+  el.innerHTML=`<div class="card"><h3>Your projects</h3><p class="cap">Places on the map you keep coming back to. Tap one to see what it has learned or add a visit.</p>${L.length?`<div class="pxroutes">${L.map(x=>{const on=x.t>=+m0;return `<button class="pxroute" data-pj="${esc(x.p.id)}"><span class="pxrb ${on?"on":""}">${on?"✓":"○"}</span><span><b>${esc(x.p.name)}</b><small>${x.V.length} visit${x.V.length===1?"":"s"} · ${x.n} species · ${x.t?"last visit "+ago(x.t):"no visits yet"}</small></span><span aria-hidden="true" style="opacity:.5;font-size:20px">›</span></button>`}).join("")}</div>`:`<p class="cap">You don't have any yet. On the map, tap a marker or a spot, then “Start a project here”.</p><button class="pill" id="pxPjM">Open the map</button>`}</div>`;
+  el.querySelectorAll("[data-pj]").forEach(b=>b.onclick=()=>openPj(b.dataset.pj));const m=$("pxPjM");if(m)m.onclick=()=>window.fjMap&&window.fjMap()}
 function learnHTML(){const G=window.NGP;if(!G)return "";let h="";try{const PJ=G.all().map(p=>{const V=G.visits(p),st=G.stats(p,V).filter(s=>s.seen);return {p,V,st,k:G.know(p,V,st),c:G.cluesAt(p).length}}).sort((a,b)=>(b.V[0]?b.V[0].t:b.p.t)-(a.V[0]?a.V[0].t:a.p.t));
     if(PJ.length)h+=`<section class="fnsec pj"><h3>🚩 Projects <small>${PJ.length}</small></h3>${PJ.map(x=>`<button class="fnpj" data-pj="${esc(x.p.id)}"><span class="fl">🚩</span><span><b>${esc(x.p.name)}</b><small>${x.k.label} · ${x.V.length} visit${x.V.length===1?"":"s"} · ${x.st.length} species${x.V[0]?" · last "+day(x.V[0].t):""}${x.c?` · ${x.c} photo${x.c>1?"s":""} to confirm`:""}</small></span></button>`).join("")}</section>`;
     const L=LS.get("fj-learned",null);const cl=G.clues(x=>!x.pj).filter(c=>spRec(c.sp[0][0])).slice(0,4);
@@ -337,7 +343,7 @@ html.dark .fnpage,[data-theme="dark"] .fnpage{filter:brightness(.9)}
 .fndeco svg{width:100%;height:100%;display:block;overflow:visible}
 
 `;document.head.appendChild(st)})();
-window.NGF={editNote,editMap,render,editor,settle,viewPins,rerender,toast};
+window.NGF={projects,editNote,editMap,render,editor,settle,viewPins,rerender,toast};
 })();
 
 (function(){const st=document.createElement("style");st.textContent=`.fnth.fnfix{cursor:default;outline:2px solid rgba(59,111,182,.55);outline-offset:-2px}.fnrollcap{display:block;margin-top:4px;font-size:12px;opacity:.7}`;document.head.appendChild(st)})();

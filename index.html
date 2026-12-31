@@ -4718,8 +4718,9 @@ function pxSurveys(J){const R=pxGet("fj-surv",{routes:[]});R.routes=R.routes||[]
   let h=`<div class="card pxhero"><div class="pxti big">📈</div><h3>Repeat surveys</h3><p class="cap">Pick a place you can reach often. Each month, do one timed session there. The app charts what shows up, what disappears and what's new.</p></div>`;
   if(R.routes.length)h+=`<div class="pxroutes">${R.routes.map(r=>{const M=pxMonths(1)[0];const done=pxSessHours(r.a,M.t0,M.t1).n>0||EV.some(e=>e.a===r.a&&e.ts>=M.t0);const sp=new Set(EV.filter(e=>e.a===r.a).map(e=>e.id)).size;
     return `<button class="pxroute" data-r="${esc(r.id)}"><span class="pxrb ${done?"on":""}">${done?"✓":"○"}</span><span><b>${esc(r.name)}</b><small>${esc(AREA[r.a]?AREA[r.a].name:r.a)} · ${sp} species so far · ${done?"surveyed this month":"due this month"}</small></span>${CHEV}</button>`}).join("")}</div>`;
+  h+=`<div id="pxPj"></div>`;
   h+=`<div class="card"><h3>Add a survey route</h3><div class="pxadd">${D.areas.map(a=>`<button class="pill" data-a="${a.key}">${esc(a.short)}${cnt[a.key]?` · ${cnt[a.key]} logs`:""}</button>`).join("")}</div></div>`;
-  J.innerHTML=h;
+  J.innerHTML=h;try{if(window.NGF&&NGF.projects)NGF.projects($("pxPj"))}catch(e){console.error(e)}
   J.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ui.svr=b.dataset.r;renderJournal();window.scrollTo(0,0)});
   J.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;const id="r"+Date.now().toString(36);R.routes.push({id,a,name:AREA[a].short+" monthly survey",created:Date.now()});pxPut("fj-surv",R);ui.svr=id;pxBurst("Route added",12);renderJournal();window.scrollTo(0,0)})}
 function pxRoute(J,R,r,EV){const E=EV.filter(e=>e.a===r.a);const M=pxMonths(12);

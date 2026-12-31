@@ -124,7 +124,7 @@ function mapScreen(bg){let ov=document.getElementById("mapOv");if(!ov){ov=docume
     ov.innerHTML=`<div class="mapbar"><button class="iconbtn" id="mapBack" aria-label="Back to the journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><b>Field Map</b><button type="button" class="ngmpill" data-ngm aria-label="App mode"></button></div><iframe id="mapFr" title="Field Map" src="map/index.html" allow="geolocation; camera; microphone; web-share"></iframe>`;
     document.body.appendChild(ov);document.getElementById("mapBack").onclick=mapClose;if(window.NGM)NGM.paint()}
   if(bg===true)return;ov.classList.add("on");document.body.classList.add("mapon");fjAlertHide();chipUpd()}
-function mapClose(){const ov=document.getElementById("mapOv");if(!ov)return;fjDrainMap();ov.classList.remove("on");document.body.classList.remove("mapon");try{history.replaceState(null,"",location.pathname)}catch(e){}chipUpd()}
+function mapClose(){const ov=document.getElementById("mapOv");if(!ov)return;fjDrainMap();ov.classList.remove("on");document.body.classList.remove("mapon");try{history.replaceState(null,"",location.pathname)}catch(e){}chipUpd();try{const e=document.getElementById("pxPj");if(e)NGF.projects(e)}catch(e){}}
 /* the map keeps running in the background once it has had a GPS fix, so its alerts can show on any screen */
 setTimeout(()=>{try{if(localStorage.getItem("fm_gps")==="1"&&!document.getElementById("mapOv")&&!(window.NGM&&NGM.mode==="rec"))mapScreen(true)}catch(e){}},4000);
 /* ---------- walk step chip on the map screen ---------- */
