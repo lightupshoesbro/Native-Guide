@@ -165,7 +165,7 @@ const quote=(q,f)=>{q=String(q||"").trim();if(q.length<=170)return q;return q.sl
 
 /* ---------- the web itself ---------- */
 const EV={you:5,seen:4,away:3,rec:2,likely:1};
-const TY={eat:["eats","Eats","#6d8f3e"],home:["lives in or on","Lives in or on","#5b88a6"],help:["helps","Helps","#b0689b"],push:["pushes out","Pushes out","#c2523a"],poll:["pollinates","Pollinates","#d39b16"],own:["","In my own words","#6b5636"]};
+const TY={eat:["eats","Eats","#44661f"],home:["lives in or on","Lives in or on","#2f6f96"],help:["helps","Helps","#b0689b"],push:["pushes out","Pushes out","#c2523a"],poll:["pollinates","Pollinates","#d39b16"],own:["","In my own words","#6b5636"]};
 const ek=(a,b,t)=>a+">"+b+">"+t;
 const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const RL={host:["eat","its young eat"],feed:["eat",""],eats:["eat",""],seed:["eat","eats the seeds of"],nectar:["eat","drinks nectar from"],gall:["eat","makes galls on"],parasite:["eat","is a parasite of"],hunt:["home","hunts on"],hunts:["home","hunts on"],bark:["home","lives under the bark of"],wood:["eat","lives in the wood of"],litter:["home","lives in the fallen leaves of"],breeds:["home","breeds on"],decay:["eat","breaks down the dead wood of"],myco:["help","trades nutrients with the roots of"],spreads:["help","spreads"]};
@@ -236,22 +236,41 @@ function layout(M){const rows=[[],[],[],[]];for(const n of M.nodes.values())rows
   rows.forEach(r=>r.sort((a,b)=>a.kind===b.kind?(a.k<b.k?-1:1):a.kind==="r"?-1:1));const px=new Map();const put=()=>rows.forEach(r=>{const L=Math.ceil(r.length/cols)||1;r.forEach((n,i)=>{const per=Math.ceil(r.length/L),l=Math.floor(i/per),c=i%per,cnt=Math.min(per,r.length-l*per);px.set(n.k,(c+.5)*(Wd/cnt))})});put();
   const nb=new Map();for(const e of M.edges.values()){if(e.more)continue;(nb.get(e.a)||nb.set(e.a,[]).get(e.a)).push(e.b);(nb.get(e.b)||nb.set(e.b,[]).get(e.b)).push(e.a)}
   for(let it=0;it<6;it++){for(const r of rows){if(r.length>cols)continue;const bc=n=>{const L=nb.get(n.k);return L?L.reduce((s,k)=>s+px.get(k),0)/L.length:px.get(n.k)};const v=new Map(r.map(n=>[n.k,bc(n)]));r.sort((a,b)=>v.get(a.k)-v.get(b.k))}put()}
-  let y=16;M.bands=[];for(let lv=3;lv>=0;lv--){const r=rows[lv];if(!r.length)continue;const L=Math.ceil(r.length/cols),per=Math.ceil(r.length/L);M.bands.push({lv,y,h:L*RH+22});y+=22;for(let l=0;l<L;l++){const part=r.slice(l*per,(l+1)*per);part.forEach((n,c)=>{n.ax=(c+.5)*(Wd/part.length);/* a little stagger keeps straight-up lines from hiding behind the row */n.ay=y+34+(part.length>2&&c%2?12:0);if(n.x==null){n.x=n.ax;n.y=n.ay}else n.moved=1});y+=RH}y+=14}
-  let x0=0,y0=0,x1=Wd,y1=y;for(const n of M.nodes.values()){x0=Math.min(x0,n.x-46);x1=Math.max(x1,n.x+46);y0=Math.min(y0,n.y-34);y1=Math.max(y1,n.y+70)}M.box=[x0,y0,x1,y1];M.Wd=Wd}
+  let y=16;M.bands=[];for(let lv=3;lv>=0;lv--){const r=rows[lv];if(!r.length)continue;const L=Math.ceil(r.length/cols),per=Math.ceil(r.length/L);M.bands.push({lv,y,h:L*RH+22});y+=22;for(let l=0;l<L;l++){const part=r.slice(l*per,(l+1)*per);part.forEach((n,c)=>{n.ax=(c+.5)*(Wd/part.length);/* a little stagger keeps straight-up lines from hiding behind the row */n.ay=y+34+(part.length>2&&c%2?12:0);if(n.x==null){n.x=n.ax;n.y=n.ay}else n.moved=1});y+=RH}y+=14}M.Wd=Wd;clear(M);
+  let x0=0,y0=0,x1=Wd,y1=y;for(const n of M.nodes.values()){x0=Math.min(x0,n.x-46);x1=Math.max(x1,n.x+46);y0=Math.min(y0,n.y-34);y1=Math.max(y1,n.y+70)}M.box=[x0,y0,x1,y1]}
 
 /* ---------- drawing ---------- */
-const BAND=["Where the food starts","Recyclers and plant eaters","Hunters and mixed eaters","Top hunters"];const BC=["#e9dfc0","#e4ebcf","#f3e4c9","#f1dacb"];
+const BAND=["Where the food starts","Recyclers and plant eaters","Hunters and mixed eaters","Top hunters"];
+/* the scene behind it: leafy light at the top, then moss and grass, fallen leaves, and soil with roots and stones. Flat and soft so the web stays easy to read */
+const LAY=[["#b08c62","#9d7a52"],["#dcc190","#c9a872"],["#c6d9a0","#a9c47e"],["#deecd0","#c3dcae"]];
+const LEAF=(x,y,a,s,c,v)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><path d="M0 -13C9 -7 9 6 0 13C-9 6 -9 -7 0 -13z" fill="${c}"/><path d="M0 -10V16M0 -3L4 -6M0 3L-4 0M0 7L4 4" stroke="${v}" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>`;
+function scene(M,x0,x1){const X0=x0-420,X1=x1+420;let h="";const rnd=(s,n)=>X.h32(M.p.id+s)%n;const B=M.bands;
+  B.forEach((b,i)=>{const [c,d]=LAY[b.lv];const top=b.y-6,bot=b.y+b.h+8;/* wavy top edge, over the layer above */let e=i?`M${X0} ${top}`:`M${X0} ${top-700}H${X1}V${bot+20}H${X0}z`;if(i){for(let x=X0;x<X1;x+=56){const k=rnd("w"+i+x,9)-4;e+=`q14 ${-7+k} 28 0t28 0`}e+=`V${bot+(i===B.length-1?700:24)}H${X0}z`}
+    h+=`<path d="${e}" fill="${c}"/>`;const at=(k,n)=>[...Array(n)].map((_,j)=>[X0+((j+.5)/n)*(X1-X0)+rnd(k+i+"x"+j,50)-25,top+22+rnd(k+i+"y"+j,Math.max(20,b.h-20)),j]);const n=Math.round((X1-X0)/95*b.h/120);
+    if(b.lv===3)h+=at("c",n).map(([x,y,j])=>`<circle cx="${x}" cy="${y}" r="${16+rnd("cr"+j,22)}" fill="#f6fbe9" opacity=".4"/>`).join("")+at("cl",n).map(([x,y,j])=>LEAF(x,y,rnd("ca"+j,360),.8+rnd("cs"+j,5)/10,d,"#dbebc9")).join("");
+    if(b.lv===2)h+=at("g",n*2).map(([x,y,j])=>`<path d="M${x} ${y}q-2 -12 -8 -17M${x+3} ${y}q0 -14 1 -22M${x+6} ${y}q2 -11 9 -15" stroke="${d}" stroke-width="2.200" fill="none" stroke-linecap="round"/>`).join("")+at("cv",Math.ceil(n/2)).map(([x,y])=>`<g fill="${d}"><circle cx="${x}" cy="${y-5}" r="5"/><circle cx="${x-5}" cy="${y+3}" r="5"/><circle cx="${x+5}" cy="${y+3}" r="5"/></g>`).join("");
+    if(b.lv===1)h+=at("l",n*2).map(([x,y,j])=>LEAF(x,y,rnd("la"+j,360),.75+rnd("ls"+j,6)/10,["#cda768","#d2ad78","#c99f66"][j%3],"#dfc597")).join("")+at("t",n).map(([x,y,j])=>`<path d="M${x} ${y}l${22+rnd("tl"+j,16)} ${rnd("ty"+j,20)-10}" stroke="#bd9862" stroke-width="3" stroke-linecap="round"/>`).join("");
+    if(b.lv===0)h+=at("s",n).map(([x,y,j])=>`<ellipse cx="${x}" cy="${y+20}" rx="${7+rnd("sx"+j,9)}" ry="${5+rnd("sy"+j,5)}" fill="#c0a27c"/>`).join("")+at("d",n*3).map(([x,y,j])=>`<circle cx="${x}" cy="${y+10}" r="${1.500+rnd("dr"+j,3)}" fill="${d}"/>`).join("")+at("r",Math.ceil(n/2)).map(([x,,j])=>`<path d="M${x} ${top}q${rnd("ra"+j,30)-15} 34 ${rnd("rb"+j,24)-12} 62t${rnd("rc"+j,30)-15} 48M${x+1} ${top+38}q12 10 22 28M${x-1} ${top+58}q-14 8 -20 26" stroke="#c4a47a" stroke-width="2.600" fill="none" stroke-linecap="round"/>`).join("")});
+  return h}
 const rep=t=>{const x=TAX[t];if(!x)return null;let b=null;for(const i in SP)if(SP[i][2]==="a"&&SP[i][6]>=0&&(x[1]?SP[i][4]===x[1]:0)){b=+i;break}return b};
 const pic=n=>{if(n.kind==="r")return `<span class="fwp r">${ico(n.ic)}</span>`;const id=n.id||n.tax&&rep(n.tax);if(id){const c=X.thumbCss(id);if(c)return `<span class="fwp${n.id?"":" un"}" style="${esc(c)}"></span>`}return `<span class="fwp r">${ico(n.kind==="p"?"plant":n.kind==="f"?"mold":"thing")}</span>`};
 const R=27;
 /* food flows to the eater; the other links point from who does it to who it's done to */
-function path(M,e){const fl=e.t==="eat";const f=M.nodes.get(fl?e.b:e.a),t=M.nodes.get(fl?e.a:e.b);let dx=t.x-f.x,dy=t.y-f.y;const d=Math.hypot(dx,dy)||1;const flat=Math.abs(dy)<50;const bend=flat?-Math.min(60,d*.28)*(dx>=0?1:-1):((X.h32(e.k)%2?1:-1)*Math.min(16,d*.06));const nx=-dy/d,ny=dx/d;const s=flat?-1:1;const cx=(f.x+t.x)/2+nx*bend*s*(flat?-1:1),cy=(f.y+t.y)/2+ny*bend*(flat?1:1);
-  const cut=(px,py,r)=>{const a=cx-px,b=cy-py,l=Math.hypot(a,b)||1;return [px+a/l*r,py+b/l*r]};const p0=cut(f.x,f.y,R+2),p1=cut(t.x,t.y,R+(e.t==="home"?3:8));return `M${p0[0].toFixed(1)} ${p0[1].toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`}
+function path(M,e){const fl=e.t==="eat";const f=M.nodes.get(fl?e.b:e.a),t=M.nodes.get(fl?e.a:e.b);const dx=t.x-f.x,dy=t.y-f.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+  /* always straight. Two links between the same pair run side by side */
+  const tw=[...M.edges.values()].filter(x=>(x.a===e.a&&x.b===e.b)||(x.a===e.b&&x.b===e.a));const s=f.k<t.k?1:-1;const of=tw.length>1?(tw.indexOf(e)-(tw.length-1)/2)*11*s:0;const r0=Math.min(R+2,d/3),r1=Math.min(R+(e.t==="home"?3:8),d/3);
+  return `M${(f.x+ux*r0-uy*of).toFixed(1)} ${(f.y+uy*r0+ux*of).toFixed(1)}L${(t.x-ux*r1-uy*of).toFixed(1)} ${(t.y-uy*r1+ux*of).toFixed(1)}`}
+/* straight lines shouldn't run behind a bubble they don't belong to: nudge the ones he hasn't placed himself */
+function clear(M){const E=[...M.edges.values()].filter(e=>!e.more).map(e=>[M.nodes.get(e.a),M.nodes.get(e.b)]);const N1=[...M.nodes.values()];if(E.length>90)return;
+  const hit=(n,x,y)=>{let c=0;for(const [a,b] of E){if(a===n||b===n){const o=a===n?b:a;/* its own lines against the others */for(const m of N1)if(m!==n&&m!==o&&sd(m.x,m.y,x,y,o.x,o.y)<R+4)c++}else if(sd(x,y,a.x,a.y,b.x,b.y)<R+4)c++}return c};
+  const S1=[];for(const y of [0,-14,14])for(const x of [0,-12,12,-24,24,-36,36])S1.push([x,y,Math.hypot(x,y)/200]);
+  for(let it=0;it<3;it++){let ch=0;for(const n of N1){if(n.moved||!hit(n,n.x,n.y))continue;let b=null;for(const [dx,dy,w] of S1){const x=n.ax+dx,y=n.ay+dy;if(x<44||x>M.Wd-44||N1.some(m=>m!==n&&Math.abs(m.x-x)<80&&Math.abs(m.y-y)<72))continue;const v=hit(n,x,y)+w;if(!b||v<b[0])b=[v,x,y]}if(b&&(b[1]!==n.x||b[2]!==n.y)){n.x=b[1];n.y=b[2];ch=1}}if(!ch)break}}
+const sd=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l));return Math.hypot(px-ax-u*dx,py-ay-u*dy)};
 const shown=(e,o)=>!(e.more&&!o.more)&&!(o.only&&e.ev==="likely");
 function svg(M,o,uid){const [x0,y0,x1,y1]=M.box;const E=[...M.edges.values()].filter(e=>shown(e,o)).sort((a,b)=>EV[a.ev]-EV[b.ev]);
   return `<svg class="fws" style="left:${x0}px;top:${y0}px" width="${x1-x0}" height="${y1-y0}" viewBox="${x0} ${y0} ${x1-x0} ${y1-y0}"><defs>${Object.entries(TY).map(([k,t])=>`<marker id="${uid}${k}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5 0 10 2.500 5z" fill="${t[2]}"/></marker>`).join("")}</defs>
-  ${M.bands.map(b=>`<rect x="${x0-400}" y="${b.y-6}" width="${x1-x0+800}" height="${b.h}" fill="${BC[b.lv]}" opacity=".62"/><text x="8" y="${b.y+9}" class="fwbt">${BAND[b.lv]}</text>`).join("")}
-  ${E.map(e=>{const d=path(M,e);return `<g class="fwe ${e.ev}" data-e="${esc(e.k)}"><path class="v" d="${d}" stroke="${TY[e.t][2]}"${e.t==="home"?"":` marker-end="url(#${uid}${e.t})"`}/>${o.mini?"":`<path class="h" d="${d}"/>`}</g>`}).join("")}</svg>`}
+  ${scene(M,x0,x1)}
+  ${E.map(e=>{const d=path(M,e);return `<g class="fwe ${e.ev}" data-e="${esc(e.k)}">${o.mini?"":`<path class="u" d="${d}"/>`}<path class="v" d="${d}" stroke="${TY[e.t][2]}"${e.t==="home"?"":` marker-end="url(#${uid}${e.t})"`}/>${o.mini?"":`<path class="h" d="${d}"/>`}</g>`}).join("")}<g pointer-events="none">${M.bands.map(b=>{const w=BAND[b.lv].length*6+16;return `<rect x="4" y="${b.y-3}" width="${w}" height="17" rx="8.500" fill="#fffaf0" opacity=".82"/><text x="12" y="${b.y+9.500}" class="fwbt">${BAND[b.lv]}</text>`}).join("")}</g></svg>`}
 function world(M,o,uid){const nw=o.mini?0:LSg("ng-fwseen",{})[M.p.id]||0;return svg(M,o,uid)+[...M.nodes.values()].map(n=>`<${o.mini?"span":"button type=\"button\""} class="fwn k${n.kind}${n.maybe||n.unsure?" mb":""}" data-n="${esc(n.k)}" style="left:${n.x}px;top:${n.y}px">${pic(n)}${n.max>=3?`<i class="fwc">${n.max>=4?"20+":"6+"}</i>`:""}${n.maybe||n.unsure||n.grp?`<i class="fwq">?</i>`:nw&&n.seen&&first(M,n)>nw?`<i class="fwq nw">new</i>`:""}<b>${esc(n.name)}</b></${o.mini?"span":"button"}>`).join("")}
 function first(M,n){if(!n.id)return 0;let t=0;for(const v of M.V)if(v.sp.has(n.id))t=v.t;return t}
 
@@ -279,7 +298,7 @@ function focus(){const M=F.M,o=F.el.querySelector(".fwo");const s=F.sel;const on
 function tapN(k){if(F.link&&!F.link.to){if(k===F.link.a)return;F.link.to=k;tray();return}F.link=null;F.sel=F.sel==="n"+k?null:"n"+k;focus();tray()}
 
 /* pan, pinch, and in edit mode drag things where he wants them */
-function fit(){const v=F.el.querySelector(".fwp0"),[x0,y0,x1,y1]=F.M.box;const w=v.clientWidth,h=v.clientHeight-52;const s=Math.max(.62,Math.min(1.15,w/(x1-x0),h/(y1-y0)));const s2=Math.min(s,w/(x1-x0)>.62?w/(x1-x0):s);F.T={s:s2,x:(w-(x1-x0)*s2)/2-x0*s2,y:Math.max(0,(h-(y1-y0)*s2)/2)-y0*s2}}
+function fit(){const v=F.el.querySelector(".fwp0"),[x0,y0,x1,y1]=F.M.box;const w=v.clientWidth,h=v.clientHeight-52;const s=Math.max(.52,Math.min(1.15,w/(x1-x0),h/(y1-y0)));const s2=Math.min(s,w/(x1-x0)>.62?w/(x1-x0):s);F.T={s:s2,x:(w-(x1-x0)*s2)/2-x0*s2,y:Math.max(0,(h-(y1-y0)*s2)/2)-y0*s2}}
 function zoom(k,cx,cy){const v=F.el.querySelector(".fwp0");const t=F.T;if(cx==null){cx=v.clientWidth/2;cy=v.clientHeight/2}const s=Math.max(.3,Math.min(3,t.s*k));t.x=cx-(cx-t.x)*s/t.s;t.y=cy-(cy-t.y)*s/t.s;t.s=s}
 function tf(){if(!F||!F.T)return;const v=F.el.querySelector(".fwp0"),t=F.T,[x0,y0,x1,y1]=F.M.box;/* never lose the web off the edge */t.x=Math.min(v.clientWidth-60-x0*t.s,Math.max(60-x1*t.s,t.x));t.y=Math.min(v.clientHeight-60-y0*t.s,Math.max(60-y1*t.s,t.y));F.el.querySelector(".fwo").style.transform=`translate(${t.x}px,${t.y}px) scale(${t.s})`}
 function gestures(v){const pt=new Map();let d0=0,drag=null;const loc=e=>{const r=v.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
