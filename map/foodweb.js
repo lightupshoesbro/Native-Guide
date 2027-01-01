@@ -145,11 +145,14 @@ const GD={spi:["spider",2,"","fly gnat spring",3],lep:["cater",3,"p","",1],odo:[
 /* a group word from a note, and the classes in it */
 const TAX={Collembola:["Springtails","Entomobryidae",["spring"]],Isopoda:["Isopods","Porcellionidae",["iso"]],Formicidae:["Ants","Formicidae",["ant"]],Dermaptera:["Earwigs","Forficulidae",["ear"]],Diplopoda:["Millipedes","Julidae",["milli"]],Chilopoda:["Centipedes","Lithobiidae",["centi"]],Araneae:["Spiders","Corinnidae",["spider"]],Aphididae:["Aphids","Aphididae",["aphid"]],Coleoptera:["Beetles","",["beetd","beetg","beetw","beetp","beetf","lady"]],Gastropoda:["Snails and slugs","Agriolimacidae",["snail"]],Clitellata:["Earthworms","Lumbricidae",["worm"]],Arachnida:["Mites","",["mite","mitep"]],Diptera:["Flies","",["fly","gnat"]],Orthoptera:["Crickets and grasshoppers","Gryllidae",["cricket","hopper"]],Scorpiones:["Scorpions","Vaejovidae",["scorp"]],Lepidoptera:["Caterpillars","Noctuidae",["cater","lep"]],Hemiptera:["True bugs","",["bug","pbug","aphid"]],Neuroptera:["Lacewings","Chrysopidae",["lace"]],Odonata:["Dragonflies","Libellulidae",["drag"]],termites:["Termites","Kalotermitidae",["term"]],cockroaches:["Cockroaches","Blattidae",["roach"]],bees:["Bees","Apidae",["bee"]],wasps:["Wasps","Vespidae",["wasp"]],Blattodea:["Cockroaches or termites","",["roach","term"]],Hymenoptera:["Bees or wasps","",["bee","wasp"]]};
 /* some words share an order (termites and cockroaches, bees and wasps), so those go by the word itself */
-const taxOf=g=>{const w=String(g.tx||"").toLowerCase();return TAX[w]?w:g.g};
+const taxOf=g=>{const w=String(g.tx||"").toLowerCase();return TAX[w]||/^(moths|butterflies|scale insects)$/.test(w)?w:g.g};
+/* any other group he can name ("stone centipedes", a family, a genus). Only what every family in it shares is used, so nothing is claimed that holds for just some of them */
+const tax=t=>{if(!t)return null;if(TAX[t])return TAX[t];const g=N().grp&&N().grp(t);if(!g)return null;const D=(g.fams.length?g.fams:[t]).map(f=>FAM[f]);let d=null;if(g.kind==="a"&&D.length&&D.every(Boolean)){const a=D[0],same=f=>D.every(x=>f(x)===f(a));d={c:same(x=>x.c)?a.c:"",z:Math.max(...D.map(x=>x.z)),r:a.r.filter(c=>D.every(x=>x.r.includes(c))),e:a.e.filter(c=>D.every(x=>x.e.includes(c))),v:same(x=>x.v)?a.v:null};if(d.v==null&&!d.r.length&&!d.e.length)d=null}
+  const x=TAX[t]=[g.name,"",d&&d.c?[d.c]:[]];x.g=g;x.d=d;return x};
 const HONEY=new Set(["aphid"]);
 const ARG=68165;const intro=id=>!!(SP[id]&&SP[id][7]&1);
 const spDiet=id=>{const s=SP[id];if(!s||s[2]!=="a")return null;if(FAM[s[4]]){const d=FAM[s[4]];/* seed-harvesting ants */if(d.c==="ant"&&/^(Pogonomyrmex|Messor|Veromessor)/.test(s[1]))return Object.assign({},d,{r:["p"],e:[]});return d}const g=GD[s[3]];return g?{c:g[0],z:g[1],r:[...g[2]],e:g[3]?g[3].split(" "):[],v:g[4],loose:1}:null};
-const inTax=(n,t)=>{if(n.kind!=="a"||!TAX[t])return false;return n.tax===t||!!(n.d&&TAX[t][2].includes(n.d.c))};
+const inTax=(n,t)=>{if(!tax(t))return false;const g=TAX[t].g;if(g)return n.tax===t||(n.id?g.has(n.id):!!(n.tax&&N().grpIn(n.tax,t)));if(n.kind!=="a")return false;return n.tax===t||!!(n.d&&TAX[t][2].includes(n.d.c))};
 
 /* ---------- what his notes say ---------- */
 const NEG=/\b(no|not|never|without|didn'?t|don'?t|haven'?t|wasn'?t|weren'?t|zero|instead of)\b/i;
@@ -175,13 +178,13 @@ function build(p,o){o=o||{};const q=P.pos(p,X.UZ);const V=P.visits(p,{q,log:X.LO
   /* 1. what was found or counted here */
   for(const s of st)if(s.seen&&SP[s.id])mk("s"+s.id,{seen:s.seen,chk:s.chk,max:s.max,last:s.last,src:"find"});
   /* 2. groups he wrote about here that no logged species covers yet */
-  if(N().groupsIn)for(const v of V)for(const t of v.tx)for(const sen of String(t).split(/(?<=[.!?;])\s+|\n+/)){const s=sen.replace(/\bant ?hills?\b/gi,"ants").replace(/\b(fly|flying|scales?)\b/gi," ").replace(/\b(termite|drywood termite) (droppings|pellets|frass)\b/gi,"termites");if(NEG.test(s))continue;
-      for(const g of N().groupsIn(s)){const tx=taxOf({g:g[2],tx:g[3]});if(!TAX[tx])continue;if([...nodes.values()].some(n=>inTax(n,tx))||Object.keys(WN).some(k=>k.startsWith("g:"+tx+":")&&!WN[k].hide))continue;mk("g:"+tx,{seen:1,chk:1,last:v.t,src:"note",q:quote(sen)})}}
+  const GS=P.gstats?P.gstats(p,V,st):[];const kept=new Set(GS.filter(g=>g.say&&!g.cov.length).map(g=>g.k));
+  for(const g of GS){if(!tax(g.k)||g.cov.length)continue;if(!g.say&&([...nodes.values()].some(n=>inTax(n,g.k))||Object.keys(WN).some(k=>k.startsWith("g:"+g.k+":")&&!WN[k].hide)))continue;const q=g.q[g.q.length-1];mk("g:"+g.k,{seen:g.seen,chk:g.chk,max:g.max,last:g.last,src:g.say?"find":"note",q:q?quote(q[1]):""})}
   /* 3. links his notes describe: at this place, or the same pair somewhere else */
   const addE=(a,b,t,ev,x)=>{a=al(a);b=al(b);if(a===b||!nodes.has(a)||!nodes.has(b))return;const k=ek(a,b,t);const e=edges.get(k);if(!e||EV[ev]>EV[e.ev])edges.set(k,Object.assign({k,a,b,t,ev,n:1},x));else if(e.ev===ev&&(ev==="seen"||ev==="away"))e.n++};
   const inn=f=>f.pj?f.pj===p.id:f.la!=null&&P.dist(f.la,f.lo,q.la,q.lo)<=q.r+6;
   const side=(s,here,ts)=>{if(!s)return null;if(s.id&&SP[s.id]){const k=al("s"+s.id);if(nodes.has(k))return k;return here?mk(k,{seen:1,chk:1,last:ts,src:"note"}).k:null}
-    if(s.g||s.tx&&TAX[norm(s.tx)]){const t=taxOf(s);const L=[...nodes.values()].filter(n=>inTax(n,t)).sort((a,b)=>b.seen-a.seen);if(L.length)return here||L.length===1&&s.g?L[0].k:null;return here&&TAX[t]?mk("g:"+t,{seen:1,chk:1,last:ts,src:"note"}).k:null}
+    if(s.g||s.tx&&TAX[norm(s.tx)]){const t=taxOf(s);const L=[...nodes.values()].filter(n=>inTax(n,t)).sort((a,b)=>(b.tax===t)-(a.tax===t)||b.seen-a.seen);if(L.length)return here||L.length===1&&s.g?L[0].k:null;return here&&tax(t)?mk("g:"+t,{seen:1,chk:1,last:ts,src:"note"}).k:null}
     const nm=s.cx?(s.tx||s.cx):s.tx;if(nm&&here)return mk("x:"+norm(nm),{nm:cap(nm),kind:s.k||"o",seen:1,chk:1,last:ts,src:"note"}).k;return null};
   const FC=facts().map(f=>[f,inn(f)]).sort((a,b)=>b[1]-a[1]);
   for(const [f,here] of FC){if(f.r==="with"||f.sure!=null&&f.sure<.35)continue;if(!here&&(!f.s.id||!f.o.id))continue;const a=side(f.s,here,f.ts),b=side(f.o,here,f.ts);if(!a||!b)continue;const t=f.r==="eat"||f.r==="web"?"eat":"home";const sw=f.r==="host";
@@ -190,7 +193,7 @@ function build(p,o){o=o||{};const q=P.pos(p,X.UZ);const V=P.visits(p,{q,log:X.LO
   for(const c of P.cluesAt(p)){const id=+c.sp[0][0];if(!SP[id]||nodes.has("s"+id))continue;mk("s"+id,{maybe:c.k,pc:c.sp[0][1],last:c.t,src:"photo"})}
   /* a plain group ("Earwigs") gives way once he logs which one it is */
   /* or once a note names the species; what the group was linked to moves over */
-  for(const t in TAX){const g="g:"+t;const L=[...nodes.values()].filter(n=>n.id&&!n.maybe&&inTax(n,t)).sort((a,b)=>b.seen-a.seen);if(!L.length)continue;soft[g]=L[0].k;if(!nodes.delete(g))continue;
+  for(const t in TAX){const g="g:"+t;if(kept.has(t))continue;const L=[...nodes.values()].filter(n=>n.id&&!n.maybe&&inTax(n,t)).sort((a,b)=>b.seen-a.seen);if(!L.length)continue;soft[g]=L[0].k;if(!nodes.delete(g))continue;
     for(const [k,e] of [...edges])if(e.a===g||e.b===g){edges.delete(k);const {k:_k,a,b,t:ty,ev,...x}=e;addE(a,b,ty,ev,x)}}
   /* 5. things he added himself */
   for(const [k,x] of Object.entries(WN))if(x.cx&&!x.as&&!soft[k]){const n=mk(k,{nm:x.nm,kind:x.kd,max:x.n||0,src:"you"});if(x.q)n.unsure=1}
@@ -226,7 +229,7 @@ function build(p,o){o=o||{};const q=P.pos(p,X.UZ);const V=P.visits(p,{q,log:X.LO
   const M={p,q,V,st,nodes,edges,cut};layout(M);return M}
 /* what a key stands for on its own */
 function base(k){if(k[0]==="s"&&SP[k.slice(1)]){const id=+k.slice(1);const kd=sK(id),d=spDiet(id);return {id,kind:kd,name:sN(id)||sS(id),d,lv:kd==="p"?0:kd==="f"?(sG(id)==="lichen"?0:1):d?d.v:null}}
-  if(k.startsWith("g:")){const t=k.split(":")[1],x=TAX[t];const d=x&&x[1]?FAM[x[1]]:null;return {tax:t,kind:"a",name:x?x[0]:t,d,lv:d?d.v:t==="Coleoptera"||t==="Diptera"?1:null,grp:1}}
+  if(k.startsWith("g:")){const t=k.split(":")[1],x=tax(t);const d=x&&x.g?x.d:x&&x[1]?FAM[x[1]]:null;return {tax:t,kind:x&&x.g?x.g.kind:"a",name:x?x[0]:t,d,lv:x&&x.g&&x.g.kind!=="a"?(x.g.kind==="p"?0:1):d?d.v:t==="Coleoptera"||t==="Diptera"?1:null,grp:1}}
   if(k.startsWith("r:")){const r=RES[k.slice(2)]||["Food","thing"];return {kind:"r",name:r[0],ic:r[1],lv:0}}
   return {kind:"o",name:cap(k.slice(2)),lv:null}}
 
@@ -260,7 +263,7 @@ function scene(M,x0,x1,mini){const pad=mini?260:760,X0=Math.round(x0-pad),X1=Mat
         h+=`<path d="M${x} ${(y+1).toFixed(1)}Q${x+k} ${(y+L*.5).toFixed(1)} ${x+k/2} ${(y+L).toFixed(1)}M${p1[0]} ${p1[1]}q12 7 16 22M${p2[0]} ${p2[1]}q-11 6 -15 19" stroke="#c08d5c" stroke-width="3" fill="none" stroke-linecap="round"/>`}
       each("s",82,16,10,10,(x,y,s)=>`<ellipse cx="${x}" cy="${y}" rx="${9+rnd(s+"p",6)}" ry="${6+rnd(s+"q",3)}" fill="#a87a4f"/>`);each("d",44,4,4,4,(x,y,s)=>`<circle cx="${x}" cy="${y}" r="${2+rnd(s+"p",2)}" fill="#5f3819"/>`)}});
   return h}
-const rep=t=>{const x=TAX[t];if(!x)return null;let b=null;for(const i in SP)if(SP[i][2]==="a"&&SP[i][6]>=0&&(x[1]?SP[i][4]===x[1]:0)){b=+i;break}return b};
+const rep=t=>{const x=tax(t);if(!x)return null;if(x.g)return x.g.ids.find(i=>SP[i]&&SP[i][6]>=0)||null;let b=null;for(const i in SP)if(SP[i][2]==="a"&&SP[i][6]>=0&&(x[1]?SP[i][4]===x[1]:0)){b=+i;break}return b};
 const pic=n=>{if(n.kind==="r")return `<span class="fwp r">${ico(n.ic)}</span>`;const id=n.id||n.tax&&rep(n.tax);if(id){const c=X.thumbCss(id);if(c)return `<span class="fwp${n.id?"":" un"}" style="${esc(c)}"></span>`}return `<span class="fwp r">${ico(n.kind==="p"?"plant":n.kind==="f"?"mold":"thing")}</span>`};
 const R=27;
 /* food flows to the eater; the other links point from who does it to who it's done to */
@@ -306,7 +309,7 @@ function soft(t){const f=()=>{const up=t.scrollTop,dn=t.scrollHeight-t.clientHei
 function close(){if(!F)return;const id=F.id;F.el.remove();F=null;const pg=document.querySelector("#pjv");if(pg&&pg.dataset.pg===id&&window.NGPM)NGPM.open(id);else if(window.NGPM)NGPM.draw()}
 /* one change of his: kept with the project, can be undone */
 function edit(fn){const p=P.get(F.id);if(!p)return false;F.undo.push(JSON.stringify(p.web||null));if(F.undo.length>40)F.undo.shift();const w=p.web||(p.web={v:1});w.n=w.n||{};w.e=w.e||{};fn(w,p);if(!P.save(p)){F.undo.pop();toast("Couldn't save: this phone's storage for the app is full. Make a backup in Help, then free some space");return false}return true}
-function undo(){const s=F.undo.pop();if(s==null)return;const p=P.get(F.id);const w=JSON.parse(s);if(w)p.web=w;else delete p.web;P.save(p);F.sel=null;paint()}
+function undo(){const s=F.undo.pop();if(s==null)return;if(s.un){NGPM.unidentify(F.id,s.un);F.sel=null;paint();return}const p=P.get(F.id);const w=JSON.parse(s);if(w)p.web=w;else delete p.web;P.save(p);F.sel=null;paint()}
 function paint(){const p=P.get(F.id);if(!p){close();return}F.M=build(p,F.o);const M=F.M;F.el.classList.toggle("ed",F.ed);F.el.classList.toggle("lk",!!F.link);F.el.querySelector(".fwed").textContent=F.ed?"Done":"Edit";const o=F.el.querySelector(".fwo");o.innerHTML=world(M,F.o,"fx");
   if(F.sel&&!(F.sel[0]==="n"?M.nodes.has(F.sel.slice(1)):M.edges.has(F.sel.slice(1))))F.sel=null;
   o.querySelectorAll(".fwn").forEach(b=>b.addEventListener("click",()=>{if(F.mv)return;tapN(b.dataset.n)}));o.querySelectorAll(".fwe").forEach(g=>g.addEventListener("click",ev=>{if(F.mv)return;ev.stopPropagation();F.link=null;F.sel="e"+g.dataset.e;focus();tray()}));focus();tray()}
@@ -331,7 +334,8 @@ function lines(n){const o=F.el.querySelector(".fwo");for(const e of F.M.edges.va
 
 /* ---------- the panel under the web ---------- */
 const nmOf=k=>{const n=F.M.nodes.get(k);return n?n.name:k};
-const say=e=>`${nmOf(e.a)} ${e.lb||TY[e.t][0]} ${/^r:|^g:/.test(e.b)?nmOf(e.b).toLowerCase():nmOf(e.b)}`;
+const plu=(k,w)=>k.startsWith("g:")&&F.M.nodes.get(k)&&!F.M.nodes.get(k).nm&&!(TAX[k.slice(2)]&&TAX[k.slice(2)].g&&!TAX[k.slice(2)].g.sci)?w.replace(/^(eat|live|help|shelter|drink|hunt|pollinate)s\b/,"$1").replace(/^pushes/,"push"):w;
+const say=e=>`${nmOf(e.a)} ${plu(e.a,e.lb||TY[e.t][0])} ${/^r:|^g:/.test(e.b)&&!(TAX[e.b.slice(2)]&&TAX[e.b.slice(2)].g&&!TAX[e.b.slice(2)].g.sci)?nmOf(e.b).toLowerCase():nmOf(e.b)}`;
 const EVT={you:"You set this",seen:"You saw it here",away:"From another of your spots",rec:"On record",likely:"Likely"};
 function evText(e){if(e.ev==="you")return e.was?"You confirmed this link.":"You added this link.";if(e.ev==="seen")return `From your note${e.ts?" on "+day(e.ts):""}${e.n>1?`, noted ${e.n} times`:""}.`;if(e.ev==="away")return e.at?`You set this in your “${e.at}” web.`:`From a note you made somewhere else${e.ts?" on "+day(e.ts):""}.`;if(e.ev==="rec")return "A known link from the app's species records. You haven't noted it here yet.";return "What this kind of animal generally eats or does. Nobody has seen it here, so watch for it."}
 const btn=(a,l,c)=>`<button type="button" data-a="${a}" class="${c||""}">${l}</button>`;
@@ -355,10 +359,11 @@ function reads(M){const out=[];const A=[...M.nodes.values()].filter(n=>n.kind!==
   if(!E.some(e=>e.ev==="seen"||e.ev==="you")&&hunt.length)out.push("Every link so far is general knowledge. One note like “earwigs eating springtails” turns it into something you saw.");return out.slice(0,4)}
 function nodeTray(n){const M=F.M;const E=[...M.edges.values()].filter(e=>e.a===n.k||e.b===n.k).sort((a,b)=>EV[b.ev]-EV[a.ev]);const bits=[];if(n.seen&&n.chk&&n.src==="find")bits.push(`Seen on ${n.seen} of ${n.chk} visit${n.chk>1?"s":""}`);if(n.max>=2&&N().COUNTW)bits.push(`up to ${N().COUNTW[n.max]}`);if(n.src==="note")bits.push("from your notes, not logged as a find");if(n.src==="you")bits.push("in the web only, not logged as a find");if(n.maybe)bits.push(`Maybe, from your photo on ${day(n.last)}`);if(n.unsure)bits.push("not a confirmed ID yet");
   const mh=n.id?here(M,n.id):[];if(mh.length)bits.push("found "+mh.map(m=>(N().mhL?N().mhL(n.id,m):m).toLowerCase()).join(", "));const nt=n.nt||n.q;
-  return `<div class="fwhd">${pic(n)}<div><h3>${esc(n.name)}</h3>${n.id&&sN(n.id)&&sS(n.id)!==n.name?`<i>${esc(sS(n.id))}</i>`:n.grp?`<i>Kind not known yet</i>`:""}</div></div>${bits.length?`<p>${esc(cap(bits.join(", ")))}.</p>`:n.kind==="r"?`<p>Part of the food base. It shows up because something here lives on it.</p>`:""}${nt?`<p class="fwqt">“${esc(nt)}”</p>`:""}
+  return `<div class="fwhd">${pic(n)}<div><h3>${esc(n.name)}</h3>${n.id&&sN(n.id)&&sS(n.id)!==n.name?`<i>${esc(sS(n.id))}</i>`:n.grp?`<i>${TAX[n.tax]&&TAX[n.tax].g&&TAX[n.tax].g.sci?esc(TAX[n.tax].g.sci)+", kind":"Kind"} not known yet</i>`:""}</div></div>${bits.length?`<p>${esc(cap(bits.join(", ")))}.</p>`:n.kind==="r"?`<p>Part of the food base. It shows up because something here lives on it.</p>`:""}${nt?`<p class="fwqt">“${esc(nt)}”</p>`:""}
+  ${n.grp&&n.seen?`<p class="fws1">Its links are only what holds for the whole group. They update when you find out which kind it is.</p>`:""}
   ${n.maybe?`<div class="fwa">${btn("yes","Yes, log it","go")}${btn("no","No, it isn't")}</div>`:""}
   ${E.length?`<div class="fwl">${E.map(e=>`<button type="button" data-go="${esc("e"+e.k)}"><span>${esc(cap(say(e)))}</span><em class="${e.ev}">${EVT[e.ev]}</em></button>`).join("")}</div>`:`<p>No links yet.</p>`}
-  <div class="fwa">${n.id?btn("sp","Species card"):""}${F.ed?btn("link","＋ Link to…","go")+(n.kind!=="r"?btn("as",n.grp||n.kind==="o"?"Name the species":"Change what it is"):"")+btn("nt",n.nt?"Edit note":"Add a note")+btn("hide","Remove","rm"):btn("ed","Edit")}</div>`}
+  <div class="fwa">${n.id?btn("sp","Species card"):""}${n.grp&&n.seen&&window.NGPM&&NGPM.group&&P.gstats(M.p,M.V,M.st).some(g=>g.k===n.tax)?btn("gp","What we know, and naming it",F.ed?"":"go"):""}${F.ed?btn("link","＋ Link to…","go")+(n.kind!=="r"?btn("as",n.grp||n.kind==="o"?"Name the species":"Change what it is"):"")+btn("nt",n.nt?"Edit note":"Add a note")+btn("hide","Remove","rm"):btn("ed","Edit")}</div>`}
 function here(M,id){const c={};for(const e of X.LOG)if(+e.id===id&&!e.miss&&P.dist(e.la,e.lo,M.q.la,M.q.lo)<=M.q.r+6)for(const m of (e.ob&&e.ob.mh||[]).concat(N().parse&&e.note?N().parse(e.note,id).mh:[]))c[m]=(c[m]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3)}
 function edgeTray(e){return `<h3>${esc(cap(say(e)))}</h3><p>${esc(evText(e))}</p>${e.q?`<p class="fwqt">“${esc(e.q)}”</p>`:""}
   <div class="fwa">${e.ev!=="you"&&e.ev!=="seen"?btn("ok","That's right","go"):""}${btn("not","Not here")}${btn("never","Never true","rm")}</div>
@@ -370,11 +375,12 @@ function linkForm(){const {a,to}=F.link;const A=esc(nmOf(a)),B=esc(nmOf(to));ret
 /* adding, or naming, a species or thing */
 function addForm(){const as=F.add.as;return `<h3>${as?`What is ${esc(nmOf(as))}?`:"Add to the web"}</h3><label class="fwf"><input id="fwQ" type="search" maxlength="60" autocomplete="off" placeholder="${as?"Search the app's species":"Species, group or anything else"}"></label><div class="fwsr" id="fwR"></div>${as?`<label class="fwf">Or just rename it<input id="fwNm" type="text" maxlength="40" value="${esc(nmOf(as))}"></label>`:""}<div class="fwa">${as?btn("ren","Save name","go"):""}${btn("cancel","Cancel")}</div>`}
 function wireAdd(t){const q=t.querySelector("#fwQ"),r=t.querySelector("#fwR");const as=F.add.as;const row=(id)=>`<button type="button" data-k="s${id}"><span class="fwp" style="${esc(X.thumbCss(id)||"")}"></span><span><b>${esc(sN(id)||sS(id))}</b><i>${esc(sS(id))}</i></span></button>`;
-  const run=()=>{const v=q.value.trim();const nx=!as?Object.entries(RES).filter(([c,x])=>!F.M.nodes.has("r:"+c)&&(!v||x[0].toLowerCase().includes(v.toLowerCase()))):[];let h="";if(v.length>=2){const T=as?[]:Object.entries(TAX).filter(([k,x])=>x[0].toLowerCase().startsWith(v.toLowerCase())&&!F.M.nodes.has("g:"+k));h+=T.map(([k,x])=>`<button type="button" data-k="g:${k}"><span class="fwp r">${ico("thing")}</span><span><b>${esc(x[0])}</b><i>Kind not known yet</i></span></button>`).join("");
+  const run=()=>{const v=q.value.trim();const nx=!as?Object.entries(RES).filter(([c,x])=>!F.M.nodes.has("r:"+c)&&(!v||x[0].toLowerCase().includes(v.toLowerCase()))):[];let h="";if(v.length>=2){const T=as?[]:[...new Set(Object.keys(TAX).filter(k=>TAX[k][0].toLowerCase().startsWith(v.toLowerCase())).concat(N().grpSearch?N().grpSearch(v,4):[]))].filter(k=>tax(k)&&!F.M.nodes.has("g:"+k)).slice(0,6).map(k=>[k,TAX[k]]);h+=T.map(([k,x])=>`<button type="button" data-k="g:${k}"><span class="fwp r">${ico("thing")}</span><span><b>${esc(x[0])}</b><i>Kind not known yet</i></span></button>`).join("");
       const ids=X.taxSearch(v,{a:1,p:1,f:1},14).filter(x=>x.t==="sp").map(x=>+x.v);h+=ids.slice(0,8).map(row).join("");if(!as)h+=`<div class="fwnew">Add “${esc(v)}” as its own thing: ${[["a","Animal"],["p","Plant"],["f","Fungus"],["o","Other"]].map(([k,l])=>`<button type="button" data-o="${k}">${l}</button>`).join("")}</div>`}
     h+=v.length<2||nx.length&&v?nx.map(([c,x])=>`<button type="button" data-k="r:${c}"><span class="fwp r">${ico(x[1])}</span><span><b>${esc(x[0])}</b></span></button>`).join(""):"";r.innerHTML=h;
     r.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>addN(b.dataset.k,as));r.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>addN("x:"+norm(v),null,{nm:cap(v),kd:b.dataset.o}))};q.oninput=run;run()}
-function addN(k,as,x){const n=as&&F.M.nodes.get(as);const ok=edit(w=>{if(as){if(as===k){return}const o=w.n[as]=w.n[as]||{};o.as=+k.slice(1);delete o.hide;if(n.seen)o.sn=n.seen;const t=w.n[k];if(t){delete t.hide;delete t.as}if(o.x!=null){w.n[k]=Object.assign(w.n[k]||{},{x:o.x,y:o.y})}}
+function addN(k,as,x){const n=as&&F.M.nodes.get(as);/* a group counted on visits becomes the species there too, not just in this web */if(as&&n&&n.tax&&as==="g:"+n.tax&&k[0]==="s"&&n.seen&&window.NGPM&&NGPM.identify){if(NGPM.identify(F.id,n.tax,+k.slice(1))){F.undo=[{un:n.tax}];F.add=null;F.sel="n"+k;paint();return}}
+  const ok=edit(w=>{if(as){if(as===k){return}const o=w.n[as]=w.n[as]||{};o.as=+k.slice(1);delete o.hide;if(n.seen)o.sn=n.seen;const t=w.n[k];if(t){delete t.hide;delete t.as}if(o.x!=null){w.n[k]=Object.assign(w.n[k]||{},{x:o.x,y:o.y})}}
     else{const o=w.n[k]=Object.assign(w.n[k]||{},x||{},{cx:1});delete o.hide;delete o.as}});if(!ok)return;F.add=null;F.sel="n"+k;paint();if(!as)toast(`Added. Tap “＋ Link to…” to connect it`)}
 function setE(w,a,b,t,on,x){w.e[ek(a,b,t)]=Object.assign({a,b,t,on,at:Date.now()},x||{})}
 function act(a,b){const M=F.M,s=F.sel;const n=s&&s[0]==="n"?M.nodes.get(s.slice(1)):null,e=s&&s[0]==="e"?M.edges.get(s.slice(1)):null;
@@ -382,6 +388,7 @@ function act(a,b){const M=F.M,s=F.sel;const n=s&&s[0]==="n"?M.nodes.get(s.slice(
   else if(a==="only"){F.o.only=!F.o.only;paint()}else if(a==="more"){F.o.more=!F.o.more;paint()}else if(a==="all"){F.o.all=!F.o.all;F.sel=null;paint();fit();tf()}
   else if(a==="ed"){F.ed=true;paint()}
   else if(a==="sp"){X.openInfo(n.id)}
+  else if(a==="gp"){const id=F.id;F.el.remove();F=null;NGPM.group(id,n.tax)}
   else if(a==="yes"||a==="no"){NGPM.answer(n.maybe,a==="yes"?n.id:0);F.sel=null;paint()}
   else if(a==="link"){F.link={a:n.k};focus();tray()}
   else if(a==="as"){F.add={as:n.k};tray()}
@@ -407,6 +414,9 @@ function act(a,b){const M=F.M,s=F.sel;const n=s&&s[0]==="n"?M.nodes.get(s.slice(
 const MULCH=[{k:"s68165",t:"Formicidae",n:4,q:1,nt:"A whole colony in about a quarter of the pile, with an open entrance near the top of one mound. Likely this species, going by one photo."},{k:"g:Dermaptera",t:"Dermaptera",nt:"Plenty of them in the pile."},{k:"g:Collembola:pale",t:"Collembola",nm:"Pale springtails",nt:"Off-white ones. Hopped off before a clear photo."},{k:"g:Collembola:orange",t:"Collembola",nm:"Orange springtail",nt:"One orange one. May be a second kind."},{k:"s47684",id:47684,l:"a crawling slime mold",nt:"On the underside of a piece of bark that used to sit in the pile."}];
 const starter=M=>MULCH.filter(x=>x.nm?![...M.nodes.values()].some(n=>n.id&&inTax(n,x.t)&&!n.maybe):x.id?!M.nodes.has(x.k):![...M.nodes.values()].some(n=>inTax(n,x.t)&&!n.maybe));
 function startNote(p,M){if(p.web&&p.web.st||!/mulch/i.test(p.name+" "+(p.ask||""))||!starter(M).length)return "";const L=starter(M).map(x=>x.l||(x.k==="s68165"?"Argentine ants":(x.nm||TAX[x.t][0]).toLowerCase()));return `<div class="fwst"><b>Is this the mulch pile you told me about?</b><p>I can start its web with what you described on December 29: ${esc(L.join(", "))}. They're only added to the web, so your finds stay as they are.</p><div class="fwa">${btn("st1","Add them","go")}${btn("st0","No thanks")}</div></div>`}
-window.NGFW={build,open,close,card,facts,isOpen:()=>!!F,refresh(){if(F)paint()},get F(){return F}};
+/* one sentence on what a whole group eats, or "" when its families differ too much to say */
+const CN={spring:"springtails",iso:"isopods",amph:"landhoppers",milli:"millipedes",term:"termites",ear:"earwigs",worm:"worms",snail:"snails and slugs",roach:"cockroaches",silver:"silverfish",bark:"barklice",cricket:"crickets",hopper:"grasshoppers",beetd:"beetles",beetw:"wood-boring beetles",beetp:"plant-eating beetles",beetg:"ground beetles",ant:"ants",spider:"spiders",mite:"mites",mitep:"plant mites",aphid:"aphids",bug:"plant bugs",cater:"caterpillars",lep:"butterflies",bee:"bees",wasp:"wasps",gnat:"gnats",fly:"flies",eggs:"insect eggs"};
+function diet(k){const x=tax(k);const d=x&&(x.g?x.d:x[1]?FAM[x[1]]:null);if(!d)return "";const L=[...new Set(d.e.map(c=>CN[c]).filter(Boolean))].slice(0,5).concat(d.r.slice(0,3).map(c=>RES[c][0].toLowerCase()));return L.length?L.length>1?L.slice(0,-1).join(", ")+" and "+L[L.length-1]:L[0]:""}
+window.NGFW={build,diet,open,close,card,facts,isOpen:()=>!!F,refresh(){if(F)paint()},get F(){return F}};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&F){e.stopImmediatePropagation();close()}},true);
 })();
