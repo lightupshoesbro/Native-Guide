@@ -321,6 +321,8 @@ function prefill(root,ob){if(N().prefill)return N().prefill(root,ob);const tog=r
 .fnpage .fnunph{border:5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);border-radius:2px;transform:rotate(-3deg)}
 .fnpage .fnfil{background:rgba(255,255,255,.55);border-radius:12px;padding:8px}
 .fnpage .fnnew{border-radius:14px!important}
+/* the paper stays cream in dark mode, so everything on it keeps the light colors too */
+.fnpage{color-scheme:light;--bg:#f5f4ee;--surface:#fff;--surface2:#e3e9d6;--ink:#1d2823;--muted:#5c6a62;--line:#d3d9c4;--accent:#1f6b58;--accent-ink:#fff;--ph:#d9ddd4;--t1:#3d7a4f;--t2:#a26d14;--t3:#a5462e;--flag:#fbf1e2;--found:#e6f0e8;--shadow:0 1px 2px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.05);--glass:rgba(255,255,255,.74);--glass2:rgba(255,255,255,.55);--glassline:rgba(255,255,255,.95);--edge:rgba(40,110,140,.16);--gloss:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.12) 48%,rgba(255,255,255,0) 52%);--lift:0 1px 0 rgba(255,255,255,.9) inset,0 4px 14px rgba(20,80,110,.10),0 1px 3px rgba(20,60,80,.08)}
 html.dark .fnpage,[data-theme="dark"] .fnpage{filter:brightness(.9)}
 
 
