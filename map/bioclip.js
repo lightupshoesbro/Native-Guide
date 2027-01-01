@@ -15,7 +15,7 @@ let ortP=null,imgS=null,emb=null,ids=null;
    cam/text_v2.bin  = the label vectors for every species and life stage (int8), so nothing has to be "taught" or downloaded for new species;
    cam/heads_v2.bin = one classifier row per species, trained on real iNaturalist photos (see field-map-camera.md for how, and the held-out test);
    cam/cam_v2.json  = ids, scales and settings. If any of them can't load, the old label-only way still works. */
-const D2="?v=3";let HD=null,hdP=null;
+const D2="?v=4";let HD=null,hdP=null;
 function loadHeads(){if(HD)return Promise.resolve(HD);if(hdP)return hdP;hdP=(async()=>{const g=async(u,k)=>{const r=await fetch(u+D2);if(!r.ok)throw new Error(u);return r[k]()};
     const [J,tb,hb]=await Promise.all([g("cam/cam_v2.json","json"),g("cam/text_v2.bin","arrayBuffer"),g("cam/heads_v2.bin","arrayBuffer")]);const D=512;
     if(tb.byteLength!==J.ids.length*D||hb.byteLength!==J.sp.length*(D+8))throw new Error("size");
@@ -83,10 +83,14 @@ async function identify0(canvas){await ensure();const ort=window.ort;const x=pix
   const M=spIdx();const best=new Float32Array(M.n).fill(-1e9),bst=new Int32Array(M.n).fill(-1);
   for(let i=0;i<N;i++){const j=M.sp[i];const q=M.st[i];const l=q?lg[i]-(q.endsWith("~")?STAGE_PEN*1.6:STAGE_PEN):lg[i];if(l>best[j]){best[j]=l;bst[j]=i}}
   /* the photo-trained row decides; the label (or its best life stage) only leans on it */
-  if(HD&&ids===HD.ids){for(let j=0;j<M.n;j++){const h=HD.at.get(typeof M.ids[j]==="string"?M.ids[j]:+M.ids[j]);if(h==null){best[j]=-1e9;continue}let d=0;const o=h*D;for(let k=0;k<D;k++)d+=HD.w[o+k]*uv[k];best[j]=HD.T*(d*HD.s[h]+HD.b[h]+HD.a*best[j])}}
-  memNudge(uv,M,best);
-  for(let j=0;j<M.n;j++)if(best[j]>mx)mx=best[j];let z=0;const e=new Float32Array(M.n);for(let j=0;j<M.n;j++){e[j]=Math.exp(best[j]-mx);z+=e[j]}
-  const res=[];for(let j=0;j<M.n;j++){const i=bst[j];res.push({id:M.ids[j],score:e[j]/z,stage:M.st[i]||null})}ownMerge(res);res.sort((a,b)=>b.score-a.score);return res}
+  const lab=HD&&ids===HD.ids?best.slice():null;if(lab){for(let j=0;j<M.n;j++){const h=HD.at.get(typeof M.ids[j]==="string"?M.ids[j]:+M.ids[j]);if(h==null){best[j]=-1e9;continue}let d=0;const o=h*D;for(let k=0;k<D;k++)d+=HD.w[o+k]*uv[k];best[j]=HD.T*(d*HD.s[h]+HD.b[h]+HD.a*best[j])}}
+  const was=lab&&best.slice();memNudge(uv,M,best);
+  /* Jan 1 2027: young ones, pupae and eggs have their own photo-trained rows ("1470429:p-nymph"), because the adult row had hardly seen any.
+     They compete like species do, then count for their species, which also says which stage it matched. "~" = no photos of that species' young,
+     worked out from the young of its relatives, so it only narrows things to the genus. */
+  const Y=[];if(lab)for(const y of youngRows(M)){let d=0;const o=y.h*D;for(let k=0;k<D;k++)d+=HD.w[o+k]*uv[k];const l=HD.T*(d*HD.s[y.h]+HD.b[y.h]+HD.a*lab[y.j])+best[y.j]-was[y.j];Y.push(l);if(l>mx)mx=l}
+  for(let j=0;j<M.n;j++)if(best[j]>mx)mx=best[j];let z=0;const e=new Float32Array(M.n);for(let j=0;j<M.n;j++){e[j]=Math.exp(best[j]-mx);z+=e[j]}for(const l of Y)z+=Math.exp(l-mx);
+  const res=[];for(let j=0;j<M.n;j++){const i=bst[j];res.push({id:M.ids[j],score:e[j]/z,stage:M.st[i]||null})}if(Y.length)youngMerge(res,Y.map(l=>Math.exp(l-mx)/z),M);ownMerge(res);res.sort((a,b)=>b.score-a.score);return res}
 /* ---------- memory of your own photos (Dec 30 2026) ----------
    The model itself never changes. For each photo whose species you confirmed, the phone keeps the picture's 512-number summary, and a new photo that looks
    like one of them gives that species a small lift (Tip-Adapter: exp(-5.5*(1-similarity))). The lift is capped (at most about 4x the odds) and only touches species
@@ -115,6 +119,12 @@ const OWNROW=/:(frass~?|alt\d)$/;
 function ownMerge(res){const at=new Map();for(const x of res)if(typeof x.id!=="string")at.set(+x.id,x);const top=new Map();
   for(let i=res.length-1;i>=0;i--){const x=res[i];if(typeof x.id!=="string")continue;const k=x.id.indexOf(":"),b=at.get(+x.id.slice(0,k)),sg=x.id.slice(k+1);res.splice(i,1);if(!b)continue;
     const m=top.has(b)?top.get(b):b.score;if(x.score>m){top.set(b,x.score);b.stage=/^frass/.test(sg)?sg:null}else top.set(b,m);b.score+=x.score}}
+function youngRows(M){if(M.yg&&M.ygH===HD)return M.yg;const at=new Map();M.ids.forEach((id,j)=>{if(typeof id!=="string")at.set(+id,j)});const L=[];
+  HD.sp.forEach((x,h)=>{const m=typeof x==="string"&&/^(\d+):p-(.+)$/.exec(x);if(m&&at.has(+m[1]))L.push({h,j:at.get(+m[1]),st:m[2]})});M.yg=L;M.ygH=HD;return L}
+/* young = how much of a species' score came from its young looks. The label's guess at a stage gives way to the photos */
+function youngMerge(res,p,M){const by=new Map();M.yg.forEach((y,i)=>{let L=by.get(y.j);if(!L)by.set(y.j,L=[]);L.push([p[i],y.st])});
+  for(const [j,L] of by){const r=res[j];let s=0,t=L[0];for(const x of L){s+=x[0];if(x[0]>t[0])t=x}const all=r.score+s;r.young=all>0?s/all:0;
+    if(s>r.score)r.stage=t[1];else if(r.stage&&L.some(x=>x[1].replace("~","")===r.stage.replace("~","")))r.stage=null;r.score=all}}
 const STAGE_PEN=0.6;let spM=null,spFor=null;
 function spIdx(){if(spM&&spFor===ids)return spM;const map=new Map(),sp=new Int32Array(ids.length),st=new Array(ids.length),out=[];
   ids.forEach((raw,i)=>{let id=raw,stg=null;if(typeof raw==="string"&&!OWNROW.test(raw)){const k=raw.indexOf(":");id=+raw.slice(0,k);stg=raw.slice(k+1)}let j=map.get(id);if(j==null){j=out.length;out.push(id);map.set(id,j)}sp[i]=j;st[i]=stg});
