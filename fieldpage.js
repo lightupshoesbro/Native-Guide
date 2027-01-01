@@ -16,7 +16,7 @@ const findSp=q=>{try{return N().searchSp(q).filter(x=>x.id).map(x=>+x.id)}catch(
 const UID=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let ui={f:"all",q:"",lim:40};
 /* area projects and what the day taught (projects.js, Dec 30 2026) */
-if(!window.NGP){const sc=document.createElement("script");sc.src="projects.js?v=4";sc.onload=()=>{try{rerender()}catch(e){}try{projects($("pxPj"))}catch(e){}};document.head.appendChild(sc)}
+if(!window.NGP){const sc=document.createElement("script");sc.src="projects.js?v=5";sc.onload=()=>{try{rerender()}catch(e){}try{projects($("pxPj"))}catch(e){}};document.head.appendChild(sc)}
 {const st=document.createElement("style");st.textContent=`.fnpj{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid #d9c79c;background:#fffaf0;color:#33291a;border-radius:14px;padding:10px 12px;margin:7px 0;font:inherit;cursor:pointer}.fnpj .fl{width:38px;height:38px;border-radius:11px;background:#e6eed4;display:grid;place-items:center;font-size:19px;flex:none}.fnpj b{display:block;font-size:15px}.fnpj small{display:block;font-size:12.5px;color:#6f5c3a;line-height:1.35}.fnln{display:flex;gap:9px;font-size:14px;line-height:1.45;margin:7px 0}.fnln i{font-style:normal;flex:none;width:20px;text-align:center}.fncl{display:flex;gap:11px;margin:11px 0}.fncl .fnunph{flex:none}`;document.head.appendChild(st)}
 const mapT=()=>{try{const fr=$("mapFr");return fr&&fr.contentWindow||null}catch(e){return null}};
 /* open the map with this project's page on it (the map may still be loading) */

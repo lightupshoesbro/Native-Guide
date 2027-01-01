@@ -79,11 +79,11 @@ function patterns(st,name){const out=[];for(const s of st){const c=(aS,aN,bS,bN,
   return out.sort((a,b)=>b.d-a.d).slice(0,4)}
 
 /* how well the place is known, and what would teach the app the most next */
-function know(p,V,st,G){G=G||[];const n=V.length,ph=V.reduce((a,v)=>a+v.ph.length,0);const nt=V.some(night),dy=V.some(v=>!night(v)),dm=V.some(v=>damp(v)===true),dr=V.some(v=>damp(v)===false),mo=new Set(V.map(v=>new Date(v.t).getMonth())).size;const chk=st.filter(s=>s.chk>=3).length;
+function know(p,V,st,G){G=G||[];const n=V.length,pp=(p.ph||[]).length,ph=V.reduce((a,v)=>a+v.ph.length,0)+pp;const nt=V.some(night),dy=V.some(v=>!night(v)),dm=V.some(v=>damp(v)===true),dr=V.some(v=>damp(v)===false),mo=new Set(V.map(v=>new Date(v.t).getMonth())).size;const chk=st.filter(s=>s.chk>=3).length;
   const sc=Math.min(8,n)*5+Math.min(12,st.length+G.length)*1.5+Math.min(6,ph)*2+(nt?6:0)+(dy?4:0)+(dm?4:0)+(dr?4:0)+Math.min(3,mo)*2+Math.min(6,chk);
   const L=sc<20?["Just started",1]:sc<45?["Getting to know it",2]:sc<75?["Know it well",3]:["Know it by heart",4];const tips=[];
   if(n<3)tips.push("Come back a couple of times: from the third visit it can tell regulars from one-offs");
-  if(!ph)tips.push("Add a photo of the place and one of what's living there");
+  if(!ph)tips.push("Add a photo of the place and one of what's living there");else if(!pp)tips.push("Add a few photos of the place itself and tap what they show");
   if(G.length)tips.push(`Get a sharp close photo of the ${G[0].G.tx} to work out which kind`);
   if(n>=2&&!st.some(s=>s.chk>s.seen))tips.push("Tap “Not today” for regulars you don't see: a miss teaches as much as a find");
   if(n>=2&&!nt)tips.push("Check it once after dark: the night crowd can be completely different");
@@ -101,21 +101,25 @@ function cluesAt(p){const q=pos(p);return clues(x=>x.pj===p.id||x.la!=null&&dist
 function settle(k,id){const o=pl();const x=o.r[k];if(!x)return null;if(id)x.ok=+id;else x.no=1;x.u=Date.now();plPut(o);return x}
 const plSpots=id=>Object.values(pl().r).filter(x=>!x.nmh&&!x.bad&&x.mh&&+(x.ok||x.id||0)===+id).map(x=>x.mh[0][0]);
 /* microhabitats: what notes, tags and photos say this place is made of */
-function ground(p,V){const c={};const add=(k,w)=>{if(k)c[k]=(c[k]||0)+w};for(const v of V)for(const m of v.mh)if(!String(m).startsWith("x:"))add(m,1);const N=window.NGN;if(N&&N.parse)for(const v of V)for(const t of v.tx)try{for(const m of N.parse(t,0).mh)add(m,1)}catch(e){}
+/* general photos of the place (Jan 1 2027), p.ph=[{k,t,a,mh,at,tx}]: no species, no visit. What they show is what he tapped or wrote: the surface reader was only ever checked on pictures of animals, so it isn't used here */
+const PLM=[["mulch","Wood chips"],["wood","Rotting wood"],["litter","Fallen leaves"],["soil","Bare soil"],["bark","Loose bark"],["rock","Rocks"],["debris","Trash or debris"],["crack","Cracks"],["leaf","Green plants"],["flower","Flowers"],["lawn","Grass"],["web","Webs"]];
+const PLA=[["wet","Wet"],["damp","Damp"],["dry","Dry"],["shade","Shade"],["sun","Sun"],["mold","Mold or fungus"],["holes","Holes or tunnels"],["deep","Deep layers"]];
+function place(p){const c={},L=p.ph||[];for(const x of L)for(const a of x.at||[])c[a]=(c[a]||0)+1;return {n:L.length,at:Object.keys(c).sort((a,b)=>c[b]-c[a]).map(a=>(PLA.find(x=>x[0]===a)||[a,a])[1])}}
+function ground(p,V){const c={};const add=(k,w)=>{if(k)c[k]=(c[k]||0)+w};{const m0={};for(const x of p.ph||[]){const S=new Set(x.mh||[]);if(x.tx&&window.NGN&&NGN.parse)try{for(const m of NGN.parse(x.tx,0).mh)S.add(m)}catch(e){}for(const m of S)m0[m]=Math.min(4,(m0[m]||0)+1.5)}for(const m in m0)add(m,m0[m])}for(const v of V)for(const m of v.mh)if(!String(m).startsWith("x:"))add(m,1);const N=window.NGN;if(N&&N.parse)for(const v of V)for(const t of v.tx)try{for(const m of N.parse(t,0).mh)add(m,1)}catch(e){}
   const q=pos(p);for(const x of Object.values(pl().r))if(!x.nmh&&(x.pj===p.id||x.la!=null&&dist(x.la,x.lo,q.la,q.lo)<=q.r+6))for(const [m,s] of x.mh||[])add(m,.6*s);
   return Object.entries(c).filter(x=>x[1]>=.3).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0])}
 
 /* ---------- the end-of-day look back: what today's finds, notes and photos taught it ---------- */
-function daily(name,force){const now=Date.now();let lt=0;for(const e of LSget("fm_log",[]))if(!e.auto&&e.t>lt&&e.t<=now)lt=e.t;for(const p of all())for(const v of p.v||[])if(v.t>lt&&v.t<=now)lt=v.t;let AN=[];try{AN=window.NGN&&NGN.allNotes?NGN.allNotes():[]}catch(e){}for(const n of AN)if(n.ts>lt&&n.ts<=now)lt=n.ts;
+function daily(name,force){const now=Date.now();let lt=0;for(const e of LSget("fm_log",[]))if(!e.auto&&e.t>lt&&e.t<=now)lt=e.t;for(const p of all()){for(const v of p.v||[])if(v.t>lt&&v.t<=now)lt=v.t;for(const x of p.ph||[])if(x.a>lt&&x.a<=now)lt=x.a}let AN=[];try{AN=window.NGN&&NGN.allNotes?NGN.allNotes():[]}catch(e){}for(const n of AN)if(n.ts>lt&&n.ts<=now)lt=n.ts;
   /* the last day you were out (a day runs from 4 am, so a late night walk stays with its evening) */const d0=new Date(lt||now);if(d0.getHours()<4)d0.setDate(d0.getDate()-1);d0.setHours(4,0,0,0);const t0=+d0,t1=t0+DAY;const lines=[];
   const R=Object.values(pl().r).filter(x=>x.t>=t0&&x.t<t1&&!x.bad);if(R.length){const conf=R.filter(x=>x.id&&x.sp&&x.sp.some(s=>+s[0]===+x.id)).length,cl=R.filter(x=>!x.id&&!x.no&&x.sp&&x.sp[0]&&x.sp[0][1]>=CLUE).length;
     lines.push(["📷",`Looked through ${R.length} of your photos`+(conf?`: ${conf} matched what you logged`:"")+(cl?`${conf?", and":":"} ${cl} may show something you haven't logged`:"")])}
-  for(const p of all()){const V=visits(p);const T=V.filter(v=>v.t>=t0&&v.t<t1);if(!T.length)continue;const st=stats(p,V);const old=new Set();for(const v of V)if(v.t<t0)for(const id of v.sp.keys())old.add(id);const nw=[...new Set(T.flatMap(v=>[...v.sp.keys()]))].filter(id=>!old.has(id));
+  for(const p of all()){const np=(p.ph||[]).filter(x=>(x.a||x.t)>=t0&&(x.a||x.t)<t1);if(np.length){const w=[...new Set(np.flatMap(x=>(x.mh||[]).map(m=>(PLM.find(y=>y[0]===m)||[0,m])[1]).concat((x.at||[]).map(a=>(PLA.find(y=>y[0]===a)||[0,a])[1]))))];lines.push(["🪵",`${p.name}: ${np.length} photo${np.length>1?"s":""} of the place added${w.length?", showing "+w.slice(0,5).join(", ").toLowerCase():""}`,p.id])}const V=visits(p);const T=V.filter(v=>v.t>=t0&&v.t<t1);if(!T.length)continue;const st=stats(p,V);const old=new Set();for(const v of V)if(v.t<t0)for(const id of v.sp.keys())old.add(id);const nw=[...new Set(T.flatMap(v=>[...v.sp.keys()]))].filter(id=>!old.has(id));
     let s=`${p.name}: ${V.length} visit${V.length>1?"s":""} and ${st.filter(x=>x.seen).length} species so far`;if(nw.length)s+=`, new that day: ${nw.slice(0,3).map(name).join(", ")}${nw.length>3?` and ${nw.length-3} more`:""}`;const gs=gstats(p,V,st);if(gs.length)s+=`. Not known to species yet: ${gs.slice(0,3).map(x=>x.G.tx).join(", ")}${gs.length>3?` and ${gs.length-3} more`:""}, counted as a group for now`;lines.push(["🚩",s,p.id]);const pt=patterns(st,name)[0];if(pt)lines.push(["🔎",pt.tx,p.id])}
   const L=LSget("fm_log",[]).filter(e=>e.t>=t0&&e.t<t1&&!e.miss&&!e.auto);const pop=L.filter(e=>e.ob&&e.ob.n>=3).length;if(L.length)lines.push(["🗺️",`${L.length} find${L.length>1?"s":""} now shape${L.length>1?"":"s"} the odds where you were${pop?`, ${pop} of them a population`:""}`]);
   /* what the notes themselves say (learn.js), new and edited ones */let chg;try{if(window.NGL){const x=NGL.lines(t0,t1);lines.push(...x.L);if(x.chg.length)chg=x.chg.slice(-60)}}catch(e){}
   const o={day:d0.toDateString(),at:now,lines};if(chg)o.chg=chg;if(lines.length||force)LSset("fj-learned",o);return o}
 /* visits as observations for the species cards (notes.js collect). The first sighting is also a map find, so it isn't counted twice. */
 function obs(){const out=[];const L=LSget("fm_log",[]);for(const p of all()){const q=pos(p);for(const v of p.v||[])for(const x of v.n||[]){if(L.some(e=>e.pj===p.id&&e.t===v.t&&+e.id===+x[0]))continue;out.push({sid:+x[0],ts:v.t,la:q.la,lo:q.lo,text:"",ob:{n:+x[1]},src:"pj",ref:p.id+"-"+v.t})}}return out}
-window.NGP={all,get,save,del,pos,at,visits,stats,gstats,ident,unident,rate,patterns,know,night,damp,pl,plPut,clues,cluesAt,plSpots,settle,ground,daily,obs,dist,CLUE};
+window.NGP={all,get,save,del,pos,at,visits,stats,gstats,ident,unident,rate,patterns,know,night,damp,pl,plPut,clues,cluesAt,plSpots,settle,place,PLM,PLA,ground,daily,obs,dist,CLUE};
 })();
