@@ -531,10 +531,6 @@ html,body{overscroll-behavior:none}#card{overscroll-behavior:contain}
 @media (max-height:720px){#live .lvframe{top:39%}}
 
 /* Dec 31: camera roll photos: the button next to the shutter, date and place fields, the map pin picker, and pointing at the subject */
-#live .lvsp{width:42px;flex:none}
-#live .lvroll{position:absolute;left:calc(50% - 158px);bottom:calc(env(safe-area-inset-bottom) + 28px);width:92px;border:0;background:none;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0}
-#live .lvroll i{width:50px;height:50px;border-radius:14px;border:2px solid rgba(255,255,255,.75);background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px}
-#live .lvroll span{font-size:12px;font-weight:600;text-shadow:0 1px 4px #000}
 .cmwhen{font:inherit;font-size:16px;min-height:44px;max-width:100%;box-sizing:border-box;padding:6px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit;color-scheme:dark}
 .cmwhen.need{border:2px solid #ffb547}.obs dd small{display:block;opacity:.8;font-size:12px;margin-top:2px}.cmwb{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.cmwb .ft{min-height:44px;padding:0 16px}
 #spick{position:fixed;inset:0;z-index:40;pointer-events:none}#spick .sptx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;text-align:center;background:rgba(20,40,29,.94);color:#fff;font-weight:600;padding:12px 14px;border-radius:16px}
@@ -542,4 +538,12 @@ html,body{overscroll-behavior:none}#card{overscroll-behavior:contain}
 #spick .spbt{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;gap:12px;pointer-events:auto}#spick .btn{flex:1;min-height:52px;border-radius:26px}#spick #spNo{background:#fff;color:#1f3a2b}
 #cpt{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top) + 12px) 10px calc(env(safe-area-inset-bottom) + 12px);box-sizing:border-box}
 #cpt img{max-width:100%;max-height:calc(100% - 130px);border-radius:12px}#cpt .cptx{font-weight:600}#cpt .btn{min-height:48px;padding:0 28px;border-radius:24px;color:#fff;background:rgba(255,255,255,.16)}
-#live .lvroll i svg,#live .lvroll i .ic{width:28px;height:28px;color:#fff;stroke:#fff}#camPt2{margin:2px 0 12px}
+#camPt2{margin:2px 0 12px}
+/* Jan 1: gallery button menu, the photo ID screen staying up while you pick, and its backdrop behind the result */
+#lvPick svg{color:#fff;stroke:#fff}
+#lvMenu{position:absolute;z-index:3;right:12px;top:calc(env(safe-area-inset-top) + 62px);display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:22px;background:rgba(15,30,22,.94)}
+#lvMenu button{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 20px 0 16px;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:16px;font-weight:600;text-align:left}
+#live .lvstill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.45)}
+#live.held video,#live.held .lvframe,#live.held .lvtrk,#live.held .lvlad,#live.held .lvname,#live.held .lvcand,#live.held .lvshut,#live.held .lvupd,#live.held #lvTorch{display:none}#live.held #lvPick{visibility:hidden}
+#live .lvback{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 40px);min-height:52px;padding:0 28px;border-radius:26px;white-space:nowrap}
+#pidbg{position:fixed;inset:0;z-index:14;background:#0b1a11 center/cover}body.spicking #pidbg{display:none}
