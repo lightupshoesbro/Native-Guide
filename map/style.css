@@ -552,3 +552,6 @@ html,body{overscroll-behavior:none}#card{overscroll-behavior:contain}
 #live.held video,#live.held .lvframe,#live.held .lvtrk,#live.held .lvlad,#live.held .lvname,#live.held .lvcand,#live.held .lvshut,#live.held .lvupd,#live.held #lvTorch{display:none}#live.held #lvPick{visibility:hidden}
 #live .lvback{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 40px);min-height:52px;padding:0 28px;border-radius:26px;white-space:nowrap}
 #pidbg{position:fixed;inset:0;z-index:14;background:#0b1a11 center/cover}body.spicking #pidbg{display:none}
+
+/* Jan 1 2027: young or small note on the photo result */
+.agen{margin:8px 0;padding:9px 11px;border-radius:12px;background:var(--line);font-size:13.5px;line-height:1.4}.cid .agen{background:rgba(216,178,90,.16);color:#f6efd9}
