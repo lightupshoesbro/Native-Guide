@@ -1208,7 +1208,7 @@ function drawRadius(la,lo,R){const ring=[];for(let i=0;i<=64;i++){const p=offset
 /* for a species already known to live at a spot: only says how likely you are to see it right now, never that it is "unlikely" there */
 function seeTxt(p){return p>=.75?"Very likely to see now":p>=.5?"Likely to see now":p>=.28?"You might see it now":"You may not see it right now"}
 function oddsTxt(p){return p>=.75?"Very likely":p>=.5?"Likely":p>=.28?"Possible":"Unlikely now"}
-function closeCard(){drEnd();$("#card").classList.add("hidden");$("#card").innerHTML=""}
+function closeCard(){const pb=$("#pidbg");if(pb)pb.remove();drEnd();$("#card").classList.add("hidden");$("#card").innerHTML=""}
 /* ---------- a find in progress survives a reload: the open sheet (place, photo, species, note, ticks) is kept on the phone until you save it or close it.
    The details sit in localStorage under ng-fdraft (not synced, not in backups) and the photo in its own cache. ---------- */
 const DRK="ng-fdraft",DRC="fm-draft";let DR=null,camPend=0;
@@ -1410,9 +1410,9 @@ const PHC="fm-photos";
 async function savePhoto(key,blob){try{const c=await caches.open(PHC);await c.put(new Request(key),new Response(blob,{headers:{"content-type":"image/jpeg"}}))}catch(e){}}
 async function photoURL(key){try{const c=await caches.open(PHC);const r=await c.match(new Request(key));if(r)return URL.createObjectURL(await r.blob())}catch(e){}return null}
 function shrink(file,big){return new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const m=1024,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);let B=null;/* a camera roll photo also keeps a sharper copy for the ID, so a small bug still shows */if(big&&Math.max(im.width,im.height)>m){const k=Math.min(1,2048/Math.max(im.width,im.height));B=document.createElement("canvas");B.width=Math.round(im.width*k);B.height=Math.round(im.height*k);const g=B.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(im,0,0,B.width,B.height)}URL.revokeObjectURL(u);c.toBlob(b=>ok({canvas:c,big:B,blob:b,url:c.toDataURL("image/jpeg",.8)}),"image/jpeg",.85)};im.onerror=no;im.src=u})}
-function openCam(){let inp=$("#camIn");if(!inp){inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");inp.id="camIn";inp.style.display="none";document.body.appendChild(inp)}
-  inp.value="";camPend=Date.now();inp.oncancel=()=>{camPend=0};inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f){camPend=0;return}let P;try{P=await shrink(f)}catch(e){camPend=0;toast("Couldn't read that photo");return}
-    P.ft=f.lastModified||0;P.old=!!(P.ft&&P.ft<tnow()-30*60e3);const bf=bestFix();const la=bf[0],lo=bf[1];camResult(P,la,lo);camPend=0};inp.click()}
+function openCam(H){let inp=$("#camIn");if(!inp){inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");inp.id="camIn";inp.style.display="none";document.body.appendChild(inp)}
+  inp.value="";camPend=Date.now();inp.oncancel=()=>{camPend=0;if(H)H.cancel()};inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f||H&&H.gone()){camPend=0;return}if(H)H.busy();let P;try{P=await shrink(f)}catch(e){camPend=0;toast("Couldn't read that photo");if(H)H.cancel();return}P.back=H?1:0;if(H&&H.gone()){camPend=0;return}
+    P.ft=f.lastModified||0;P.old=!!(P.ft&&P.ft<tnow()-30*60e3);const bf=bestFix();const la=bf[0],lo=bf[1];camResult(P,la,lo);if(H)H.done();camPend=0};inp.click()}
 /* ---------- photos from the camera roll (Dec 31 2026): any photo, any day. The date and place come from the photo itself; when it doesn't carry them, the card asks
    and never assumes "here and now". */
 /* date and GPS from the picture's EXIF block (JPEG or HEIC): finds the TIFF header after "Exif\0\0" and reads the few tags it needs */
@@ -1427,13 +1427,13 @@ async function exifOf(f){const o={t:0,la:null,lo:null};try{const u=new Uint8Arra
     if(g[2]&&g[4]&&g[2].c===3&&g[4].c===3){const dg=x=>rat(x,0)+rat(x,1)/60+rat(x,2)/3600;let la=dg(g[2]),lo=dg(g[4]);if(g[1]&&/^S/i.test(str(g[1])))la=-la;if(g[3]&&/^W/i.test(str(g[3])))lo=-lo;if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180&&(la||lo)){o.la=la;o.lo=lo}}}catch(e){}return o}
 /* finds are keyed by their time, so two photos from the same second each get their own */
 const freeT=t=>{const U=LS.get("fm_unsure",[]);while(LOG.some(x=>x.t===t)||U.some(x=>x.t===t))t++;return t};
-function openRoll(back){let inp=$("#rollIn");if(!inp){inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.id="rollIn";inp.style.display="none";document.body.appendChild(inp)}
-  inp.value="";camPend=Date.now();inp.oncancel=()=>{camPend=0;if(back)back()};inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f){camPend=0;return}try{await rollPhoto(f)}catch(e){toast("Couldn't read that photo")}camPend=0};inp.click()}
-async function rollPhoto(f){const x=await exifOf(f),P=await shrink(f,1),now=tnow();if(x.t>now+864e5)x.t=0;P.roll=1;
+function openRoll(H){let inp=$("#rollIn");if(!inp){inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.id="rollIn";inp.style.display="none";document.body.appendChild(inp)}
+  inp.value="";camPend=Date.now();inp.oncancel=()=>{camPend=0;if(H)H.cancel()};inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f||H&&H.gone()){camPend=0;return}if(H)H.busy();try{await rollPhoto(f,H)}catch(e){toast("Couldn't read that photo");if(H)H.cancel()}camPend=0};inp.click()}
+async function rollPhoto(f,H){const x=await exifOf(f),P=await shrink(f,1),now=tnow();if(x.t>now+864e5)x.t=0;P.roll=1;
   /* taken within the last half hour: it counts as here and now, like the camera */
   const fresh=!!x.t&&now-x.t<30*60e3;
   P.nd=x.t?0:1;P.old=!fresh;P.ft=x.t||0;P.t=freeT(x.t||now);let la=x.la,lo=x.lo;P.src=la!=null?"photo":null;if(la==null&&fresh){const b=bestFix();la=b[0];lo=b[1];if(la!=null)P.src="here"}
-  camResult(P,la,lo)}
+  P.back=H?1:0;if(H&&H.gone())return;camResult(P,la,lo);if(H)H.done()}
 /* point at a spot on the map: the map moves under a fixed pin, and nothing on the map reacts to taps meanwhile */
 function spotPick(la,lo,cb){const card=$("#card"),fol=S.follow,pit=map.getPitch();card.classList.add("hidden");S.follow=false;document.body.classList.add("spicking");const o=document.createElement("div");o.id="spick";
   o.innerHTML=`<div class="sptx">Move the map until the pin sits where you took the photo</div><div class="sppin"></div><div class="spbt"><button type="button" class="btn ghost" id="spNo">Cancel</button><button type="button" class="btn" id="spOk">Use this spot</button></div>`;document.body.appendChild(o);
@@ -1471,7 +1471,9 @@ function camAdj(get,set,ids){const has=new Set(ids.map(Number));const used=[];fo
 let CGT=0;const camGuard=(ms)=>{CGT=Date.now()+(ms||400)};
 $("#card").addEventListener("click",e=>{if(e.isTrusted&&Date.now()<CGT){e.preventDefault();e.stopPropagation()}},true);
 /* ✕ on a photo asks once, so one stray tap can't throw the photo away */
-function camX(){const b=$("#cX");if(!b)return;let tm=0;b.onclick=()=>{if(b.dataset.sure){clearTimeout(tm);closeCard();return}b.dataset.sure=1;b.classList.add("sure");b.textContent="Discard photo?";tm=setTimeout(()=>{delete b.dataset.sure;b.classList.remove("sure");b.textContent="✕"},3200)}}
+/* photos picked from inside photo ID stay there: a dark photo backdrop covers the map, and ✕ goes back to the live camera */
+function pidBg(P){let b=$("#pidbg");if(!P||!P.back){if(b)b.remove();return}if(!b){b=document.createElement("div");b.id="pidbg";document.body.appendChild(b)}b.style.backgroundImage=`linear-gradient(rgba(8,18,12,.72),rgba(8,18,12,.88)),url("${P.url}")`}
+function camX(P){pidBg(P);const b=$("#cX");if(!b)return;let tm=0;b.onclick=()=>{if(b.dataset.sure){clearTimeout(tm);closeCard();if(P&&P.back)openLive();return}b.dataset.sure=1;b.classList.add("sure");b.textContent="Discard photo?";tm=setTimeout(()=>{delete b.dataset.sure;b.classList.remove("sure");b.textContent="✕"},3200)}}
 /* note, details and ticks move along when you switch species for the same photo */
 function camStash(P){const c=$("#card"),F=c.querySelector(".obform");if(!F||c._P!==P||!$("#cmSave"))return;const o={k:c._k,el:F,ck:{}};for(const i of ["cmPatch","cmPin","cmRoll"]){const e=$("#"+i);if(e&&!e.disabled)o.ck[i]=e.checked}P.fm=o}
 function camUnstash(P,id){const c=$("#card"),o=P.fm,k=sK(id);c._P=P;c._k=k;const F=c.querySelector(".obform");if(!o||!F)return false;let kept=false;const lsOf=x=>[...x.querySelectorAll('.obchips[data-ob="ls"] .obc.on')];
@@ -1492,7 +1494,7 @@ function camMix(L){L=L.filter(r=>r&&r.length);if(L.length<2)return L[0]||null;co
 /* the middle of a photo, closer up */
 function camMid(c,k){const q=Math.min(c.width,c.height)*k,o=document.createElement("canvas");o.width=o.height=Math.round(Math.min(q,448));const g=o.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(c,(c.width-q)/2,(c.height-q)/2,q,q,0,0,o.width,o.height);return o}
 async function camResult(P,la,lo){camStash(P);drBegin("camres",la,lo,null,P);camGuard();const card=$("#card");const near=!(P.roll&&P.old)&&S.lastCalc&&la!=null&&dist(la,lo,S.lastCalc.at[0],S.lastCalc.at[1])<=S.lastCalc.C.R*1.5?S.lastCalc:null;/* the map's odds are for right now, so an older photo goes by the picture and its own season */
-  card.innerHTML=`<div class="cid"><div class="cnav"><b>Photo ID</b><button class="x" id="cX" aria-label="Close">✕</button></div><div id="camTop"><div class="camph" style="background-image:url('${P.url}')"></div></div><p class="fine" id="camSt">Identifying…</p><div id="camBody"></div></div>`;card.classList.remove("hidden");card.scrollTop=0;camX();
+  card.innerHTML=`<div class="cid"><div class="cnav"><b>Photo ID</b><button class="x" id="cX" aria-label="Close">✕</button></div><div id="camTop"><div class="camph" style="background-image:url('${P.url}')"></div></div><p class="fine" id="camSt">Identifying…</p><div id="camBody"></div></div>`;card.classList.remove("hidden");card.scrollTop=0;camX(P);
   let ranked=null,engine=false,raw=null,camErr=null;const body=$("#camBody");
   if(P.res){engine=true;raw=P.res.raw;ranked=P.res.ranked}
   else if(!P.noid&&window.FM_CAM&&window.FM_CAM.ready){$("#camSt").textContent="Identifying on your phone…";try{let r;if(P.idc)r=await window.FM_ID(P.idc);else{const R=[];for(const c of P.vws||[P.big||P.canvas,camMid(P.big||P.canvas,.6)])R.push(await window.FM_ID(c));if(P.sl)R.push(...P.sl);r=camMix(R)}if(P.lv&&r)for(const x of r)x.score=.4*x.score+.6*(P.lv.m.get(+x.id)||0);if(r&&r.length){engine=true;raw=r.filter(x=>SP[x.id]).sort((a,b)=>b.score-a.score);
@@ -1534,7 +1536,7 @@ function camConfirm(P,id,la,lo,near,engine){camStash(P);camGuard();drBegin("cam"
    ${canRoll()&&!P.roll?`<label class="trow"><input type="checkbox" id="cmRoll" ${LS.get("fm_roll",1)?"checked":""}> Save the photo to my camera roll</label>`:""}
    <button type="button" class="btn ghost cwide" id="cmNat">Copy for iNaturalist</button><button class="unsure" id="cmLater">🤔 Not sure about it? Save it to sort out later</button><div class="csave"><button class="btn cbig" id="cmSave">Save observation</button></div>`;
   card.classList.remove("hidden");card.scrollTop=0;{const kept=camUnstash(P,id);if(window.NGN){if(!kept)NGN.wire(card,id);P.lsA=null;try{const ls=NGN.lsFromCam&&NGN.lsFromCam(P.stage);if(ls&&ls!=="adult"&&!card.querySelector('.obchips[data-ob="ls"] .obc.on')){NGN.prefill(card,{ls});P.lsA=ls}}catch(_){}}}
-  camX();camVsWire(id);$("#cmBack").onclick=()=>camResult(P,la,lo);if($("#cmAlt")){const sel=$("#cmAlt .on");if(sel)$("#cmAlt").scrollLeft=Math.max(0,sel.offsetLeft-120);$("#cmAlt").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(+b.dataset.id!==id)camPick(P,+b.dataset.id,la,lo,near,engine)})}if($("#cmInfo"))$("#cmInfo").onclick=()=>openInfo(id);$("#cmLater").onclick=()=>saveUnsure(P,la,lo,P.rk&&P.rk.some(x=>x.id===id)?P.rk:[{id,s:null}].concat(P.rk||[]));
+  camX(P);camVsWire(id);$("#cmBack").onclick=()=>camResult(P,la,lo);if($("#cmAlt")){const sel=$("#cmAlt .on");if(sel)$("#cmAlt").scrollLeft=Math.max(0,sel.offsetLeft-120);$("#cmAlt").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(+b.dataset.id!==id)camPick(P,+b.dataset.id,la,lo,near,engine)})}if($("#cmInfo"))$("#cmInfo").onclick=()=>openInfo(id);$("#cmLater").onclick=()=>saveUnsure(P,la,lo,P.rk&&P.rk.some(x=>x.id===id)?P.rk:[{id,s:null}].concat(P.rk||[]));
   if(P.roll){const go=(c,src)=>{if(!c||c[0]==null){if(src==="here")toast("No GPS fix yet");return}P.src=src;const st=card.scrollTop;camConfirm(P,id,c[0],c[1],null,engine);if($("#cmPin")){$("#cmPin").checked=true;if(DR){DR.f.cmPin=true;drSave()}}card.scrollTop=st};
     $("#cmWmap").onclick=()=>spotPick(la,lo,c=>c&&go(c,"map"));if($("#cmWhere"))$("#cmWhere").onclick=()=>go(bestFix(),"here");
     $("#cmWhen").oninput=e=>{const v=e.target.value,q=v?new Date(v).getTime():0;if(!q){P.nd=1;return}P.nd=0;P.wset=1;P.t=freeT(Math.min(q,tnow()));P.ft=P.t;P.old=tnow()-P.t>30*60e3;$("#cmWhen").classList.remove("need");$("#cmWn").textContent="";if(DR){DR.t=P.t;Object.assign(DR.P,{t:P.t,ft:P.ft,old:P.old,nd:0,wset:1});drSave()}}}
@@ -1560,22 +1562,30 @@ async function openLive(){
   {const off=LS.get("fm_live_off",0);if(off&&(off===1||Date.now()-off<24*36e5)){liveChoice();return}if(off)LS.set("fm_live_off",0)}
   await linLoad();
   const ov=document.createElement("div");ov.id="live";ov.innerHTML=`<video id="lvV" playsinline muted autoplay></video><div class="lvframe"><button type="button" class="lvzl" id="lvZ" aria-label="Zoom, tap to reset">1×</button></div>
-   <div class="lvtrk" id="lvTrk"></div><div class="lvtop"><button class="lvb" id="lvX">✕</button><div class="lvst" id="lvSt">Starting camera…</div><button class="lvb hidden" id="lvTorch" title="Flashlight" aria-label="Flashlight">🔦</button><span class="lvsp"></span></div>
+   <div class="lvtrk" id="lvTrk"></div><div class="lvtop"><button class="lvb" id="lvX">✕</button><div class="lvst" id="lvSt">Starting camera…</div><button class="lvb hidden" id="lvTorch" title="Flashlight" aria-label="Flashlight">🔦</button><button class="lvb" id="lvPick" title="Gallery or regular camera" aria-label="Gallery or regular camera" aria-haspopup="true">🖼️</button></div>
    <div class="lvlad" id="lvLad">${LRANK.map((k,i)=>`<i data-i="${i}"></i>`).join("")}</div>
    <div class="lvname" id="lvNm"><b>Point at a living thing</b><small>Hold steady, about a hand's length away</small></div><div class="lvcand" id="lvCand"></div>
-   <button class="lvshut" id="lvShut" aria-label="Take photo"></button><button type="button" class="lvroll" id="lvPick" aria-label="Choose a photo from your camera roll"><i>🖼️</i><span>Camera roll</span></button><button class="lvupd hidden" id="lvUpd"></button>`;
+   <button class="lvshut" id="lvShut" aria-label="Take photo"></button><button class="lvupd hidden" id="lvUpd"></button>`;
   document.body.appendChild(ov);
   const st={on:true,n:0,ema:new Map(),top:null,steady:0,busy:false,best:null,stream:null};LV=st;
   const mapEl=$("#map");if(mapEl)mapEl.style.visibility="hidden";
   const close=()=>{st.on=false;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());ov.remove();LV=null;if(mapEl)mapEl.style.visibility="";try{localStorage.removeItem("fm_live_open")}catch(e){}};
   try{localStorage.setItem("fm_live_open",String(Date.now()))}catch(e){}
-  $("#lvX").onclick=close;$("#lvPick").onclick=()=>{close();openRoll(()=>openLive())};
+  $("#lvX").onclick=close;/* gallery or the phone's own camera. The photo ID screen stays up (a still of the last view) while you pick and while the photo loads, and comes back to life if you cancel */
+  const hold=()=>{let c=null;try{c=v0()?grab(640):null}catch(e){}st.on=false;if(st.stream)st.stream.getTracks().forEach(t=>t.stop());try{localStorage.removeItem("fm_live_open")}catch(e){}ov.classList.add("held");if(c){c.className="lvstill";ov.prepend(c)}
+      const b=document.createElement("button");b.type="button";b.className="btn lvback";b.textContent="Back to the live camera";b.onclick=()=>{close();openLive()};ov.appendChild(b);$("#lvSt").textContent="Pick a photo";
+      return {busy:()=>{b.remove();$("#lvSt").textContent="Opening your photo…"},done:()=>{if(ov.isConnected)close()},cancel:()=>{if(ov.isConnected){close();openLive()}},gone:()=>!ov.isConnected}};
+  const v0=()=>{const q=$("#lvV");return q&&q.videoWidth};
+  $("#lvPick").onclick=e=>{e.stopPropagation();const o=$("#lvMenu");if(o){o.remove();return}const m=document.createElement("div");m.id="lvMenu";m.innerHTML='<button type="button" id="lvGal">🖼️<span>Choose from gallery</span></button><button type="button" id="lvReg">📷<span>Use the regular camera</span></button>';ov.appendChild(m);
+    $("#lvGal").onclick=()=>{m.remove();openRoll(hold())};$("#lvReg").onclick=()=>{m.remove();openCam(hold())}};
+  ov.addEventListener("click",e=>{const m=$("#lvMenu");if(m&&!e.target.closest("#lvMenu,#lvPick"))m.remove()});
   // load the camera model first, then start the video, so the two big memory users never start at the same moment
   if(window.FM_CAM.warm&&!window.FM_CAM.loaded){$("#lvSt").textContent="Loading the camera model…";$("#lvNm").innerHTML="<b>Getting the camera model ready</b><small>Only the first time after the app opens</small>";
     try{await window.FM_CAM.warm()}catch(e){close();toast("Camera model didn't load, so take a photo instead");openCam();return}
     if(!st.on)return}
   try{st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:640},height:{ideal:480}},audio:false})}
   catch(e){close();toast("Camera blocked, so pick or take a photo instead");openCam();return}
+  if(!st.on){st.stream.getTracks().forEach(t=>t.stop());return}/* closed, or off to the gallery, while the camera was starting */
   const v=$("#lvV");v.srcObject=st.stream;try{await v.play()}catch(e){}
   $("#lvSt").textContent="Scanning…";
   const checkNew=()=>window.FM_CAM.missing&&window.FM_CAM.missing().then(m=>{const b=$("#lvUpd");if(!b||!m.length)return;const nS=m.filter(x=>typeof x[0]!=="string").length,nT=m.length-nS;b.textContent=`📥 Teach the camera ${[nS?nS+" new species":"",nT?nT+" life stages and signs":""].filter(Boolean).join(" and ")} (128 MB, Wi-Fi, a few minutes)`;b.classList.remove("hidden");
